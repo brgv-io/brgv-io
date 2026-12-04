@@ -3,7 +3,9 @@ import { CardView } from './CardView'
 import { ColourView } from './ColourView'
 import { ComponentPlayground, ComponentView } from './ComponentView'
 import { ElementView } from './ElementView'
+import { LabView } from './LabView'
 import { LogoView } from './LogoView'
+import { LookView } from './LookView'
 import { MotionView } from './MotionView'
 import { RuleView } from './RuleView'
 import { TypeView } from './TypeView'
@@ -18,6 +20,8 @@ export const RENDERERS: Record<string, ComponentType<{ data: unknown }>> = {
   component: ComponentView,
   card: CardView,
   rule: RuleView,
+  look: LookView,
+  lab: LabView,
 }
 
 /** Which renderer draws one part of an item live, for each kind that has a playground. */

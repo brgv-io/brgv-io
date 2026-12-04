@@ -24,7 +24,6 @@
     "logos": "node scripts/logos.mjs"
   },
   "devDependencies": {
-    "@brgv/logo": "workspace:*",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "react": "19.3.1",
