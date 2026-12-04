@@ -1,0 +1,12 @@
+import type { Level } from '@brgv/thread'
+
+export const name = '@brgv/motifs'
+export const says = '3D elements as data: tiles and other elements, each one data the engine draws.'
+export const icon = 'box'
+export const levels: readonly Level[] = ['kind']
+export const docs = () => import('./docs.ts').then(m => m.docs)
+
+export { items } from './items.ts'
+export { TILE_SIZE, TILE_THICKNESS } from './measures.ts'
+export { SEGMENTS } from './skins/segments.ts'
+export { TILE } from './tile/tile.ts'
