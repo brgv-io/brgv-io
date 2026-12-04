@@ -83,8 +83,8 @@ export const RULES = {
   },
   tightest: {
     name: 'Tightest bend',
-    group: 'Enforced',
-    says: 'No bend is tighter than the path’s width allows.',
+    group: 'Worked out',
+    says: 'No bend is tighter than the path’s width allows: when one would be, the whole path grows, keeping its shape, until it fits.',
     values: { radius: { value: 2, unit: '× width', of: 'the least radius' } },
   },
   smoothness: {

@@ -4,7 +4,7 @@ import { existsSync, readdirSync } from 'node:fs'
 import * as thread from '../src/index.ts'
 import { COMPONENTS } from '../src/components.ts'
 
-const { ICONS, LOGOS, NO_CONTROLS, RULES, colours, controlsFor, fieldsOf, items, problems, typography, withValues, z } = thread
+const { ICONS, LOGOS, NO_CONTROLS, limitsOf, RULES, colours, controlsFor, fieldsOf, items, problems, typography, withValues, z } = thread
 
 test('every item keeps the contract: required fields, unique ids, defaults that fit their controls', () => {
   assert.deepEqual(problems(thread), [])
@@ -31,7 +31,7 @@ test('every file in ui/ has a component item, and every item a demo of the same 
   }
   const row = items.find(i => i.id === 'component/item')
   assert.deepEqual({ group: row.group, data: row.data }, { group: 'Layout', data: { component: 'item', size: 'default' } })
-  assert.deepEqual(fieldsOf(row.controls), [{ path: 'size', title: 'size', type: 'select', options: ['default', 'sm', 'xs'], default: 'default' }])
+  assert.deepEqual(fieldsOf(row.controls), [{ path: 'size', title: 'Size', says: 'How tall the row is and how much room it leaves around its parts.', type: 'select', options: ['default', 'sm', 'xs'], default: 'default' }])
   const button = items.find(i => i.id === 'component/button')
   assert.deepEqual([button.data, fieldsOf(button.controls)], [{ component: 'button' }, []])
 })
@@ -60,6 +60,20 @@ test('controls take their defaults from the data, and values go back in at their
   assert.deepEqual(withValues(data, { 'shape.radius': 2.5 }), { shape: { radius: 2.5 }, colour: 'blue' })
   assert.equal(data.shape.radius, 1)
   assert.throws(() => controls.parse({ 'shape.radius': 9 }))
+  const said = controlsFor(data, { colour: z.enum(['blue', 'red']).meta({ title: 'Colour', description: 'What it is painted.' }) })
+  assert.deepEqual(fieldsOf(said), [{ path: 'colour', title: 'Colour', says: 'What it is painted.', type: 'select', options: ['blue', 'red'], default: 'blue' }])
+})
+
+test('limits are the unbroken run of values round the one now that stay as set and are allowed', () => {
+  const data = { a: 4, b: 2 }
+  const controls = controlsFor(data, { a: z.number().min(0).max(10).multipleOf(1), b: z.number().min(0).max(10).multipleOf(1) })
+  const item = { id: 'x', name: 'X', kind: 'k', says: 'An x.', data, controls }
+  assert.deepEqual(limitsOf(item, data), {}, 'no rules of its own, no limits')
+  // a stays at least b: below b it is moved back up, so a cannot go under 2; b pushes a up with it. A 7 is refused, so
+  // both stop at 6.
+  const ruled = { ...item, follow: v => ({ ...v, a: Math.max(v.a, v.b) }), allows: v => v.a !== 7 }
+  assert.deepEqual(limitsOf(ruled, data), { a: { min: 2, max: 6, allowed: true }, b: { min: 0, max: 6, allowed: true } })
+  assert.deepEqual(limitsOf(ruled, { a: 7, b: 2 }).a, { min: 2, max: 10, allowed: false })
 })
 
 test('the contract check names what is wrong', () => {
@@ -71,8 +85,13 @@ test('the contract check names what is wrong', () => {
     'Item "a": the id is used twice.',
     'Item "Bad Id": the id must be lower case words and dashes, in parts split by /.',
     'Item "b": the default of "n" does not fit its control.',
+    'Item "b": the control "n" needs a title.',
+    'Item "b": the control "n" needs a says of one or two sentences.',
     'Item "c": The control "n" needs a range and a step.',
   ])
+  const control = says => ({ ...item, id: 'd', controls: controlsFor(item.data, { n: z.number().min(0).max(9).multipleOf(1).meta({ title: 'N', description: says }) }) })
+  assert.deepEqual(problems({ ...pkg, items: [control('One. Two.')] }), [])
+  assert.deepEqual(problems({ ...pkg, items: [control('One. Two. Three.')] }), ['Item "d": the control "n" needs a says of one or two sentences.'])
   assert.deepEqual(problems({ ...pkg, icon: 'Swatch Book', levels: ['kind', 'colour'], items: [] }), [
     'The package needs an icon: a name in lower case words and dashes.',
     'The level "colour" is not kind or group.',

@@ -7,7 +7,7 @@ const DEGREE = Math.PI / 180
 const heading = f => Math.atan2(f.forward.y, f.forward.x)
 const turnsOf = card => card.runs.reduce((sum, run) => sum + run.turn, 0)
 
-const PASSING = ['testS', 'longSweep', 'hairpin', 'chicane', 'oval', 'narrow', 'wide']
+const PASSING = ['testS', 'longSweep', 'hairpin', 'chicane', 'oval', 'narrow', 'wide', 'grownToFit']
 
 test('every passing example passes every rule and is drawn', () => {
   for (const key of PASSING) {
@@ -18,9 +18,22 @@ test('every passing example passes every rule and is drawn', () => {
 })
 
 test('the refused examples are refused with the expected sentence alone', () => {
-  assert.deepEqual(build(EXAMPLES.tooTight).problems, ['Run 2 turns 180° in 100 m, a 31.8 m radius; a 30 m wide path bends no tighter than a 60 m radius, so this turn needs at least 190 m.'])
   assert.deepEqual(build(EXAMPLES.noRoom).problems, ['Run 3 is 10 m; going from a left turn to a right turn needs at least 50 m between them.'])
-  assert.equal(build(EXAMPLES.tooTight).ribbon, null)
+  assert.equal(build(EXAMPLES.noRoom).ribbon, null)
+})
+
+test('a turn too tight for its width grows the whole path, keeping its shape, by the least that fits', () => {
+  assert.deepEqual(build(EXAMPLES.grownToFit).laid.runs.map(r => r.long), [100, 190, 100])
+  // Möbius circle: 500 m fits three lanes; four need an 80 m radius, 503 m round, so 510 m; five, 630 m.
+  assert.deepEqual(build(EXAMPLES.mobiusCircle).laid.runs, EXAMPLES.mobiusCircle.runs)
+  for (const [lanes, long] of [[1, 500], [3, 500], [4, 510], [5, 630]]) {
+    const built = build({ ...EXAMPLES.mobiusCircle, lanes })
+    assert.deepEqual(built.problems, [], `${lanes} lanes`)
+    assert.ok(built.ribbon, `${lanes} lanes`)
+    assert.deepEqual(built.laid.runs, [{ long, turn: 360 }], `${lanes} lanes`)
+  }
+  // Every example still passes, or is refused for another rule, at every lane count.
+  for (const key of PASSING) for (const lanes of [1, 2, 3, 4, 5]) assert.deepEqual(build({ ...EXAMPLES[key], lanes }).problems, [], `${key} at ${lanes} lanes`)
 })
 
 test('every example keeps its turns whole with per-joint windows', () => {
@@ -40,7 +53,9 @@ test('the hairpin is just wider than the tightest bend, and the chicane’s stra
   assert.ok(radius > 60 && radius < 61, `${radius} m`)
   const shorter = structuredClone(EXAMPLES.hairpin)
   shorter.runs[1].long -= 10
-  assert.match(build(shorter).problems[0], /bends no tighter than a 60 m radius/)
+  assert.deepEqual(build(shorter).problems, [])
+  // One tile shorter is too tight, so the whole hairpin grows just enough, each run rounded up to whole tiles.
+  assert.deepEqual(build(shorter).laid.runs.map(r => r.long), [70, 190, 70])
   const chicane = structuredClone(EXAMPLES.chicane)
   chicane.runs[2].long -= 10
   assert.deepEqual(build(chicane).problems, ['Run 3 is 40 m; going from a left turn to a right turn needs at least 50 m between them.'])

@@ -686,7 +686,7 @@ try {
     await page.run(`${NAV}.style.visibility = ''`)
   }
 
-  const REFUSED = { 'too-tight': 'Run 2 turns 180° in 100 m, a 31.8 m radius; a 30 m wide path bends no tighter than a 60 m radius', 'no-room': 'Run 3 is 10 m; going from a left turn to a right turn needs at least 50 m between them.', 'twist-too-short': 'A half twist needs at least 180 m of loop to turn at most 1° per metre; this loop is 150 m.' }
+  const REFUSED = { 'no-room': 'Run 3 is 10 m; going from a left turn to a right turn needs at least 50 m between them.', 'twist-too-short': 'A half twist needs at least 180 m of loop to turn at most 1° per metre; this loop is 150 m.' }
   for (const [id, sentence] of Object.entries(REFUSED)) {
     await page.goto(`${BASE}/cards/runs/${id}`)
     check(await until(`document.querySelector('main').innerText.includes(${JSON.stringify(sentence)}) && document.querySelector('[role=img]').hidden`), `/cards/runs/${id} is refused: "${sentence}"`)

@@ -1,13 +1,14 @@
 import { z } from 'zod'
 import type { Control } from './item.ts'
 
-/** One of a list; the first is the default. */
-const pick = <const Options extends readonly [string, ...string[]]>(...options: Options) => ({ value: options[0] as Options[number], control: z.enum(options) })
+/** One of a list, under the title a viewer shows it by and what it does; the first is the default. */
+const pick = <const Options extends readonly [string, ...string[]]>(title: string, says: string, ...options: Options) => ({ value: options[0] as Options[number], control: z.enum(options).meta({ title, description: says }) })
 
-/** A number in a range with a step, under the title a viewer shows it by. */
-const range = (title: string, value: number, min: number, max: number, step: number) => ({ value, control: z.number().min(min).max(max).multipleOf(step).meta({ title }) })
+/** A number in a range with a step, under the title a viewer shows it by and what it does. */
+const range = (title: string, says: string, value: number, min: number, max: number, step: number) => ({ value, control: z.number().min(min).max(max).multipleOf(step).meta({ title, description: says }) })
 
-const orientation = pick('horizontal', 'vertical')
+const orientation = pick('Orientation', 'Lays its parts out in a row or in a column.', 'horizontal', 'vertical')
+const align = pick('Align', 'Which side of the chat it sits on: the start for the other person, the end for you.', 'start', 'end')
 
 type Choice = { readonly value: string | number; readonly control: Control }
 
@@ -48,8 +49,8 @@ export const COMPONENTS = {
   'scroll-area': { name: 'Scroll area', group: 'Layout', says: 'A box that scrolls its contents behind a thin bar.' },
   collapsible: { name: 'Collapsible', group: 'Layout', says: 'A section that folds away behind a button.' },
   accordion: { name: 'Accordion', group: 'Layout', says: 'A stack of headings that each open a section below.' },
-  item: { name: 'Item', group: 'Layout', says: 'A row with a picture, a title, a line and actions.', choices: { size: pick('default', 'sm', 'xs') } },
-  direction: { name: 'Direction', group: 'Layout', says: 'Tells components which way the words read.', choices: { dir: pick('ltr', 'rtl') } },
+  item: { name: 'Item', group: 'Layout', says: 'A row with a picture, a title, a line and actions.', choices: { size: pick('Size', 'How tall the row is and how much room it leaves around its parts.', 'default', 'sm', 'xs') } },
+  direction: { name: 'Direction', group: 'Layout', says: 'Tells components which way the words read.', choices: { dir: pick('Direction', 'Which way the words read: left to right, or right to left.', 'ltr', 'rtl') } },
 
   tabs: { name: 'Tabs', group: 'Navigation', says: 'Switches between views that share one place.', choices: { orientation } },
   breadcrumb: { name: 'Breadcrumb', group: 'Navigation', says: 'A trail of links showing where this page sits.' },
@@ -72,7 +73,7 @@ export const COMPONENTS = {
 
   alert: { name: 'Alert', group: 'Feedback', says: 'A boxed note in the page: something happened, or went wrong.' },
   sonner: { name: 'Sonner', group: 'Feedback', says: 'A toast: a short message that slides in at the edge, then leaves.' },
-  progress: { name: 'Progress', group: 'Feedback', says: 'A thin bar that fills as a task gets done.', choices: { value: range('Value (%)', 60, 0, 100, 5) } },
+  progress: { name: 'Progress', group: 'Feedback', says: 'A thin bar that fills as a task gets done.', choices: { value: range('Value (%)', 'How much of the task is done, from empty to full.', 60, 0, 100, 5) } },
   spinner: { name: 'Spinner', group: 'Feedback', says: 'A turning ring that says: wait, something is loading.' },
   skeleton: { name: 'Skeleton', group: 'Feedback', says: 'Grey shapes that hold the place of content still loading.' },
   empty: { name: 'Empty', group: 'Feedback', says: 'What a place shows when there is nothing in it yet.' },
@@ -84,9 +85,9 @@ export const COMPONENTS = {
   kbd: { name: 'Kbd', group: 'Data', says: 'A key on the keyboard, shown in a line of text or a control.' },
   carousel: { name: 'Carousel', group: 'Data', says: 'A row of slides seen one or a few at a time, moved by buttons or drag.', choices: { orientation } },
 
-  message: { name: 'Message', group: 'Chat', says: 'One turn in a chat: avatar, header, bubbles and footer.', choices: { align: pick('start', 'end') } },
+  message: { name: 'Message', group: 'Chat', says: 'One turn in a chat: avatar, header, bubbles and footer.', choices: { align } },
   'message-scroller': { name: 'Message scroller', group: 'Chat', says: 'A chat’s scrolling box, with a button back to the newest message.' },
-  bubble: { name: 'Bubble', group: 'Chat', says: 'A chat bubble, in seven looks, on either side.', choices: { align: pick('start', 'end') } },
+  bubble: { name: 'Bubble', group: 'Chat', says: 'A chat bubble, in seven looks, on either side.', choices: { align } },
   attachment: { name: 'Attachment', group: 'Chat', says: 'A file in a chat: picture or icon, name, state and actions.' },
   marker: { name: 'Marker', group: 'Chat', says: 'A quiet line between messages: a date, an event, a status.' },
   trace: { name: 'Trace', group: 'Chat', says: 'The steps an agent took, line by line, some opening for more.' },

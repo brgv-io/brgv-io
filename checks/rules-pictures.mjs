@@ -27,7 +27,7 @@ const ROWS = [
   { key: 'oval', id: 'oval', name: 'Oval loop', shows: 'Loops close: one whole turn, and the seam where the end meets the start is eased like any joint.' },
   { key: 'narrow', id: 'narrow', name: 'Narrow path', shows: 'Fit the grid: 1 lane, 10 m. The camera comes in to 10 m behind, 4 m up. Two hairpins of 32 m radius lean 31°.' },
   { key: 'wide', id: 'wide', name: 'Wide path', shows: 'Fit the grid: 5 lanes, 50 m. The camera stands back to 50 m behind, 20 m up, looking 65 m ahead.' },
-  { key: 'tooTight', id: 'too-tight', name: 'Refused: too tight', shows: 'Tightest bend: a 180° turn in 100 m is a 32 m radius; 30 m wide needs 60 m.' },
+  { key: 'grownToFit', id: 'grown-to-fit', name: 'Grown to fit', shows: 'Tightest bend: a 180° turn in 100 m is a 32 m radius; 30 m wide needs 60 m, so the path grows to 100, 190, 100 m.' },
   { key: 'noRoom', id: 'no-room', name: 'Refused: no room', shows: 'Room to ease: 10 m between a left and a right turn; they need 50 m.' },
 ]
 
@@ -91,7 +91,7 @@ try {
       continue
     }
     if (!(await until(`!!document.querySelector('[role=img]')?.dataset.backend && !!${RIDER}`))) throw new Error(`${row.id} is not ridden: ${await page.run(`document.querySelector('main')?.innerText.slice(0, 300)`)}`)
-    const { before, bend } = framesOf(card)
+    const { before, bend } = framesOf(build(card).laid ?? card)
     const files = {}
     for (const [name, s] of [['before', before], ['bend', bend]]) {
       await page.run(`${RIDER}.scrollTop = ${Math.round(s * 10)}`)

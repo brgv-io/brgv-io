@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { eased, path, roughness } from '@brgv/loom'
 import { TILE_SIZE } from '@brgv/motifs'
-import { LEAN_K, LEAN_LEAD, MAX_BEND_CHANGE_RULE, MAX_LEAN_CHANGE_RULE, MAX_LEAN_RULE, RULES, SHORTEST_EASE, TEST_S, bankOf, build, cameraFor, easeFor, leanFor, tightestFor, widthOf, windowsOf } from '../src/index.ts'
+import { LEAN_K, LEAN_LEAD, MAX_BEND_CHANGE_RULE, MAX_LEAN_CHANGE_RULE, MAX_LEAN_RULE, RULES, SHORTEST_EASE, TEST_S, bankOf, build, cameraFor, refusals, easeFor, leanFor, tightestFor, widthOf, windowsOf } from '../src/index.ts'
 
 const DEGREE = Math.PI / 180
 const near = (a, b, within = 1e-9) => Math.abs(a - b) <= within
@@ -82,11 +82,18 @@ test('enforced, whole tiles: a run of 45 m or 0 m is refused', () => {
   assert.deepEqual(build(card(3, [0, 0], [50, 0])).problems, ['Run 1 is 0 m; a run is at least one tile, 10 m.'])
 })
 
-test('enforced, tightest bend: the radius is at least twice the width', () => {
-  assert.deepEqual(build(card(3, [60, 0], [180, 180], [60, 0])).problems, ['Run 2 turns 180° in 180 m, a 57.3 m radius; a 30 m wide path bends no tighter than a 60 m radius, so this turn needs at least 190 m.'])
-  assert.deepEqual(build(card(3, [60, 0], [190, 180], [60, 0])).problems, [])
-  assert.deepEqual(build(card(4, [100, 0], [130, 90], [100, 0])).problems, [])
-  assert.deepEqual(build(card(4, [100, 0], [120, 90], [100, 0])).problems, ['Run 2 turns 90° in 120 m, a 76.4 m radius; a 40 m wide path bends no tighter than an 80 m radius, so this turn needs at least 130 m.'])
+test('worked out, tightest bend: the radius is at least twice the width, the whole path growing until it is', () => {
+  const laid = c => build(c).laid.runs.map(r => r.long)
+  assert.deepEqual(build(card(3, [60, 0], [180, 180], [60, 0])).problems, [])
+  assert.deepEqual(laid(card(3, [60, 0], [180, 180], [60, 0])), [70, 190, 70])
+  assert.deepEqual(laid(card(3, [60, 0], [190, 180], [60, 0])), [60, 190, 60])
+  assert.deepEqual(laid(card(4, [100, 0], [130, 90], [100, 0])), [100, 130, 100])
+  assert.deepEqual(laid(card(4, [100, 0], [120, 90], [100, 0])), [110, 130, 110])
+  // A loop keeps its exact shape to close: rounded one by one, 10:12 tiles would become 21:26, so it grows in steps of
+  // 2 tiles, by 2.5, the least step over the 2.09 it needs.
+  assert.deepEqual(laid({ ...card(4, [100, 0], [120, 180], [100, 0], [120, 180]), closed: true }), [250, 300, 250, 300])
+  // Asked directly, the rule still says why a run is too tight.
+  assert.deepEqual(refusals(card(4, [100, 0], [120, 90], [100, 0])), ['Run 2 turns 90° in 120 m, a 76.4 m radius; a 40 m wide path bends no tighter than an 80 m radius, so this turn needs at least 130 m.'])
 })
 
 test('enforced, room to ease: a run holds half the window at each end', () => {

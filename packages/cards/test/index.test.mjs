@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { fieldsOf, problems } from '@brgv/thread'
+import { fieldsOf, limitsOf, problems } from '@brgv/thread'
 import * as cards from '../src/index.ts'
 
 test('the package knows its name', () => {
@@ -18,19 +18,54 @@ test('every item keeps the contract', () => {
 
 test('the examples are runs cards under Examples, the test S first, with controls only for lanes, each run and how it is shown (view, draw, effect)', () => {
   const examples = cards.items.filter(i => i.kind === 'card' && i.group === 'Examples')
-  assert.deepEqual(examples.map(i => i.id), ['runs/test-s', 'runs/long-sweep', 'runs/hairpin', 'runs/chicane', 'runs/oval', 'runs/narrow', 'runs/wide', 'runs/too-tight', 'runs/no-room'])
+  assert.deepEqual(examples.map(i => i.id), ['runs/test-s', 'runs/long-sweep', 'runs/hairpin', 'runs/chicane', 'runs/oval', 'runs/narrow', 'runs/wide', 'runs/grown-to-fit', 'runs/no-room'])
   assert.ok(examples.every(i => i.data.kind === 'runs'))
   const [item] = examples
   assert.equal(item.name, 'Test S')
   assert.equal(item.says, 'A test strip: straight, 90° left, straight, 90° right, straight.')
   const fields = fieldsOf(item.controls)
   assert.deepEqual(fields.map(f => f.path), ['lanes', ...item.data.runs.flatMap((_, i) => [`runs.${i}.long`, `runs.${i}.turn`]), 'view', 'draw', 'effect'])
-  assert.deepEqual(fields.find(f => f.path === 'lanes'), { path: 'lanes', title: 'Lanes', type: 'number', min: 1, max: 5, step: 1, default: 3 })
-  assert.deepEqual(fields.find(f => f.path === 'runs.1.long'), { path: 'runs.1.long', title: 'Run 2: long (m)', type: 'number', min: 10, max: 500, step: 10, default: 100 })
-  assert.deepEqual(fields.find(f => f.path === 'runs.3.turn'), { path: 'runs.3.turn', title: 'Run 4: turn (°)', type: 'number', min: -360, max: 360, step: 5, default: -90 })
-  assert.deepEqual(fields.find(f => f.path === 'view'), { path: 'view', title: 'View', type: 'select', options: ['ride', 'overview', 'around'], default: 'ride' })
-  assert.deepEqual(fields.find(f => f.path === 'draw'), { path: 'draw', title: 'Draw', type: 'select', options: ['tiles', 'strip'], default: 'tiles' })
-  assert.deepEqual(fields.find(f => f.path === 'effect'), { path: 'effect', title: 'Effect', type: 'select', options: ['none', 'build', 'lift', 'fade'], default: 'none' })
+  const { says: _, ...lanes } = fields.find(f => f.path === 'lanes')
+  assert.ok(fields.every(f => f.says), 'every control says what it does')
+  const without = path => { const { says: __, ...field } = fields.find(f => f.path === path); return field }
+  assert.deepEqual(lanes, { path: 'lanes', title: 'Lanes', type: 'number', min: 1, max: 5, step: 1, default: 3 })
+  assert.deepEqual(without('runs.1.long'), { path: 'runs.1.long', title: 'Run 2: long (m)', type: 'number', min: 10, max: 2000, step: 10, default: 100 })
+  assert.deepEqual(without('runs.3.turn'), { path: 'runs.3.turn', title: 'Run 4: turn (°)', type: 'number', min: -360, max: 360, step: 5, default: -90 })
+  assert.deepEqual(without('view'), { path: 'view', title: 'View', type: 'select', options: ['ride', 'overview', 'around'], default: 'ride' })
+  assert.deepEqual(without('draw'), { path: 'draw', title: 'Draw', type: 'select', options: ['tiles', 'strip'], default: 'tiles' })
+  assert.deepEqual(without('effect'), { path: 'effect', title: 'Effect', type: 'select', options: ['none', 'build', 'lift', 'fade'], default: 'none' })
+})
+
+test('a runs card’s run lengths follow the lanes, so each slider shows the path that is drawn', () => {
+  const circle = cards.items.find(i => i.id === 'runs/mobius-circle')
+  const values = circle.controls.parse({})
+  assert.deepEqual(circle.follow(values), values, 'at its own lanes nothing changes')
+  for (const [lanes, long] of [[4, 510], [5, 630], [1, 500]]) {
+    const followed = circle.follow({ ...values, lanes })
+    assert.equal(followed['runs.0.long'], long, `${lanes} lanes`)
+    assert.equal(followed.lanes, lanes)
+  }
+  // Each example, grown to five lanes, fits its controls and is drawn at the lengths they show.
+  for (const item of cards.items.filter(i => i.kind === 'card')) {
+    const followed = item.follow({ ...item.controls.parse({}), lanes: 5 })
+    assert.doesNotThrow(() => item.controls.parse(followed), item.id)
+    const card = { ...item.data, lanes: 5, runs: item.data.runs.map((run, i) => ({ ...run, long: followed[`runs.${i}.long`] })) }
+    assert.deepEqual(cards.grown(card).runs, card.runs, `${item.id} is already laid as it shows`)
+  }
+})
+
+test('a runs card’s controls show how far each can go now by the rules', () => {
+  const limits = (id, change = {}) => {
+    const item = cards.items.find(i => i.id === id)
+    return limitsOf(item, item.follow({ ...item.controls.parse({}), ...change }))
+  }
+  // A circle needs a 60 m radius at three lanes, 80 m at four; its one turn must stay a whole turn.
+  assert.deepEqual(limits('runs/mobius-circle')['runs.0.long'], { min: 380, max: 2000, allowed: true })
+  assert.deepEqual(limits('runs/mobius-circle', { lanes: 4 })['runs.0.long'], { min: 510, max: 2000, allowed: true })
+  assert.deepEqual(limits('runs/mobius-circle')['runs.0.turn'], { min: 360, max: 360, allowed: true })
+  // The test S's middle straight eases between two turns; a refused card's value is not allowed now.
+  assert.deepEqual(limits('runs/test-s')['runs.2.long'], { min: 50, max: 2000, allowed: true })
+  assert.deepEqual(limits('runs/no-room')['runs.2.long'], { min: 50, max: 2000, allowed: false })
 })
 
 test('the twisted loops are runs cards under Möbius, with a control for their half twists', () => {
@@ -40,7 +75,7 @@ test('the twisted loops are runs cards under Möbius, with a control for their h
   assert.ok(loops.every(i => i.data.kind === 'runs' && i.data.closed))
   const fields = fieldsOf(loops[0].controls)
   assert.deepEqual(fields.map(f => f.path), ['lanes', 'twists', ...loops[0].data.runs.flatMap((_, i) => [`runs.${i}.long`, `runs.${i}.turn`]), 'view', 'draw', 'effect'])
-  assert.deepEqual(fields.find(f => f.path === 'twists'), { path: 'twists', title: 'Half twists', type: 'number', min: 0, max: 4, step: 1, default: 1 })
+  assert.deepEqual(fields.find(f => f.path === 'twists'), { path: 'twists', title: 'Half twists', says: 'How many times the surface turns half over on the way. One makes a Möbius strip: once round, you are on the other face.', type: 'number', min: 0, max: 4, step: 1, default: 1 })
   assert.ok(!fields.some(f => /place/i.test(f.path)), 'where the twist happens is a rule, not a control')
 })
 
@@ -49,6 +84,6 @@ test('each rule is an item of kind rule, with no controls, worked out or enforce
   assert.equal(rules.length, Object.keys(cards.RULES).length)
   assert.deepEqual([...new Set(rules.map(r => r.group))], ['Worked out', 'Enforced'])
   assert.ok(rules.every(r => r.id.startsWith('rules/') && fieldsOf(r.controls).length === 0 && r.data.name === r.name && r.data.says === r.says))
-  assert.deepEqual(rules.filter(r => r.group === 'Worked out').map(r => r.name), ['Fit the grid', 'Smooth bends', 'The tighter the bend, the more it leans', 'The lean leads', 'Where the twist happens', 'One camera, sized from the width'])
-  assert.deepEqual(rules.filter(r => r.group === 'Enforced').map(r => r.name), ['Tightest bend', 'Smoothness', 'Room to ease', 'Clearance', 'Loops close', 'Whole tiles'])
+  assert.deepEqual(rules.filter(r => r.group === 'Worked out').map(r => r.name), ['Fit the grid', 'Smooth bends', 'The tighter the bend, the more it leans', 'The lean leads', 'Where the twist happens', 'One camera, sized from the width', 'Tightest bend'])
+  assert.deepEqual(rules.filter(r => r.group === 'Enforced').map(r => r.name), ['Smoothness', 'Room to ease', 'Clearance', 'Loops close', 'Whole tiles'])
 })

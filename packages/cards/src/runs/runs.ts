@@ -100,6 +100,29 @@ function twistRefusals(card: Runs, place: TwistPlace): string[] {
   return straight < need - 1e-9 ? [`${twists} at least ${say(need)} m of straight runs ${turn}; this ${loop} has ${say(straight)} m.`] : []
 }
 
+const tiles = (long: number) => long / TILE
+const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a)
+
+/** The card laid at its width. When a turn is tighter than the width allows, as it can be once lanes are added, every
+ * run grows by the least factor that lets every turn fit, each rounded up to whole tiles. A loop must keep its exact
+ * shape to meet its start, so when rounding would bend it out of shape every run grows instead to a whole number of
+ * steps, a step being the most tiles every run's length is a multiple of. A card whose turns already fit, or whose runs
+ * are not whole tiles, is laid as it is. */
+export function grown(card: Runs): Runs {
+  if (!card.runs.every(run => run.long > 0 && Number.isInteger(tiles(run.long)))) return card
+  const tightest = tightestFor(widthOf(card.lanes))
+  const need = Math.max(1, ...card.runs.map(run => (tightest * Math.abs(radians(run.turn))) / run.long))
+  if (need <= 1 + 1e-9) return card
+  const longs = card.runs.map(run => Math.ceil(tiles(run.long) * need - 1e-9) * TILE)
+  const kept = longs.every((long, i) => long * card.runs[0].long === longs[0] * card.runs[i].long)
+  if (card.closed && !kept) {
+    const step = card.runs.map(run => tiles(run.long)).reduce(gcd)
+    const steps = Math.ceil(need * step - 1e-9)
+    card.runs.forEach((run, i) => (longs[i] = (tiles(run.long) / step) * steps * TILE))
+  }
+  return { ...card, runs: card.runs.map((run, i) => ({ ...run, long: longs[i] })) }
+}
+
 const say = (n: number) => String(Math.round(n * 10) / 10)
 /** "a" or "an" before a measure, as it is spoken. */
 const aOr = (said: string) => (/^(8\d*|11|18)(\.\d+)?$/.test(said) ? 'an' : 'a')
@@ -128,7 +151,7 @@ export function refusals(card: Runs, place: TwistPlace = TWIST_PLACE): string[] 
   if (found.length) return found
   card.runs.forEach((run, i) => {
     const radius = run.long / Math.abs(radians(run.turn))
-    if (run.turn && radius < tightest) {
+    if (run.turn && radius < tightest - 1e-9) {
       found.push(`Run ${i + 1} turns ${Math.abs(run.turn)}° in ${run.long} m, ${aOr(say(radius))} ${say(radius)} m radius; ${aOr(String(width))} ${width} m wide path bends no tighter than ${aOr(String(tightest))} ${tightest} m radius, so this turn needs at least ${upToTile(tightest * Math.abs(radians(run.turn)))} m.`)
     }
   })
@@ -167,10 +190,13 @@ export interface Built {
   readonly ride: RideSettings
   /** What is wrong with the card, in sentences. When there is anything, there is no ribbon. */
   readonly problems: readonly string[]
+  /** The card as laid: its runs grown to fit its width, when they had to be. */
+  readonly laid: Runs | null
 }
 
 /** Builds a runs card by the world's rules: its path, the leaning and twisting surface along it in the tile's
- * thickness, the segments skin with the card's lanes, and the camera for its width. A card that breaks a rule about
+ * thickness, the segments skin with the card's lanes, and the camera for its width. Its runs are first grown to fit
+ * its width (`grown`), so adding lanes makes the path bigger rather than refusing it. A card that breaks a rule about
  * its runs is refused with those sentences alone; otherwise the path itself is checked. `place` is where the twist
  * happens: the world's rule, given only to compare the choices in pictures. */
 export function build(card: unknown, place: TwistPlace = TWIST_PLACE): Built {
@@ -182,16 +208,17 @@ export function build(card: unknown, place: TwistPlace = TWIST_PLACE): Built {
     const said = parsed.error.issues.map(issue => issue.code === 'unrecognized_keys'
       ? `A card cannot say ${issue.keys.map(key => [...issue.path, key].join('.')).join(' or ')}: only where the path goes; the world's rules decide the rest.`
       : `The card's ${issue.path.join('.') || 'shape'} is not right: ${issue.message}.`)
-    return { path: null, surface: null, ribbon: null, skin, ride, problems: said }
+    return { path: null, surface: null, ribbon: null, skin, ride, problems: said, laid: null }
   }
-  const refused = refusals(parsed.data, place)
-  if (refused.length) return { path: null, surface: null, ribbon: null, skin, ride, problems: refused }
-  const p = pathOf(parsed.data)
-  const [bank, twist] = [bankOf(parsed.data), twistOf(parsed.data, place)]
+  const laid = grown(parsed.data)
+  const refused = refusals(laid, place)
+  if (refused.length) return { path: null, surface: null, ribbon: null, skin, ride, problems: refused, laid }
+  const p = pathOf(laid)
+  const [bank, twist] = [bankOf(laid), twistOf(laid, place)]
   const size = { width: widthOf(lanes), thickness: TILE_THICKNESS, bank, twist }
   const found = [
     ...problems(p, { ...size, clearance: RULES.clearance.values.gap.value, maxLean: MAX_LEAN_RULE + 1e-9 }),
     ...roughness(p, bank, { bend: MAX_BEND_CHANGE_RULE, lean: MAX_LEAN_CHANGE_RULE }, twist),
   ]
-  return { path: p, surface: surfaceAlong(p, bank, twist), ribbon: found.length ? null : ribbon(p, size), skin, ride, problems: found }
+  return { path: p, surface: surfaceAlong(p, bank, twist), ribbon: found.length ? null : ribbon(p, size), skin, ride, problems: found, laid }
 }

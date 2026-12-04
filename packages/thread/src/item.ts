@@ -20,6 +20,11 @@ export interface Item<Data = unknown> {
   readonly says: string
   readonly data: Data
   readonly controls: Controls
+  /** The values the item works out from its others, kept in step: given every control's value after one changes, the
+   * values with each that depends on the rest brought up to date, so a control always shows what is drawn. */
+  readonly follow?: (values: Readonly<Record<string, unknown>>) => Record<string, unknown>
+  /** Whether the item can be drawn with these values, by its own rules. Without it, every value its controls take is. */
+  readonly allows?: (values: Readonly<Record<string, unknown>>) => boolean
 }
 
 /** One value a part takes: its type, the values allowed, and its default. */
@@ -110,10 +115,12 @@ export function withValues<Data>(data: Data, values: Record<string, unknown>): D
   return copy
 }
 
-/** A control as plain values a form can draw. */
-export type Field =
-  | { readonly path: string; readonly title: string; readonly type: 'number'; readonly min: number; readonly max: number; readonly step: number; readonly default: number }
-  | { readonly path: string; readonly title: string; readonly type: 'select'; readonly options: readonly string[]; readonly default: string }
+/** A control as plain values a form can draw: its title, what it does in a line or two when it says, and its range or
+ * its list. */
+export type Field = { readonly path: string; readonly title: string; readonly says?: string } & (
+  | { readonly type: 'number'; readonly min: number; readonly max: number; readonly step: number; readonly default: number }
+  | { readonly type: 'select'; readonly options: readonly string[]; readonly default: string }
+)
 
 /** The controls as fields, read from their JSON Schema. Throws on a number without a range and step. */
 export function fieldsOf(controls: Controls): Field[] {
@@ -121,12 +128,51 @@ export function fieldsOf(controls: Controls): Field[] {
   return Object.entries(properties).map(([path, p]) => {
     if (typeof p === 'boolean') throw new Error(`The control "${path}" has no schema.`)
     const title = p.title ?? path
-    if (p.enum) return { path, title, type: 'select', options: p.enum.map(String), default: String(p.default) }
+    const said = p.description ? { says: p.description } : {}
+    if (p.enum) return { path, title, ...said, type: 'select', options: p.enum.map(String), default: String(p.default) }
     if (p.type !== 'number' || p.minimum === undefined || p.maximum === undefined || p.multipleOf === undefined) {
       throw new Error(`The control "${path}" needs a range and a step.`)
     }
-    return { path, title, type: 'number', min: p.minimum, max: p.maximum, step: p.multipleOf, default: Number(p.default) }
+    return { path, title, ...said, type: 'number', min: p.minimum, max: p.maximum, step: p.multipleOf, default: Number(p.default) }
   })
+}
+
+/** How far a number control can go now: the least and most it can be set to, the other values as they are. */
+export interface Limits {
+  readonly min: number
+  readonly max: number
+  /** Whether the value it has now is one of them. When it is not, `min` and `max` are the least and most of any. */
+  readonly allowed: boolean
+}
+
+/** For each number control of an item that has rules of its own (`follow` or `allows`), how far it can go now. A value
+ * can be set when, once the item has followed it, it is still the value set (the rules did not move it) and the item
+ * allows the values. The range is the unbroken run of such values round the one it has now. A control with no value
+ * it can be set to has no limits. */
+export function limitsOf(item: Item, values: Readonly<Record<string, unknown>>): Record<string, Limits> {
+  if (!item.follow && !item.allows) return {}
+  const found: Record<string, Limits> = {}
+  for (const field of fieldsOf(item.controls)) {
+    if (field.type !== 'number') continue
+    const at = (k: number) => Math.round((field.min + k * field.step) * 1e9) / 1e9
+    const can = (value: number) => {
+      const set = { ...values, [field.path]: value }
+      const next = item.follow ? item.follow(set) : set
+      return next[field.path] === value && (item.allows?.(next) ?? true)
+    }
+    const steps = Math.round((field.max - field.min) / field.step)
+    const ok = Array.from({ length: steps + 1 }, (_, k) => can(at(k)))
+    const now = Math.round(((values[field.path] as number) - field.min) / field.step)
+    if (ok[now]) {
+      let [low, high] = [now, now]
+      while (low > 0 && ok[low - 1]) low--
+      while (high < steps && ok[high + 1]) high++
+      found[field.path] = { min: at(low), max: at(high), allowed: true }
+    } else if (ok.includes(true)) {
+      found[field.path] = { min: at(ok.indexOf(true)), max: at(ok.lastIndexOf(true)), allowed: false }
+    }
+  }
+  return found
 }
 
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*(\/[a-z0-9]+(-[a-z0-9]+)*)*$/
@@ -159,7 +205,10 @@ export function problems(pkg: Package): string[] {
       if (fallback !== valueAt(item.data, path)) found.push(`${label}: the default of "${path}" is not the value in its data.`)
     }
     try {
-      fieldsOf(item.controls)
+      for (const field of fieldsOf(item.controls)) {
+        if (field.title === field.path) found.push(`${label}: the control "${field.path}" needs a title.`)
+        if (!text(field.says) || field.says!.split(/(?<=[.!?])\s+/).length > 2) found.push(`${label}: the control "${field.path}" needs a says of one or two sentences.`)
+      }
     } catch (error) {
       found.push(`${label}: ${(error as Error).message}`)
     }

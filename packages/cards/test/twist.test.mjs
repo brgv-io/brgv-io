@@ -171,9 +171,9 @@ test('the Möbius rings pass every rule: a 380 m circle three lanes wide, and on
     for (let s = 0; s < long; s += 0.25) quickest = Math.max(quickest, Math.abs(slope(built.surface.rollAt, s)))
     assert.ok(Math.abs(quickest / DEGREE - 180 / long) < 1e-6, `${key}: the twist rolls a steady ${(quickest / DEGREE).toFixed(3)}° per metre`)
   }
-  // One tile less is refused: the three-lane ring bends too tight; the one-lane ring at 180 m turns its half twist at
+  // One tile less: the three-lane ring bends too tight, so it grows back to 380 m; the one-lane ring at 180 m turns its half twist at
   // exactly 1° a metre, which the smoothness check measures as just over; at 170 m it is too short.
-  assert.deepEqual(build({ ...EXAMPLES.mobiusRing, runs: [{ long: 370, turn: 360 }] }).problems, ['Run 1 turns 360° in 370 m, a 58.9 m radius; a 30 m wide path bends no tighter than a 60 m radius, so this turn needs at least 380 m.'])
+  assert.deepEqual(build({ ...EXAMPLES.mobiusRing, runs: [{ long: 370, turn: 360 }] }).laid.runs, [{ long: 380, turn: 360 }])
   assert.match(build({ ...EXAMPLES.smallMobiusRing, runs: [{ long: 180, turn: 360 }] }).problems[0], /^At 0.4 m the roll changes too fast: by 1° per metre; at most 1° per metre.$/)
   assert.deepEqual(build({ ...EXAMPLES.smallMobiusRing, runs: [{ long: 170, turn: 360 }] }).problems, ['A half twist needs at least 180 m of loop to turn at most 1° per metre; this loop is 170 m.'])
 })

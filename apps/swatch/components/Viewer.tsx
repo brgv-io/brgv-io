@@ -1,6 +1,6 @@
 'use client'
 import { useMemo, useState } from 'react'
-import { fieldsOf, withValues, type Docs as ItemDocs, type Field } from '@brgv/thread'
+import { fieldsOf, limitsOf, withValues, type Docs as ItemDocs, type Field } from '@brgv/thread'
 import { cn } from '@brgv/thread/lib/utils'
 import { Controls } from '@/components/Controls'
 import { Docs } from '@/components/Docs'
@@ -18,7 +18,10 @@ export function Viewer({ pkg, id, docs }: { pkg: string; id: string; docs?: Item
   const playDefaults = useMemo(() => Object.fromEntries(playFields.map(f => [f.path, f.default])), [playFields])
   const [values, setValues] = useState<Record<string, unknown>>({ ...itemDefaults, ...playDefaults })
   const data = useMemo(() => withValues(item.data, item.controls.parse(values)), [item, values])
-  const change = (path: string, value: unknown) => setValues(v => ({ ...v, [path]: value }))
+  // A change also brings every value the item works out from the others up to date, so each control shows what is drawn.
+  const change = (path: string, value: unknown) => setValues(v => (item.follow ? item.follow({ ...v, [path]: value }) : { ...v, [path]: value }))
+  // How far each control can go now, by the item's own rules.
+  const limits = useMemo(() => limitsOf(item, values), [item, values])
   const Renderer = RENDERERS[item.kind]
   const Playground = PLAYGROUNDS[item.kind]
   const played = docs?.playground && Playground && {
@@ -40,7 +43,7 @@ export function Viewer({ pkg, id, docs }: { pkg: string; id: string; docs?: Item
         {fields.length > 0 && (
           <section aria-labelledby="controls" className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 pt-8 sm:px-8">
             <h2 id="controls" className="type-heading">Controls</h2>
-            <Controls label={`${item.name} controls`} fields={fields} values={values} onChange={change} onReset={() => setValues(v => ({ ...v, ...itemDefaults }))} />
+            <Controls label={`${item.name} controls`} fields={fields} values={values} limits={limits} onChange={change} onReset={() => setValues(v => ({ ...v, ...itemDefaults }))} />
           </section>
         )}
         {docs && <Docs docs={docs} playground={played || undefined} />}
@@ -60,7 +63,7 @@ function playFieldsOf(docs: ItemDocs | undefined): Field[] {
     const prop = part.props.find(p => p.name === name)
     const options = prop?.values ?? (prop?.type === 'boolean' ? ['false', 'true'] : undefined)
     if (!prop || !options) return []
-    return [{ path: `${PLAY}${name}`, title: name, type: 'select' as const, options, default: prop.default ?? options[0] }]
+    return [{ path: `${PLAY}${name}`, title: name, ...(prop.says ? { says: prop.says } : {}), type: 'select' as const, options, default: prop.default ?? options[0] }]
   })
 }
 
