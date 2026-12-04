@@ -222,7 +222,7 @@ export function LogoLab() {
         <aside aria-label="Controls" className="border-t border-border lg:w-[460px] lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l">
           <Tabs value={tab} onValueChange={t => { setTab(t); store.set('tab', t) }} className="gap-6 px-4 py-6 sm:px-6">
             <TabsList variant="line" className="w-full flex-wrap justify-start gap-x-1 gap-y-3 group-data-horizontal/tabs:h-auto lg:justify-between">
-              {TABS.map(([id, title]) => <TabsTrigger key={id} value={id} className="flex-none px-2">{title}</TabsTrigger>)}
+              {TABS.map(([id, title]) => <TabsTrigger key={id} value={id} className="flex-none px-1.5">{title}</TabsTrigger>)}
             </TabsList>
             {GROUPS.map(g => (
               <TabsContent key={g.id} value={g.id}>
