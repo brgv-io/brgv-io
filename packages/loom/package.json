@@ -1,0 +1,21 @@
+{
+  "name": "@brgv/loom",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The rendering engine: knows how to draw, not what. No website code in it. Shipped as TypeScript source; apps compile it.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "typescript": "7.0.2"
+  }
+}
