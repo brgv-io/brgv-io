@@ -1,0 +1,6 @@
+@import "./wheel-menu.css";
+
+/* The design system's components, what they are built with and their demos, for Tailwind to find their classes. */
+@source "./ui";
+@source "./lib";
+@source "./demos";

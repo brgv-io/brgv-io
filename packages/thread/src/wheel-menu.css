@@ -1,0 +1,248 @@
+/* The wheel menu (`ui/wheel-menu.tsx`).
+
+   Its measures, on the box it lies over. What people press takes the design system's one control size; the rest is
+   built from it or is the menu's own.
+   `--bar`: the bar's thickness, a control and its padding on a narrow screen and two controls on a wide one. Pages
+   keep this much clear of the left edge.
+   `--lens-gap`: the room between a filled entry and the lens around it.
+   `--wheel`: a wheel's window, eleven entries, so one rests in the middle with five on each side.
+   `--level-min`, `--level-max`: how narrow and how wide a level may be.
+   `--measure`: the line width of a card's description. */
+.wheel-room {
+  --bar: calc(var(--control-height) + var(--control-padding));
+  --lens-gap: 0.25rem;
+  --wheel: calc(var(--control-height) * 11);
+  --level-min: 7rem;
+  --level-max: 18rem;
+  --measure: 14rem;
+  @media (min-width: 64rem) {
+    --bar: calc(var(--control-height) * 2);
+  }
+}
+
+/* A wheel: an upright list that fades at both ends and rests with one entry in the middle. Half a wheel of room
+   before and after lets the first and the last entry reach the middle. While a script glides it, it carries
+   `data-gliding` and does not snap. */
+.wheel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, transparent, #000 26%, #000 74%, transparent);
+}
+.wheel:not([data-gliding]) {
+  scroll-snap-type: y mandatory;
+}
+.wheel::before,
+.wheel::after {
+  content: '';
+  flex: 0 0 50%;
+}
+.wheel > li {
+  flex: none;
+  max-inline-size: 100%;
+  scroll-snap-align: center;
+}
+
+/* An entry whose box is larger than its place in the list, as an open card is, moves the entries before and after
+   it aside by `--rest-over`. Their places in the list stay as they are, so the wheel's own measures never change. */
+.wheel > li {
+  transition: translate var(--time-quick) var(--ease-out);
+}
+.wheel > li[data-rest] ~ li {
+  translate: 0 var(--rest-over, 0px);
+}
+.wheel > li:has(~ li[data-rest]) {
+  translate: 0 calc(var(--rest-over, 0px) * -1);
+}
+
+/* A bar entry's card: an entry that opens (`data-open`) to say what it is (its `.bio`, `--bio` wide) while its wheel
+   rests on it, and closes to its name alone when the wheel moves on. It lies over its place in the list, centred on
+   it. While it is open its wheel is at least as wide as it, with an entry's side padding. */
+.wheel:has(> li > .card[data-open]) {
+  min-inline-size: calc(var(--bio) + 2 * var(--control-padding));
+}
+.card .bio {
+  display: grid;
+  grid-template-rows: 0fr;
+  width: 0;
+  margin-inline: auto;
+  opacity: 0;
+}
+.card .bio > * {
+  min-height: 0;
+  overflow: hidden;
+}
+.card[data-open] .bio {
+  grid-template-rows: 1fr;
+  width: var(--bio);
+  opacity: 1;
+  transition:
+    grid-template-rows var(--time-quick) var(--ease-out),
+    width var(--time-quick) var(--ease-out),
+    opacity var(--time-quick) linear;
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* Focus: the lens is a blue outline fixed in the middle of a wheel, 2 px on the current layer, and the entry resting
+   in it is the one in focus. An entry that leads to the item on screen keeps its own colour there. */
+.lens {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  border: 1px solid var(--ring);
+  border-radius: calc(var(--control-radius) + var(--lens-gap));
+  pointer-events: none;
+  transition:
+    width var(--time-quick) var(--ease-out),
+    height var(--time-quick) var(--ease-out);
+}
+[data-current] > .lens {
+  border-width: 2px;
+}
+
+/* A level's entries line up at its left, so the room between levels is the same whatever their words; the lens sits
+   at the left with them. The bar keeps its icons in the middle. */
+[data-level] .wheel {
+  align-items: flex-start;
+}
+[data-level] .lens {
+  left: 0;
+  translate: 0 -50%;
+}
+[data-level] .wheel > li > .turn {
+  transform-origin: left center;
+}
+.wheel > li[data-rest] > .turn:not([aria-current]) {
+  color: var(--sidebar-foreground);
+}
+
+/* Selected: blue is the menu's one colour. The way to the item on screen (`aria-current`) is blue and heavier, and
+   the item itself (`aria-current="page"`) is filled with it. `--fill-inset` keeps the fill clear of the lens. */
+.fill {
+  position: relative;
+  isolation: isolate;
+}
+.fill[aria-current] {
+  color: var(--selected);
+  font-weight: 600;
+}
+.fill[aria-current] svg {
+  stroke-width: 2.5;
+}
+.fill[aria-current='page'] {
+  color: var(--selected-foreground);
+}
+.fill[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  inset: var(--fill-inset, 0px);
+  z-index: -1;
+  border-radius: calc(infinity * 1px);
+  background: var(--selected);
+}
+
+/* Each entry turns away as it leaves the middle, like the face of a wheel. The turn follows the entry's place in the
+   list's window, so it needs no script. */
+@keyframes turn {
+  from {
+    transform: perspective(40rem) rotateX(-78deg) scale(0.62);
+    opacity: 0.25;
+  }
+  50% {
+    transform: perspective(40rem) rotateX(0deg) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: perspective(40rem) rotateX(78deg) scale(0.62);
+    opacity: 0.25;
+  }
+}
+@supports (animation-timeline: view()) {
+  .wheel > li > .turn {
+    animation: turn linear both;
+    animation-timeline: view(y);
+  }
+}
+
+/* The menu has no ground of its own. The page behind it is blurred and dimmed, so its words can be read over
+   anything, within half an ellipse swelling out from the left edge, `--reach-x` wide and `--reach-y` each way from
+   the middle. The softening is laid on in five rings, each a little stronger and reaching less far than the one
+   before: it is whole where the menu is and thins out slowly to nothing, with no edge to see. As the menu opens and
+   closes the curve swells and draws back with the brand's arriving motion. */
+@property --reach-x {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --reach-y {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+.glass {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  z-index: -1;
+  width: var(--reach-x);
+  height: calc(var(--reach-y) * 2);
+  translate: 0 -50%;
+  pointer-events: none;
+  transition:
+    --reach-x var(--time-arrive) var(--ease-out),
+    --reach-y var(--time-arrive) var(--ease-out);
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+.glass > span {
+  position: absolute;
+  inset: 0;
+  -webkit-backdrop-filter: blur(var(--blur)) brightness(0.81);
+  backdrop-filter: blur(var(--blur)) brightness(0.81);
+  mask-image: radial-gradient(ellipse 100% 50% at left center, #000 var(--whole), transparent var(--gone));
+}
+.glass > :nth-child(1) {
+  --blur: 3px;
+  --whole: 85%;
+  --gone: 100%;
+}
+.glass > :nth-child(2) {
+  --blur: 6px;
+  --whole: 74%;
+  --gone: 90%;
+}
+.glass > :nth-child(3) {
+  --blur: 9px;
+  --whole: 63%;
+  --gone: 80%;
+}
+.glass > :nth-child(4) {
+  --blur: 12px;
+  --whole: 52%;
+  --gone: 70%;
+}
+.glass > :nth-child(5) {
+  --blur: 18px;
+  --whole: 42%;
+  --gone: 60%;
+}
+
+/* A level of the menu coming in. */
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@utility appear-in {
+  animation: appear var(--time-quick) linear both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}

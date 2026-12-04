@@ -1,0 +1,147 @@
+/* Made from tokens.ts by `pnpm --filter @brgv/thread build`. Change tokens.ts, not this file. */
+
+/* brgv is dark only, so `dark:` styles always apply. */
+@custom-variant dark (&:where(:root, :root *));
+
+:root {
+  color-scheme: dark;
+  --radius: 20px;
+  --control-height: 40px;
+  --control-padding: 16px;
+  --control-radius: 20px;
+  --row-height: 32px;
+  --row-padding: 12px;
+  --row-radius: 16px;
+
+  --background: #000000;
+  --foreground: #ffffff;
+  --card: #141414;
+  --card-foreground: #ffffff;
+  --popover: #141414;
+  --popover-foreground: #ffffff;
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: #ffffff;
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: #c4c4c4;
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: #ffffff;
+  --destructive: #ff3b1f;
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: #3d70ff;
+  --chart-1: #3d70ff;
+  --chart-2: #ff3b1f;
+  --chart-3: #4df590;
+  --chart-4: #dea2fd;
+  --chart-5: #757575;
+  --sidebar: #141414;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #3d70ff;
+  --sidebar-primary-foreground: #000000;
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: #3d70ff;
+  --blue: #3d70ff;
+  --red: #ff3b1f;
+  --green: #4df590;
+  --violet: #dea2fd;
+  --overlap: #ffffff;
+  --line: #757575;
+  --text-blue: #8fb0ff;
+  --text-red: #ff7a63;
+  --on-bright: #000000;
+  --selected: #3d70ff;
+  --selected-foreground: #000000;
+  --world-ground: #000000;
+  --tile-surface: #000000;
+  --tile-edge: oklch(1 0 0 / 10%);
+
+  --font-display: 'Yatra One', sans-serif;
+  --font-title: 'Tenor Sans', sans-serif;
+  --font-text: 'Geist', sans-serif;
+  --font-label: 'Geist Mono', monospace;
+  --type-hero: 400 48px/60px var(--font-display);
+  --type-display: 400 36px/48px var(--font-display);
+  --type-title: 400 30px/40px var(--font-title);
+  --type-heading: 600 20px/28px var(--font-text);
+  --type-body: 400 16px/24px var(--font-text);
+  --type-caption: 400 12px/16px var(--font-text);
+  --type-label: 500 12px/16px var(--font-label);
+  --type-mono: 400 12px/16px var(--font-label);
+  --label-tracking: 0.08em;
+
+  --time-quick: 160ms;
+  --time-arrive: 420ms;
+  --time-draw: 560ms;
+  --time-settle: 900ms;
+  --time-stagger: 160ms;
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --travel: 24px;
+  --echo-step: 7px;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-blue: var(--blue);
+  --color-red: var(--red);
+  --color-green: var(--green);
+  --color-violet: var(--violet);
+  --color-overlap: var(--overlap);
+  --color-line: var(--line);
+  --color-text-blue: var(--text-blue);
+  --color-text-red: var(--text-red);
+  --color-on-bright: var(--on-bright);
+  --color-selected: var(--selected);
+  --color-selected-foreground: var(--selected-foreground);
+  --color-world-ground: var(--world-ground);
+  --color-tile-surface: var(--tile-surface);
+  --color-tile-edge: var(--tile-edge);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  --font-sans: var(--font-text);
+  --font-heading: var(--font-text);
+  --font-mono: var(--font-label);
+  --font-display: var(--font-display);
+  --font-title: var(--font-title);
+}

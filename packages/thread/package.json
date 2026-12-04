@@ -1,0 +1,56 @@
+{
+  "name": "@brgv/thread",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Brand basics: colours, typefaces, motion, logo and icon, from the approved brand kit, on shadcn/ui's theme variables, and the shadcn/ui components under ./ui/*. Shipped as TypeScript source; apps compile it.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens.css": "./src/tokens.css",
+    "./ui.css": "./src/ui.css",
+    "./ui/*": "./src/ui/*.tsx",
+    "./demos": "./src/demos/index.ts",
+    "./lib/highlighter": "./src/lib/highlighter.tsx",
+    "./lib/*": "./src/lib/*.ts",
+    "./hooks/*": "./src/hooks/*.ts",
+    "./assets/*": "./assets/*",
+    "./docs": "./src/docs.ts"
+  },
+  "scripts": {
+    "build": "node scripts/css.mjs && node scripts/docs.mjs",
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "docs": "node scripts/docs.mjs"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "ts-morph": "28.0.0",
+    "typescript": "7.0.2"
+  },
+  "dependencies": {
+    "@base-ui/react": "1.9.0",
+    "@shadcn/react": "0.3.1",
+    "class-variance-authority": "0.7.1",
+    "cmdk": "1.1.1",
+    "cn": "0.5.2",
+    "date-fns": "4.4.0",
+    "embla-carousel-react": "8.6.0",
+    "input-otp": "1.5.0",
+    "lucide-react": "1.86.0",
+    "radix-ui": "1.8.1",
+    "react-day-picker": "10.0.2",
+    "react-resizable-panels": "4.27.0",
+    "recharts": "3.8.0",
+    "shiki": "4.6.0",
+    "sonner": "2.0.8",
+    "vaul": "1.1.2",
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}
