@@ -1,0 +1,22 @@
+{
+  "name": "@brgv/cards",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Layout card kinds: one schema per card kind, plus example cards. Shipped as TypeScript source; apps compile it.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
+  },
+  "dependencies": {
+    "@brgv/loom": "workspace:*",
+    "@brgv/motifs": "workspace:*",
+    "@brgv/thread": "workspace:*"
+  }
+}
