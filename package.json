@@ -1,0 +1,16 @@
+{
+  "name": "brgv-io",
+  "private": true,
+  "description": "brgv.io's engine, its design system packages and the viewer that shows them.",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @brgv/thread build && pnpm --filter swatch dev",
+    "build": "pnpm --filter @brgv/thread build && pnpm --filter swatch build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter \"./packages/*\" test",
+    "check": "pnpm build && node checks/swatch.mjs"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "swatch",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "swatch", "dev"],
+      "port": 3100
+    }
+  ]
+}

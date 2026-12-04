@@ -1,0 +1,17 @@
+# Kept off Vercel uploads (the CLI does not read .gitignore).
+node_modules
+.next
+out
+dist
+build
+*.tsbuildinfo
+.turbo
+coverage
+*.log
+.env
+.env*.local
+.DS_Store
+.vscode
+.idea
+.claude
+checks

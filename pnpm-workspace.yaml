@@ -1,0 +1,4 @@
+# One pnpm workspace for the whole repository: one install, one lockfile.
+packages:
+  - "packages/*"
+  - "apps/*"

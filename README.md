@@ -1,0 +1,64 @@
+# brgv-io
+
+brgv.io's engine, its design system packages, and the viewer that shows them.
+
+Jacquard's loom wove patterns by reading punched cards. Here, the loom weaves a world from cards an agent writes.
+
+## Packages
+
+| Package | What it is |
+|---|---|
+| `@brgv/loom` (`packages/loom`) | The rendering engine. Knows how to draw, not what. No website code in it |
+| `@brgv/thread` (`packages/thread`) | The design system's basics: colours, typefaces, motion, logo and icon, from the approved brand kit, on shadcn/ui's theme variables |
+| `@brgv/motifs` (`packages/motifs`) | 3D elements as data: tiles and other elements, each one data the engine draws |
+| `@brgv/cards` (`packages/cards`) | Layout card kinds: one schema per card kind, plus example cards |
+| `swatch` (`apps/swatch`) | The design system viewer: renders the items of the packages it is given. Owns no content. Its packages are listed in `apps/swatch/packages.ts`; each item is at `/<package>/<item id>`, for example `/motifs/tile`. Tailwind v4 and shadcn/ui are set up; add components from `apps/swatch` with `pnpm dlx shadcn@4.23.1 add <name>` |
+
+The packages ship TypeScript source; `swatch` compiles them with Next.js `transpilePackages`.
+
+## Commands
+
+Needs Node 22 or later and pnpm 10.33.0.
+
+```sh
+pnpm install     # install everything (one lockfile for the workspace)
+pnpm dev         # run swatch at http://localhost:3100
+pnpm build       # make thread's tokens.css, then build swatch
+pnpm typecheck   # tsc --noEmit in every package and the app
+pnpm test        # every package's tests (node --test)
+pnpm check       # build, then check swatch in headless Chromium on port 3199: the tile shows by its edge and
+                 # redraws when a control moves, the test S card's ribbon is drawn and rebuilt, scrolling (wheel,
+                 # keys, touch) rides the camera along it, every item page loads cleanly, every example card is
+                 # drawn or refused by the world's rules (a Möbius strip's ride is two laps long), every rule's page
+                 # shows its numbers, cards are drawn as tiles and the draw control switches to the strip, each tile
+                 # effect changes the picture and settles, nothing scrolls sideways
+                 # at 375 px; saves checks/tile-desktop.png, checks/tile-375.png, checks/ribbon-desktop.png,
+                 # checks/ribbon-375.png, checks/ride-start.png, checks/ride-roll-strip.png (8 frames along the S),
+                 # checks/ride-bend.png, checks/ride-overview.png
+                 # and checks/colour-blue.png
+node checks/rules-pictures.mjs [folder]  # after a build: an overview and two ride frames of each example card,
+                 # the refused ones' sentences, and a contact sheet (default folder: the plan's swatch-pictures)
+node checks/mobius-pictures.mjs [folder] # after a build: the twisted loops with each place a twist may happen
+                 # (?twist=even or straights, for these pictures only): an overview and ride frames lap by lap
+node checks/tiles-pictures.mjs [--no-measure] [folder] # after a build: tiles against the strip, the trial
+                 # effects over time, a close-up with and without a gap (?gap=), and what tiles cost against the strip
+                 # (scripted riding in headless Chromium, CPU at full speed and slowed 4 times, WebGPU and WebGL 2,
+                 # with a 4.9 km stress card given by ?card=; indicative only), on one contact sheet
+```
+
+## Tiles
+
+A card's surface is drawn as tiles by default (`loom/src/make-tiles.ts`, the plain maths in `loom/src/tiles.ts`): one
+tile's shape, drawn once a cell and bent onto the surface on the GPU from the surface's frames, sampled every half metre
+into a float texture. Swatch's `draw` control switches to the strip; `effect` tries what tiles make possible (build,
+lift, fade). Both are viewer settings, not rules.
+
+## The world's rules
+
+A card says only where a path goes. How it gets there (easing, lean, camera) and what is allowed are the world's
+rules, each number in one place: `packages/cards/src/rules.ts`. Swatch lists them under cards, rule. A card may also
+say how many half twists its surface makes (`twists`); where the twist happens is a rule (`TWIST_PLACE`).
+
+## The plan
+
+The plan lives in `/Users/hiddenstack/labs/brand design/platform/projects/brgv-io/04-engine-plan.md`.
