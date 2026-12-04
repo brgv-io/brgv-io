@@ -1,0 +1,16 @@
+{
+  "name": "@brgv/logo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The logo engine: settings in, the brgv logo out as SVG text, still or at any moment of its motion, and the springs for grab and wiggle. Plain JavaScript with no dependencies, so the website, the logo lab and Node scripts all draw with this one copy.",
+  "type": "commonjs",
+  "exports": {
+    ".": "./src/engine.js",
+    "./engine.js": "./src/engine.js",
+    "./wiggle.js": "./src/wiggle.js",
+    "./looks/*": "./looks/*"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}
