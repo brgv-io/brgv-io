@@ -1,0 +1,91 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@brgv/thread/tokens.css";
+@import "@brgv/thread/ui.css";
+
+/* The four typefaces, loaded by next/font in layout.tsx. */
+:root {
+  --font-display: var(--font-yatra-one), sans-serif;
+  --font-title: var(--font-tenor-sans), sans-serif;
+  --font-text: var(--font-geist), sans-serif;
+  --font-label: var(--font-geist-mono), monospace;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply m-0 min-h-dvh bg-background text-foreground;
+  }
+  /* Asked for less motion, things arrive and leave at once. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* The type styles from thread's tokens. */
+@utility type-heading {
+  font: var(--type-heading);
+}
+@utility type-body {
+  font: var(--type-body);
+}
+@utility type-caption {
+  font: var(--type-caption);
+}
+@utility type-mono {
+  font: var(--type-mono);
+}
+@utility type-label {
+  font: var(--type-label);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+}
+
+/* Arriving: from `--travel` down and right into place. */
+@keyframes arrive {
+  from {
+    translate: var(--travel) var(--travel);
+  }
+}
+@utility arrive {
+  animation: arrive var(--time-arrive) var(--ease-out) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* An echo: the `--k`-th copy behind a thing, starting well out down and right, passing `--k` echo steps out, then
+   merging into it. `--strength` is its opacity. */
+@keyframes echo {
+  from {
+    translate: calc(var(--echo-step) * var(--k) * 1.6) calc(var(--echo-step) * var(--k) * 1.6);
+    opacity: var(--strength);
+  }
+  30% {
+    translate: calc(var(--echo-step) * var(--k)) calc(var(--echo-step) * var(--k));
+    opacity: var(--strength);
+  }
+  to {
+    translate: 0 0;
+    opacity: 0;
+  }
+}
+@utility echo {
+  animation: echo var(--time-settle) var(--ease-in-out) both;
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+}

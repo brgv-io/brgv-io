@@ -1,0 +1,7 @@
+import * as cards from '@brgv/cards'
+import * as motifs from '@brgv/motifs'
+import * as thread from '@brgv/thread'
+import type { Package } from '@brgv/thread'
+
+/** The packages swatch shows, in this order. Adding a package is adding it here. */
+export const PACKAGES: readonly Package[] = [thread, motifs, cards]
