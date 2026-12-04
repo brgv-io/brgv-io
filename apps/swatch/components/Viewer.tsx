@@ -1,13 +1,12 @@
 'use client'
 import { useMemo, useState } from 'react'
 import { fieldsOf, limitsOf, withValues, type Docs as ItemDocs, type Field } from '@brgv/thread'
-import { cn } from '@brgv/thread/lib/utils'
 import { Controls } from '@/components/Controls'
 import { Docs } from '@/components/Docs'
 import { PLAYGROUNDS, RENDERERS } from '@/components/renderers'
 import { findItem } from '@/lib/items'
 
-/** An item's page, one column that scrolls: its name, the item drawn, its controls, and its docs when its package
+/** An item's page, one column that scrolls: the item drawn first in a bordered frame, then its name, its controls, and its docs when its package
  * gives them. The page keeps clear of the navigation's bar (`--bar`). Control values live here only; nothing is
  * saved. */
 export function Viewer({ pkg, id, docs }: { pkg: string; id: string; docs?: ItemDocs }) {
@@ -33,13 +32,15 @@ export function Viewer({ pkg, id, docs }: { pkg: string; id: string; docs?: Item
   return (
     <main id="main" tabIndex={-1} className="h-full overflow-y-auto bg-background pl-(--bar) outline-none">
       <div className="flex min-h-full flex-col">
+        <div className="mx-auto w-full max-w-3xl px-4 pt-4 sm:px-8 sm:pt-8">
+          <section aria-label="Preview" className="relative grid h-[clamp(16rem,60svh,24rem)] grid-rows-[minmax(0,1fr)] overflow-hidden rounded-xl border sm:h-[clamp(20rem,60svh,28rem)] lg:h-[clamp(24rem,60svh,32rem)]">
+            {Renderer ? <Renderer data={data} /> : <p className="grid place-items-center p-4 type-body">No renderer for this kind yet.</p>}
+          </section>
+        </div>
         <header className="mx-auto w-full max-w-3xl px-4 pt-8 sm:px-8">
           <h1 className="type-heading">{item.name}</h1>
           <p className="type-body text-muted-foreground">{item.says}</p>
         </header>
-        <section aria-label="Preview" className={cn('relative grid grid-rows-[1fr]', docs ? 'min-h-[60vh] border-b' : 'min-h-[60vh] flex-1')}>
-          {Renderer ? <Renderer data={data} /> : <p className="grid place-items-center p-4 type-body">No renderer for this kind yet.</p>}
-        </section>
         {fields.length > 0 && (
           <section aria-labelledby="controls" className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 pt-8 sm:px-8">
             <h2 id="controls" className="type-heading">Controls</h2>
