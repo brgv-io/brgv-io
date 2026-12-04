@@ -2,15 +2,20 @@
   "name": "@brgv/logo",
   "version": "0.1.0",
   "private": true,
-  "description": "The logo engine: settings in, the brgv logo out as SVG text, still or at any moment of its motion, and the springs for grab and wiggle. Plain JavaScript with no dependencies, so the website, the logo lab and Node scripts all draw with this one copy.",
-  "type": "commonjs",
+  "description": "The logo engine: settings in, the brgv logo out as SVG text, still or at any moment of its motion, and the springs for grab and wiggle. No dependencies; TypeScript that Node and browsers run once its types are stripped, so the website, the logo lab and Node scripts all draw with this one copy.",
+  "type": "module",
   "exports": {
-    ".": "./src/engine.js",
-    "./engine.js": "./src/engine.js",
-    "./wiggle.js": "./src/wiggle.js",
+    ".": "./src/engine.ts",
+    "./engine": "./src/engine.ts",
+    "./wiggle": "./src/wiggle.ts",
     "./looks/*": "./looks/*"
   },
   "scripts": {
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "7.0.2"
   }
 }

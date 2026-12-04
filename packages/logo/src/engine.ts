@@ -1,12 +1,14 @@
 /* brgv logo engine. Pure functions, no page code:
    settings -> pose(settings) -> render(pose, frame) -> SVG text.
    Letter shapes are the owner's outline; the v has the deeper bottom cut the owner chose on 2026-12-01. */
-(function (root) {
-'use strict';
 
-const R = 10, LETTERS = ['b', 'r', 'g', 'v'];
+export type Point = number[];
+export interface Glyph { left: number; right: number; top: number; bottom: number; subs: Point[][] }
+
+const R = 10;
+export const LETTERS = ['b', 'r', 'g', 'v'];
 // Points are [x, y, corner radius] in the three-layer coordinates.
-const GLYPHS = [
+export const GLYPHS: Glyph[] = [
   { left: 132, right: 355, top: 257, bottom: 619, subs: [
     [[132,257,R],[235,257,R],[235,335,0],[251,319,R],[291,319,R],[355,383,R],[355,555,R],[291,619,R],[132,619,R]],
     [[235,414,7],[252,414,7],[252,525,7],[235,525,0]]] },
@@ -23,7 +25,7 @@ const GAP_ECHO = [13.4, -11.6, 11.4];   // three layers, 44.6 units of echo
 const ECHO_REF = 44.6;
 
 // The owner's gradient, measured against the three-layer word.
-const REF = { x: 132, w: 1015.6, y: 257, h: 518.6 };
+const REF = { x: 132, w: 1015.6, y: 257, h: 518.6, cx: 0, cy: 0 };
 REF.cx = REF.x + REF.w / 2; REF.cy = REF.y + REF.h / 2;
 const AX = { x1: -97.8, y1: 25.3, x2: 934.2, y2: -241.5 };
 const axLen = Math.hypot(AX.x2 - AX.x1, AX.y2 - AX.y1);
@@ -33,42 +35,95 @@ const tCentre = ((REF.cx - AX.x1) * axCos - (REF.cy - AX.y1) * axSin) / axLen;
 const MID_BASE = 0.5 - tCentre;
 const FIT = axLen / (REF.w * axCos + REF.h * axSin);
 
-const PALETTE = { blue: '#3D70FF', red: '#FF3B1F', green: '#4DF590', violet: '#DEA2FD', white: '#FFFFFF' };
+export const PALETTE = { blue: '#3D70FF', red: '#FF3B1F', green: '#4DF590', violet: '#DEA2FD', white: '#FFFFFF' };
 const BLACK = '#000000';
 const CLOSE = 4 / 3; // in "repeat", a third of a length blends the last colour back to the first
 
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const lerp = (a, b, t) => a + (b - a) * t;
-const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-const hex = c => '#' + c.map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('').toUpperCase();
-const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
+type RGB = number[];
+export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const rgb = (h: string): RGB => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const hex = (c: RGB) => '#' + c.map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+const mix = (a: RGB, b: RGB, t: number) => a.map((v, i) => lerp(v, b[i], t));
 // Bright mixing: keeps lightness and strength (OKLCH), so colours never pass through grey or olive.
-const toLin = v => (v /= 255) <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4);
-const toS = v => 255 * (v <= .0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - .055);
-function lch(c) {
+const toLin = (v: number) => (v /= 255) <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4);
+const toS = (v: number) => 255 * (v <= .0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - .055);
+function lch(c: RGB) {
   const [r, g, b] = c.map(toLin);
   const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
   const A = 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, B = .0259040371 * l + .7827717662 * m - .808675766 * s;
   return [.2104542553 * l + .793617785 * m - .0040720468 * s, Math.hypot(A, B), Math.atan2(B, A)];
 }
-function fromLch([L, C, H]) {
-  for (let i = 0; i < 24; i++, C *= .94) { // pull strength back until the screen can show it
+function fromLch([L, C, H]: number[]): RGB {
+  for (let i = 0; ; i++, C *= .94) { // pull strength back until the screen can show it
     const A = C * Math.cos(H), B = C * Math.sin(H);
     const l = (L + .3963377774 * A + .2158037573 * B) ** 3, m = (L - .1055613458 * A - .0638541728 * B) ** 3, s = (L - .0894841775 * A - 1.291485548 * B) ** 3;
     const o = [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s];
     if (i === 23 || o.every(v => v > -.002 && v < 1.002)) return o.map(v => toS(Math.max(0, Math.min(1, v))));
   }
 }
-function mixBright(a, b, t) {
+function mixBright(a: RGB, b: RGB, t: number): RGB {
   if (t <= 0) return a; if (t >= 1) return b;
   const x = lch(a), y = lch(b); if (x[1] < .02) x[2] = y[2]; if (y[1] < .02) y[2] = x[2];
   let d = y[2] - x[2]; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
   return fromLch([lerp(x[0], y[0], t), lerp(x[1], y[1], t), x[2] + d * t]);
 }
-const mod = (a, n) => ((a % n) + n) % n;
+const mod = (a: number, n: number) => ((a % n) + n) % n;
+
+/* ---------- easing ---------- */
+export const EASE = {
+  linear: (u: number) => u,
+  smooth: (u: number) => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2,
+  gentle: (u: number) => (1 - Math.cos(Math.PI * u)) / 2,
+  snappy: (u: number) => u >= 1 ? 1 : 1 - Math.pow(2, -10 * u),
+  overshoot: (u: number) => 1 + 2.7 * Math.pow(u - 1, 3) + 1.7 * Math.pow(u - 1, 2),
+  spring: (u: number) => u <= 0 ? 0 : u >= 1 ? 1 : Math.pow(2, -9 * u) * Math.sin((u * 10 - .75) * 2 * Math.PI / 3) + 1,
+  bounce: (u: number) => { const n = 7.5625, d = 2.75;
+    if (u < 1 / d) return n * u * u; if (u < 2 / d) return n * (u -= 1.5 / d) * u + .75;
+    if (u < 2.5 / d) return n * (u -= 2.25 / d) * u + .9375; return n * (u -= 2.625 / d) * u + .984375; },
+  stepped: (u: number) => Math.min(1, Math.floor(u * 6 + 1e-9) / 5)
+};
+export type Ease = keyof typeof EASE;
+const EASES = Object.keys(EASE) as Ease[];
 
 /* ---------- settings ---------- */
-const DEFAULTS = {
+export const ENUMS = {
+  mode: ['white', 'gradient', 'letterGradient', 'letters', 'layers', 'layerBlend'],
+  edges: ['pad', 'reflect', 'repeat'], growBy: ['layers', 'step'],
+  echoMotion: ['none', 'breathe', 'grow', 'fold', 'orbit'], echoStyle: ['together', 'sequence'],
+  staggerOrder: ['ltr', 'rtl', 'out', 'in'],
+  colourMotion: ['none', 'right', 'left', 'sway', 'turn', 'stretch'],
+  anchor: ['centre', 'left'],
+  blend: ['plain', 'bright'], front: ['outline', 'whiteOutline', 'white'], ringMotion: ['none', 'in', 'out'],
+  lineStyle: ['solid', 'dashes', 'dots'], lineOn: ['all', 'echoes'], lineMotion: ['none', 'draw', 'travel'],
+  driftWay: ['round', 'cut'], focusMotion: ['none', 'travel'], hatchMotion: ['none', 'forward', 'back'],
+  echoReact: ['none', 'word', 'letter', 'near', 'away', 'toward', 'vanish'], colourReact: ['none', 'follow', 'turn'],
+  letters: ['together', 'wave'], drop: ['home', 'stay'], echoShow: ['always', 'held'],
+  colourEase: EASES, echoEase: EASES
+} as const;
+export const RANGES = {
+  angle: [-180, 180], position: [-100, 100], spread: [10, 400],
+  layers: [1, 16], step: [0, 80], direction: [0, 360], thickness: [0.5, 20], fade: [0, 100], taper: [0, 100],
+  growth: [-100, 100], track: [-40, 80],
+  echoMin: [0, 100], hold: [0, 80], stagger: [0, 2], passes: [1, 6], amount: [-100, 100], colourStagger: [0, 2],
+  duration: [0.5, 20], echoRest: [0, 100], strength: [0, 100], follow: [1, 100],
+  seed: [0, 99999999], rings: [0, 8], ringGap: [6, 40], ringWidth: [.5, 10], shade: [0, 100],
+  dash: [2, 80], dashGap: [4, 80], lit: [0, 100], litStart: [0, 100], drift: [0, 100],
+  vpX: [-250, 250], vpY: [-250, 250], shrink: [1, 30], fan: [0, 100], blur: [0, 100],
+  hatchAngle: [-90, 90], hatchGap: [5, 40], hatchWidth: [.5, 12], twist: [-10, 10], bend: [-100, 100],
+  glow: [0, 100], split: [0, 100], cornerCut: [0, 60], cornerRound: [0, 60], fxPasses: [1, 6],
+  loose: [0, 100], wobble: [0, 100], stretch: [0, 100], motionBlur: [0, 100], lean: [0, 100]
+} satisfies Record<string, [number, number]>;
+const INTS = ['layers', 'passes', 'rings', 'fxPasses', 'seed'] as const, BOOLS = ['loop', 'seeThrough', 'solid', 'vanish', 'hatch', 'grab', 'blurFront'] as const;
+
+type EnumKey = keyof typeof ENUMS;
+type NumKey = keyof typeof RANGES;
+type BoolKey = typeof BOOLS[number];
+/** Every setting of a look, as the logo lab saves it. */
+export type Settings = { [K in EnumKey]: typeof ENUMS[K][number] } & { [K in NumKey]: number } & { [K in BoolKey]: boolean }
+  & { colors: string[]; stops: number[] };
+
+export const DEFAULTS: Settings = {
   // colour
   mode: 'white', colors: [PALETTE.blue, PALETTE.red, PALETTE.green, PALETTE.violet],
   stops: [0, 35.9, 69.2, 100], angle: 14.5, position: 0, spread: 100, edges: 'pad',
@@ -93,61 +148,43 @@ const DEFAULTS = {
   // grab and wiggle: nothing happens until grab is on
   grab: false, loose: 55, wobble: 45, stretch: 35, letters: 'together', motionBlur: 45, blurFront: false, drop: 'home', lean: 0, echoShow: 'always'
 };
-const ENUMS = {
-  mode: ['white', 'gradient', 'letterGradient', 'letters', 'layers', 'layerBlend'],
-  edges: ['pad', 'reflect', 'repeat'], growBy: ['layers', 'step'],
-  echoMotion: ['none', 'breathe', 'grow', 'fold', 'orbit'], echoStyle: ['together', 'sequence'],
-  staggerOrder: ['ltr', 'rtl', 'out', 'in'],
-  colourMotion: ['none', 'right', 'left', 'sway', 'turn', 'stretch'],
-  anchor: ['centre', 'left'],
-  blend: ['plain', 'bright'], front: ['outline', 'whiteOutline', 'white'], ringMotion: ['none', 'in', 'out'],
-  lineStyle: ['solid', 'dashes', 'dots'], lineOn: ['all', 'echoes'], lineMotion: ['none', 'draw', 'travel'],
-  driftWay: ['round', 'cut'], focusMotion: ['none', 'travel'], hatchMotion: ['none', 'forward', 'back'],
-  echoReact: ['none', 'word', 'letter', 'near', 'away', 'toward', 'vanish'], colourReact: ['none', 'follow', 'turn'],
-  letters: ['together', 'wave'], drop: ['home', 'stay'], echoShow: ['always', 'held']
-};
-const RANGES = {
-  angle: [-180, 180], position: [-100, 100], spread: [10, 400],
-  layers: [1, 16], step: [0, 80], direction: [0, 360], thickness: [0.5, 20], fade: [0, 100], taper: [0, 100],
-  growth: [-100, 100], track: [-40, 80],
-  echoMin: [0, 100], hold: [0, 80], stagger: [0, 2], passes: [1, 6], amount: [-100, 100], colourStagger: [0, 2],
-  duration: [0.5, 20], echoRest: [0, 100], strength: [0, 100], follow: [1, 100],
-  seed: [0, 99999999], rings: [0, 8], ringGap: [6, 40], ringWidth: [.5, 10], shade: [0, 100],
-  dash: [2, 80], dashGap: [4, 80], lit: [0, 100], litStart: [0, 100], drift: [0, 100],
-  vpX: [-250, 250], vpY: [-250, 250], shrink: [1, 30], fan: [0, 100], blur: [0, 100],
-  hatchAngle: [-90, 90], hatchGap: [5, 40], hatchWidth: [.5, 12], twist: [-10, 10], bend: [-100, 100],
-  glow: [0, 100], split: [0, 100], cornerCut: [0, 60], cornerRound: [0, 60], fxPasses: [1, 6],
-  loose: [0, 100], wobble: [0, 100], stretch: [0, 100], motionBlur: [0, 100], lean: [0, 100]
-};
-const INTS = ['layers', 'passes', 'rings', 'fxPasses', 'seed'], BOOLS = ['loop', 'seeThrough', 'solid', 'vanish', 'hatch', 'grab', 'blurFront'];
 // Loaded files are cleaned: unknown keys dropped, bad values replaced by defaults.
-function clean(raw) {
-  const s = JSON.parse(JSON.stringify(DEFAULTS));
+export function clean(raw?: unknown): Settings {
+  const s: Settings = JSON.parse(JSON.stringify(DEFAULTS));
   if (!raw || typeof raw !== 'object') return s;
-  for (const k in RANGES) if (typeof raw[k] === 'number' && isFinite(raw[k])) s[k] = clamp(raw[k], ...RANGES[k]);
+  const r = raw as Record<string, unknown>, out = s as Record<string, unknown>;
+  for (const k of Object.keys(RANGES) as NumKey[]) { const v = r[k]; if (typeof v === 'number' && isFinite(v)) s[k] = clamp(v, ...RANGES[k]); }
   INTS.forEach(k => { s[k] = Math.round(s[k]); });
-  for (const k in ENUMS) if (ENUMS[k].includes(raw[k])) s[k] = raw[k];
-  BOOLS.forEach(k => { if (typeof raw[k] === 'boolean') s[k] = raw[k]; });
-  if (Array.isArray(raw.colors) && raw.colors.length === 4)
-    s.colors = raw.colors.map((c, i) => /^#[0-9a-f]{6}$/i.test(c) ? c.toUpperCase() : DEFAULTS.colors[i]);
-  if (Array.isArray(raw.stops) && raw.stops.length === 4 && raw.stops.every(v => typeof v === 'number' && isFinite(v))) {
-    let last = 0; s.stops = raw.stops.map(v => (last = clamp(v, last, 100)));
+  for (const k of Object.keys(ENUMS) as EnumKey[]) if ((ENUMS[k] as readonly unknown[]).includes(r[k])) out[k] = r[k];
+  BOOLS.forEach(k => { if (typeof r[k] === 'boolean') s[k] = r[k]; });
+  const colors = r.colors, stops = r.stops;
+  if (Array.isArray(colors) && colors.length === 4)
+    s.colors = colors.map((c, i) => /^#[0-9a-f]{6}$/i.test(c) ? c.toUpperCase() : DEFAULTS.colors[i]);
+  if (Array.isArray(stops) && stops.length === 4 && stops.every(v => typeof v === 'number' && isFinite(v))) {
+    let last = 0; s.stops = stops.map(v => (last = clamp(v, last, 100)));
   }
   return s;
 }
 
 /* ---------- pose: every number that can be blended ---------- */
 const FX = ['rings', 'ringGap', 'ringWidth', 'shade', 'dash', 'dashGap', 'lit', 'litStart', 'drift', 'vpX', 'vpY', 'shrink', 'fan', 'blur',
-  'hatchAngle', 'hatchGap', 'hatchWidth', 'twist', 'bend', 'glow', 'split', 'cornerCut', 'cornerRound'];  // blend smoothly
-const OPT = ['blend', 'front', 'seeThrough', 'solid', 'lineStyle', 'lineOn', 'driftWay', 'vanish', 'hatch']; // switch at once
-const unpack = p => { const o = {}; FX.forEach((k, i) => { o[k] = p.fx[i]; }); OPT.forEach((k, i) => { o[k] = p.opt[i]; }); return o; };
-function pose(s) {
-  const weight = k => s.growth >= 0 ? 1 - s.growth / 100 * (1 - k / 3) : 1 + s.growth / 100 * (k / 3);
+  'hatchAngle', 'hatchGap', 'hatchWidth', 'twist', 'bend', 'glow', 'split', 'cornerCut', 'cornerRound'] as const;  // blend smoothly
+const OPT = ['blend', 'front', 'seeThrough', 'solid', 'lineStyle', 'lineOn', 'driftWay', 'vanish', 'hatch'] as const; // switch at once
+type Effects = { [K in typeof FX[number]]: number } & { [K in typeof OPT[number]]: Settings[K] };
+/** A look as numbers that can be blended from one look to another. */
+export interface Pose {
+  mode: Exclude<Settings['mode'], 'white'>; edges: Settings['edges']; style: Settings['echoStyle'];
+  counts: number[]; steps: number[]; dir: number[]; nums: number[]; stops: number[]; cols: RGB[];
+  fx: number[]; opt: Settings[typeof OPT[number]][];
+}
+const unpack = (p: Pose) => { const o: Record<string, unknown> = {}; FX.forEach((k, i) => { o[k] = p.fx[i]; }); OPT.forEach((k, i) => { o[k] = p.opt[i]; }); return o as Effects; };
+export function pose(s: Settings): Pose {
+  const weight = (k: number) => s.growth >= 0 ? 1 - s.growth / 100 * (1 - k / 3) : 1 + s.growth / 100 * (k / 3);
   // 31.5 is shown for the owner's step; the exact value is 22.3 across and 22.3 down.
   const d = Math.abs(s.step - 31.5) < 1e-9 ? 22.3 * Math.SQRT2 : s.step;
   const a = s.direction * Math.PI / 180, white = s.mode === 'white';
   return {
-    mode: white ? 'gradient' : s.mode, edges: s.edges, style: s.echoStyle,
+    mode: s.mode === 'white' ? 'gradient' : s.mode, edges: s.edges, style: s.echoStyle,
     counts: [0, 1, 2, 3].map(k => s.growBy === 'layers' ? Math.round(1 + (s.layers - 1) * weight(k)) : s.layers),
     steps: [0, 1, 2, 3].map(k => s.growBy === 'step' ? d * weight(k) : d),
     dir: [Math.cos(a), Math.sin(a)],
@@ -158,43 +195,35 @@ function pose(s) {
     fx: FX.map(k => s[k]), opt: OPT.map(k => s[k])
   };
 }
-function blendPose(a, b, t) {
-  const L = (x, y) => x.map((v, i) => Array.isArray(v) ? L(v, y[i]) : lerp(v, y[i], t));
+export function blendPose(a: Pose, b: Pose, t: number): Pose {
+  const L = (x: number[], y: number[]) => x.map((v, i) => lerp(v, y[i], t));
   return { mode: b.mode, edges: b.edges, style: b.style, counts: L(a.counts, b.counts), steps: L(a.steps, b.steps),
-    dir: L(a.dir, b.dir), nums: L(a.nums, b.nums), stops: L(a.stops, b.stops), cols: L(a.cols, b.cols),
+    dir: L(a.dir, b.dir), nums: L(a.nums, b.nums), stops: L(a.stops, b.stops), cols: a.cols.map((c, i) => L(c, b.cols[i])),
     fx: L(a.fx, b.fx), opt: b.opt };
 }
 
-/* ---------- easing ---------- */
-const EASE = {
-  linear: u => u,
-  smooth: u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2,
-  gentle: u => (1 - Math.cos(Math.PI * u)) / 2,
-  snappy: u => u >= 1 ? 1 : 1 - Math.pow(2, -10 * u),
-  overshoot: u => 1 + 2.7 * Math.pow(u - 1, 3) + 1.7 * Math.pow(u - 1, 2),
-  spring: u => u <= 0 ? 0 : u >= 1 ? 1 : Math.pow(2, -9 * u) * Math.sin((u * 10 - .75) * 2 * Math.PI / 3) + 1,
-  bounce: u => { const n = 7.5625, d = 2.75;
-    if (u < 1 / d) return n * u * u; if (u < 2 / d) return n * (u -= 1.5 / d) * u + .75;
-    if (u < 2.5 / d) return n * (u -= 2.25 / d) * u + .9375; return n * (u -= 2.625 / d) * u + .984375; },
-  stepped: u => Math.min(1, Math.floor(u * 6 + 1e-9) / 5)
-};
-ENUMS.echoEase = ENUMS.colourEase = Object.keys(EASE);
-
 /* ---------- frame: what motion does at time t ---------- */
+/** Grab and wiggle, from wiggle.ts: where each letter's layers are and how fast they move. */
+export interface Tail { base: number[]; layers: number[][][]; blur: number; blurFront: boolean; lean: number; last: number; lite?: boolean }
+/** What motion does to a look at one moment. */
+export interface Frame {
+  E: number[]; rot: number[]; shift: number[]; cyc: number[]; turn: number[]; stretch: number[]; flowing: boolean; vec: number[] | null;
+  ring: number; hatch: number; focus: number | null; vp: number[] | null; line: { start: number; len: number }[] | null; tail: Tail | null;
+}
 const RANK = { ltr: [0, 1, 2, 3], rtl: [3, 2, 1, 0], out: [1, 0, 0, 1], in: [0, 1, 1, 0] };
-const still = () => ({ E: [1, 1, 1, 1], rot: [0, 0, 0, 0], shift: [0, 0, 0, 0], cyc: [0, 0, 0, 0],
+export const still = (): Frame => ({ E: [1, 1, 1, 1], rot: [0, 0, 0, 0], shift: [0, 0, 0, 0], cyc: [0, 0, 0, 0],
   turn: [0, 0, 0, 0], stretch: [1, 1, 1, 1], flowing: false, vec: null,
-  ring: 0, hatch: 0, focus: null, vp: null, line: null, tail: null }); // tail: offsets and speeds from wiggle.js
-const moves = s => ({ echo: s.echoMotion !== 'none', colour: s.colourMotion !== 'none' && s.mode !== 'white',
+  ring: 0, hatch: 0, focus: null, vp: null, line: null, tail: null }); // tail: offsets and speeds from wiggle.ts
+export const moves = (s: Settings) => ({ echo: s.echoMotion !== 'none', colour: s.colourMotion !== 'none' && s.mode !== 'white',
   ring: s.ringMotion !== 'none' && s.rings > 0, hatch: s.hatchMotion !== 'none' && s.hatch,
   line: s.lineMotion !== 'none', focus: s.focusMotion !== 'none' && s.blur > 0 && s.layers > 1 });
-const moving = s => Object.values(moves(s)).some(Boolean);
-function total(s) {
+export const moving = (s: Settings) => Object.values(moves(s)).some(Boolean);
+export function total(s: Settings) {
   const rank = RANK[s.staggerOrder];
   return s.duration + (s.echoMotion === 'none' && s.lineMotion !== 'draw' ? 0 : Math.max(...rank) * s.stagger);
 }
-const edgesFor = (p, f) => f.flowing && p.edges === 'pad' ? 'reflect' : p.edges;
-function frame(s, t) {
+const edgesFor = (p: Pose, f: Frame) => f.flowing && p.edges === 'pad' ? 'reflect' : p.edges;
+export function frame(s: Settings, t: number): Frame {
   const f = still(), T = total(s), rank = RANK[s.staggerOrder], h = s.hold / 100, lo = s.echoMin / 100;
   const e = EASE[s.echoEase], c = EASE[s.colourEase];
   const m = moves(s), laps = t / T * s.fxPasses;
@@ -236,9 +265,11 @@ function frame(s, t) {
 }
 
 /* ---------- letter outlines ---------- */
+// One corner of a part: [on] when sharp, [on, control, off] when rounded.
+type Seg = Point[];
 // A corner is cut or rounded only where the owner's drawing already has a soft corner; notches and counters stay sharp.
-function cutCorners(pts, c) {
-  const out = [], n = pts.length;
+function cutCorners(pts: Point[], c: number) {
+  const out: Point[] = [], n = pts.length;
   pts.forEach((p, i) => {
     const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], ax = a[0] - p[0], ay = a[1] - p[1], bx = b[0] - p[0], by = b[1] - p[1];
     const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
@@ -249,8 +280,8 @@ function cutCorners(pts, c) {
   });
   return out;
 }
-function segments(pts) { // [on, control, off] per corner; sharp corners have no control
-  const n = pts.length, out = [];
+function segments(pts: Point[]) { // [on, control, off] per corner; sharp corners have no control
+  const n = pts.length, out: Seg[] = [];
   for (let i = 0; i < n; i++) {
     const [x, y, r] = pts[i], a = pts[(i + n - 1) % n], b = pts[(i + 1) % n];
     const la = Math.hypot(a[0] - x, a[1] - y), lb = Math.hypot(b[0] - x, b[1] - y), t = Math.min(r, la / 2, lb / 2);
@@ -260,7 +291,7 @@ function segments(pts) { // [on, control, off] per corner; sharp corners have no
   return out;
 }
 // Shape of letter k's parts with extra roundness and cut. Counters never change.
-function shape(k, round, cut) {
+function shape(k: number, round: number, cut: number) {
   return GLYPHS[k].subs.map((pts, j) => {
     if (j || (!round && !cut)) return segments(pts);
     let q = cut ? cutCorners(pts, cut) : pts;
@@ -268,36 +299,47 @@ function shape(k, round, cut) {
     return segments(q);
   });
 }
-const at = (m, p) => [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]];
-const mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
+type Matrix = number[];
+const at = (m: Matrix, p: Point) => [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]];
+const mul = (m: Matrix, n: Matrix) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
   m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
-function pathOf(segs, m, dp) {
-  const q = p => { const v = at(m, p); return v[0].toFixed(dp) + ' ' + v[1].toFixed(dp); };
+function pathOf(segs: Seg[], m: Matrix, dp: number) {
+  const q = (p: Point) => { const v = at(m, p); return v[0].toFixed(dp) + ' ' + v[1].toFixed(dp); };
   return segs.map((s, i) => (i ? 'L' : 'M') + q(s[0]) + (s[1] ? 'Q' + q(s[1]) + ' ' + q(s[2]) : '')).join('') + 'Z';
 }
-function flatten(segs, n) {
-  const out = [];
+function flatten(segs: Seg[], n: number) {
+  const out: Point[] = [];
   segs.forEach(([p, c, q]) => {
     out.push(p); if (!c) return;
     for (let i = 1; i <= n; i++) { const t = i / n, u = 1 - t; out.push([u * u * p[0] + 2 * u * t * c[0] + t * t * q[0], u * u * p[1] + 2 * u * t * c[1] + t * t * q[1]]); }
   });
   return out;
 }
-const perimeter = segs => { const f = flatten(segs, 4); return f.reduce((a, p, i) => { const b = f[(i + 1) % f.length]; return a + Math.hypot(p[0] - b[0], p[1] - b[1]); }, 0); };
+const perimeter = (segs: Seg[]) => { const f = flatten(segs, 4); return f.reduce((a, p, i) => { const b = f[(i + 1) % f.length]; return a + Math.hypot(p[0] - b[0], p[1] - b[1]); }, 0); };
 
 /* ---------- layout ---------- */
+export interface Box { x0: number; x1: number; y0: number; y1: number }
+interface Layer { i: number; u: number }
+/** One letter laid out: its layers and where each one sits. */
+export interface Letter extends Box {
+  k: number; layers: Layer[]; mx: number; my: number; far: number; last: number; X: number; round: number; cut: number;
+  slide: (u: number) => number[]; scale: (u: number) => number; off: (u: number) => number[];
+  matrix: (u: number, i?: number) => Matrix; segs: (u: number) => Seg[][];
+}
+export interface Layout { letters: Letter[]; box: Box; reach: Box; bleed: number; x: Effects; flip: boolean }
 const FAN = [[-1, -.8], [-.25, -1], [.25, 1], [1, .8]].map(v => { const l = Math.hypot(v[0], v[1]); return [v[0] / l, v[1] / l]; });
-function layout(p, f) {
-  const track = p.nums[3], L = [], x = unpack(p);
+// only: draw just this letter (0 to 3); the others keep their places but draw nothing.
+export function layout(p: Pose, f: Frame, only?: number | null): Layout {
+  const track = p.nums[3], L: Letter[] = [], x = unpack(p);
   for (let k = 0; k < 4; k++) {
     const E = Math.max(0, f.E[k]), last = Math.max(0, p.counts[k] - 1), n = Math.ceil(last - 1e-6), st = p.steps[k];
     let d = f.vec || p.dir; const r = f.rot[k] * Math.PI / 180;
     if (x.fan) d = [lerp(d[0], FAN[k][0], x.fan / 100), lerp(d[1], FAN[k][1], x.fan / 100)];
     if (r) d = [d[0] * Math.cos(r) - d[1] * Math.sin(r), d[0] * Math.sin(r) + d[1] * Math.cos(r)];
-    const off = i => p.style === 'sequence' ? (i >= last ? last * E : Math.min(i, last * E)) : Math.min(i, last) * E;
+    const off = (i: number) => p.style === 'sequence' ? (i >= last ? last * E : Math.min(i, last * E)) : Math.min(i, last) * E;
     // Where a layer at depth u sits. Bend turns the trail along an arc.
     const turn = x.bend / 100 * Math.PI / Math.max(1, last);
-    const slide = u => {
+    const slide = (u: number) => {
       if (x.vanish) return [0, 0];
       if (Math.abs(turn) < 1e-6) return [u * st * d[0], u * st * d[1]];
       const a = Math.sin(turn * u) / turn * st, b = (1 - Math.cos(turn * u)) / turn * st;
@@ -307,11 +349,10 @@ function layout(p, f) {
     let prev = 0;
     for (let i = 1; i <= n; i++) { const o = off(i); if (!f.tail && Math.abs(o - prev) * size < .02) continue; prev = o; layers.push({ i, u: o }); } // skip copies that sit exactly behind
     const far = last * E, [mx, my] = slide(far);
-    L.push({ k, layers, mx, my, far, last, slide });
+    L.push({ k, layers, mx, my, far, last, slide } as Letter);
   }
   let px = REF.x;
   L.forEach((l, k) => {
-    const g = GLYPHS[k];
     if (k) {
       const a = L[k - 1], m = Math.max(0, a.mx, -l.mx);
       px = a.X + (GLYPHS[k - 1].right - GLYPHS[k - 1].left) + Math.max(0, a.mx)
@@ -322,12 +363,12 @@ function layout(p, f) {
   // The vanishing point is placed against the front word: 100 is its right edge or bottom edge.
   const wx0 = L[0].X, wx1 = L[3].X + GLYPHS[3].right - GLYPHS[3].left;
   const vp = f.vp || [x.vpX, x.vpY], V = [(wx0 + wx1) / 2 + vp[0] / 100 * (wx1 - wx0) / 2, 494 + vp[1] / 100 * 237];
-  const grown = !!(x.twist || x.bend);
+  const grown = !!(x.twist || x.bend), tail = f.tail;
   L.forEach((l, k) => {
     const g = GLYPHS[k], mid = [(g.left + g.right) / 2 + l.X - g.left, (g.top + g.bottom) / 2];
     l.round = x.cornerRound; l.cut = x.cornerCut;
     l.scale = u => (x.vanish ? Math.pow(1 - x.shrink / 100, u) : 1) * Math.max(.05, 1 - Math.abs(x.twist) * .00875 * u);
-    const rest = u => { // from the letter's drawn position to where layer u sits
+    const rest = (u: number) => { // from the letter's drawn position to where layer u sits
       let m = [1, 0, 0, 1, l.X - g.left, 0];
       if (!u) return m;
       if (x.twist) { const a = x.twist * u * Math.PI / 180, s = Math.max(.05, 1 - Math.abs(x.twist) * .00875 * u), c = Math.cos(a) * s, n = Math.sin(a) * s;
@@ -336,14 +377,15 @@ function layout(p, f) {
       const d = l.slide(u); m = m.slice(); m[4] += d[0]; m[5] += d[1]; return m;
     };
     // Grab and wiggle: how far layer u is from its usual place, and how fast it moves.
-    l.off = u => { const a = f.tail.layers[k], q = clamp(u, 0, a.length - 1), i = Math.min(a.length - 2, Math.floor(q)); return i < 0 ? a[0] : a[i].map((v, j) => lerp(v, a[i + 1][j], q - i)); };
-    l.matrix = !f.tail ? rest : (u, i) => { // i: the layer's own number, so echoes tucked in behind the front still swing out
+    l.off = u => { const a = tail!.layers[k], q = clamp(u, 0, a.length - 1), i = Math.min(a.length - 2, Math.floor(q)); return i < 0 ? a[0] : a[i].map((v, j) => lerp(v, a[i + 1][j], q - i)); };
+    l.matrix = !tail ? rest : (u, i) => { // i: the layer's own number, so echoes tucked in behind the front still swing out
       const m = rest(u).slice(), o = l.off(i === undefined ? u : i);
-      if (f.tail.lean) { const a = f.tail.lean / 100 * 14 * clamp(o[2] / 2200, -1, 1) * Math.PI / 180, c = Math.cos(a), n = Math.sin(a), q = at(m, [(g.left + g.right) / 2, g.bottom]);
+      if (tail.lean) { const a = tail.lean / 100 * 14 * clamp(o[2] / 2200, -1, 1) * Math.PI / 180, c = Math.cos(a), n = Math.sin(a), q = at(m, [(g.left + g.right) / 2, g.bottom]);
         const r = mul([c, n, -n, c, q[0] - c * q[0] + n * q[1], q[1] - n * q[0] - c * q[1]], m); r[4] += o[0]; r[5] += o[1]; return r; }
       m[4] += o[0]; m[5] += o[1]; return m;
     };
     l.segs = u => { const amt = x.drift * .18 * u; return shape(k, l.round + (x.driftWay === 'round' ? amt : 0), l.cut + (x.driftWay === 'cut' ? amt : 0)); };
+    if (only != null && k !== only) l.segs = () => [];
     l.x0 = l.X; l.x1 = l.X + g.right - g.left; l.y0 = g.top; l.y1 = g.bottom;
     const us = grown || x.vanish ? l.layers.map(v => v.u) : [l.far];
     us.forEach(u => { if (!u) return; const m = rest(u);
@@ -366,7 +408,7 @@ function layout(p, f) {
 }
 
 /* ---------- drawing ---------- */
-function axis(p, f, k, box) { // box given: fit one letter. Otherwise the whole word's reference box.
+function axis(p: Pose, f: Frame, k: number, box: Box | null) { // box given: fit one letter. Otherwise the whole word's reference box.
   const r = box ? { cx: (box.x0 + box.x1) / 2, cy: (box.y0 + box.y1) / 2, w: box.x1 - box.x0, h: box.y1 - box.y0 } : REF;
   const a = (p.nums[4] + f.turn[k]) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
   const len = FIT * (r.w * Math.abs(c) + r.h * Math.abs(s)) * p.nums[6] / 100 * f.stretch[k];
@@ -374,30 +416,33 @@ function axis(p, f, k, box) { // box given: fit one letter. Otherwise the whole 
   const x1 = r.cx + c * (m - len / 2), y1 = r.cy - s * (m - len / 2);
   return { x1, y1, x2: x1 + c * len * reach, y2: y1 - s * len * reach, e, reach };
 }
-const mixer = p => p.opt[0] === 'bright' ? mixBright : mix;
-function sample(p, t, edges) { // colour of the gradient at t
+const mixer = (p: Pose) => p.opt[0] === 'bright' ? mixBright : mix;
+function sample(p: Pose, t: number, edges: Pose['edges']) { // colour of the gradient at t
   if (edges === 'repeat') t = mod(t, CLOSE); else if (edges === 'reflect') { t = mod(t, 2); if (t > 1) t = 2 - t; }
   const st = p.stops, c = p.cols, M = mixer(p);
   if (t <= st[0]) return c[0];
   for (let i = 1; i < 4; i++) if (t <= st[i]) return M(c[i - 1], c[i], (t - st[i - 1]) / Math.max(1e-6, st[i] - st[i - 1]));
   return edges === 'repeat' ? M(c[3], c[0], (t - st[3]) / (CLOSE - st[3])) : c[3];
 }
-const cycle = (p, i) => { i = mod(i, 4); const a = Math.floor(i); return mixer(p)(p.cols[a], p.cols[(a + 1) % 4], i - a); };
-const fmt = (v, dp) => String(+v.toFixed(dp));
-function stopList(p, repeat) { // [offset, colour]; bright mixing adds in-between stops
-  const ends = p.stops.map((v, i) => [v, p.cols[i]]); if (repeat) ends.push([CLOSE, p.cols[0]]);
+const cycle = (p: Pose, i: number) => { i = mod(i, 4); const a = Math.floor(i); return mixer(p)(p.cols[a], p.cols[(a + 1) % 4], i - a); };
+const fmt = (v: number, dp: number) => String(+v.toFixed(dp));
+function stopList(p: Pose, repeat: boolean) { // [offset, colour]; bright mixing adds in-between stops
+  const ends = p.stops.map((v, i): [number, RGB] => [v, p.cols[i]]); if (repeat) ends.push([CLOSE, p.cols[0]]);
   if (p.opt[0] !== 'bright') return ends;
   const out = [ends[0]];
   for (let i = 1; i < ends.length; i++) for (let j = 1; j <= 8; j++) out.push([lerp(ends[i - 1][0], ends[i][0], j / 8), mixBright(ends[i - 1][1], ends[i][1], j / 8)]);
   return out;
 }
 
-/* Returns { defs, body, box, bleed, layout }. opts: id (prefix for ids), dp (decimals), open (no fill when nothing overlaps) */
-function render(p, f, opts) {
-  const o = Object.assign({ id: 'g', dp: 1, open: false }, opts), lay = layout(p, f), x = lay.x, [sw, fade, taper] = p.nums;
+/** id: prefix for ids in the drawing. dp: decimals. open: no fill when nothing overlaps. only: draw one letter (0 to 3). */
+export interface RenderOptions { id?: string; dp?: number; open?: boolean; only?: number | null }
+export interface Drawing { defs: string; body: string; box: Box; reach: Box; bleed: number; layout: Layout }
+type Part = [Letter, number, number?];
+export function render(p: Pose, f: Frame, opts?: RenderOptions): Drawing {
+  const o = Object.assign({ id: 'g', dp: 1, open: false }, opts), lay = layout(p, f, o.only), x = lay.x, [sw, fade, taper] = p.nums;
   const flat = p.cols.every(c => c.every((v, i) => Math.abs(v - p.cols[0][i]) < .5));
-  const grads = {}; let defs = '';
-  const gradFor = k => {
+  const grads: Record<string, string> = {}; let defs = '';
+  const gradFor = (k: number) => {
     if (flat) return hex(p.cols[0]);
     const own = p.mode === 'letterGradient', a = axis(p, f, k, own ? lay.letters[k] : null);
     const kx = (lay.box.x1 - lay.box.x0) / 1015, tx = lay.box.x0 - REF.x * kx; // 1015: as in the outline files
@@ -411,7 +456,7 @@ function render(p, f, opts) {
   };
   const shared = [0, 1, 2, 3].map(k => p.mode === 'gradient' || p.mode === 'letterGradient' ? gradFor(k) : null);
   const e = edgesFor(p, f);
-  const colour = (k, i) => shared[k] || hex(   // i may be fractional (solid sides)
+  const colour = (k: number, i: number) => shared[k] || hex(   // i may be fractional (solid sides)
     p.mode === 'letters' ? cycle(p, k - f.cyc[k] * 4)
     : p.mode === 'layers' ? cycle(p, Math.floor(i + 1e-6) - f.cyc[k] * 4)
     : sample(p, (p.counts[k] > 1 ? i / (p.counts[k] - 1) : 0) - f.shift[k] - p.nums[5] / 100, e));
@@ -419,13 +464,13 @@ function render(p, f, opts) {
   /* line style: dashes, dots, and the lit part of the line */
   const styled = x.lineStyle !== 'solid' || x.lit < 99.95 || !!f.line;
   const partial = x.lit < 99.95 || (f.line && f.line.some(v => v.len < .9995));
-  const dashes = (segs, scale, k, i) => {
+  const dashes = (segs: Seg[], scale: number, k: number, i: number) => {
     if (!styled || (!i && x.lineOn === 'echoes')) return '';
     const len = perimeter(segs) * scale, m = f.line ? f.line[k] : { start: 0, len: 1 };
     const on = clamp(x.lit / 100 * m.len, 0, 1), start = x.litStart / 100 + m.start + (f.line && i ? i * .06 : 0);
     const cap = x.lineStyle === 'dots' ? ' stroke-linecap="round"' : '';
     if (on <= .0005) return ' stroke-dasharray="0 1000" stroke-dashoffset="-1" visibility="hidden"';
-    let list;
+    let list: number[];
     if (x.lineStyle === 'solid') { if (on > .9995) return ''; list = [on * 1000, (1 - on) * 1000]; }
     else {
       const a = x.lineStyle === 'dots' ? 0 : x.dash, b = x.lineStyle === 'dots' ? x.dashGap : x.dashGap, n = Math.max(2, Math.round(len / (a + b))), unit = 1000 / n;
@@ -437,9 +482,9 @@ function render(p, f, opts) {
   };
 
   /* echoes */
-  const focusGap = (l, u) => { if (f.focus === null) return u; const n = l.last + 1, d = Math.abs(u - f.focus * n) % n; return Math.min(d, n - d); };
-  const blurs = {};
-  const blurId = sd => {
+  const focusGap = (l: Letter, u: number) => { if (f.focus === null) return u; const n = l.last + 1, d = Math.abs(u - f.focus * n) % n; return Math.min(d, n - d); };
+  const blurs: Record<string, string> = {};
+  const blurId = (sd: number) => {
     const key = fmt(sd, 1); if (!blurs[key]) {
       blurs[key] = o.id + 'f' + Object.keys(blurs).length; const m = 60 + lay.bleed, b = lay.reach;
       defs += `<filter id="${blurs[key]}" filterUnits="userSpaceOnUse" x="${fmt(b.x0 - m, 0)}" y="${fmt(b.y0 - m, 0)}" width="${fmt(b.x1 - b.x0 + 2 * m, 0)}" height="${fmt(b.y1 - b.y0 + 2 * m, 0)}"><feGaussianBlur stdDeviation="${key}"/></filter>`;
@@ -447,8 +492,8 @@ function render(p, f, opts) {
   };
   /* motion blur: along the direction of travel only. sf adds the out of focus blur, so one filter does both. */
   let rush = 0;
-  const speedBlur = (v, u) => { const sd = f.tail.blur / 100 * .018 * Math.hypot(v[0], v[1]) * (u === null ? .6 : .4 + .6 * Math.min(1, u / f.tail.last)); return Math.min(48, sd); };
-  const smear = (body, v, sd, sf, parts) => { // parts: [letter, depth] pairs inside body
+  const speedBlur = (v: number[], u: number | null) => { const sd = f.tail!.blur / 100 * .018 * Math.hypot(v[0], v[1]) * (u === null ? .6 : .4 + .6 * Math.min(1, u / f.tail!.last)); return Math.min(48, sd); };
+  const smear = (body: string, v: number[], sd: number, sf: number, parts: Part[]) => { // parts: [letter, depth] pairs inside body
     const a = Math.atan2(v[1], v[0]), c = Math.cos(a), s = Math.sin(a), sx = Math.hypot(sd, sf), id = o.id + 'w' + rush++; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     parts.forEach(([l, u, i]) => { const g = GLYPHS[l.k], m = l.matrix(u, i); [[g.left, g.top], [g.right, g.top], [g.left, g.bottom], [g.right, g.bottom]].forEach(p => {
       const q = at(m, p), X = q[0] * c + q[1] * s, Y = q[1] * c - q[0] * s; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }); });
@@ -456,21 +501,21 @@ function render(p, f, opts) {
     defs += `<filter id="${id}" filterUnits="userSpaceOnUse" x="${fmt(x0 - px, 0)}" y="${fmt(y0 - py, 0)}" width="${fmt(x1 - x0 + 2 * px, 0)}" height="${fmt(y1 - y0 + 2 * py, 0)}"><feGaussianBlur stdDeviation="${fmt(sx, 2)} ${fmt(sf, 2)}"/></filter>`;
     return `<g transform="rotate(${d})"><g filter="url(#${id})"><g transform="rotate(-${d})">${body}</g></g></g>`.replace('rotate(--', 'rotate(');
   };
-  const echo = (l, { i, u }) => {
+  const echo = (l: Letter, { i, u }: Layer) => {
     const n = p.counts[l.k], w = Math.max(.2, sw * (1 - taper / 100 * i / n) * l.scale(u)), segs = l.segs(u), m = l.matrix(u, i);
     const op = (1 - fade / 100 * i / n);
     const list = x.seeThrough ? segs : segs.slice(0, 1);
     return list.map(s => `<path d="${pathOf(s, m, o.dp)}" fill="${x.seeThrough ? 'none' : BLACK}" stroke="${colour(l.k, i)}" stroke-width="${fmt(w, 2)}"`
       + (op < .999 ? ` stroke-opacity="${fmt(Math.max(0, op), 3)}"` : '') + dashes(s, l.scale(u), l.k, i) + '/>').join('');
   };
-  const side = l => { // echo steps joined into one block
+  const side = (l: Letter) => { // echo steps joined into one block
     if (l.far < .01) return '';
     const bent = x.bend || x.twist || x.vanish || x.drift || f.tail, many = x.shade > 0 || !shared[l.k] && p.mode !== 'letters' || bent;
     const M = many ? Math.max(8, Math.min(24, Math.round(l.far * 4))) : 1; let out = '';
-    const pts = u => { const m = l.matrix(u); return l.segs(u).map(g => flatten(g, 3).map(q => at(m, q))); }; // outer edge, then the counter
-    const str = q => 'M' + q.map(v => v[0].toFixed(1) + ' ' + v[1].toFixed(1)).join('L') + 'Z';
-    const area = q => q.reduce((a, v, i) => { const b = q[(i + 1) % q.length]; return a + v[0] * b[1] - b[0] * v[1]; }, 0);
-    const pos = q => area(q) < 0 ? q.slice().reverse() : q;
+    const pts = (u: number) => { const m = l.matrix(u); return l.segs(u).map(g => flatten(g, 3).map(q => at(m, q))); }; // outer edge, then the counter
+    const str = (q: Point[]) => 'M' + q.map(v => v[0].toFixed(1) + ' ' + v[1].toFixed(1)).join('L') + 'Z';
+    const area = (q: Point[]) => q.reduce((a, v, i) => { const b = q[(i + 1) % q.length]; return a + v[0] * b[1] - b[0] * v[1]; }, 0);
+    const pos = (q: Point[]) => area(q) < 0 ? q.slice().reverse() : q;
     for (let j = M; j > 0; j--) {
       const u1 = l.far * j / M, u0 = l.far * (j - 1) / M, A = pts(u0), B = pts(u1);
       let d = B.map((q, g) => str(g ? pos(q).slice().reverse() : pos(q))).join(''); // the counter stays a hole until its own sides fill it
@@ -487,7 +532,7 @@ function render(p, f, opts) {
   const plain = x.front === 'outline' && x.rings < .01 && !x.hatch && !x.solid && !x.glow && !x.split && !styled;
   const single = o.open && plain && !f.tail && lay.letters.every(l => l.layers.length === 1) && p.nums[3] > -8;
   const WHITE = PALETTE.white;
-  const face = l => {
+  const face = (l: Letter) => {
     const k = l.k, segs = l.segs(0), m = l.matrix(0), paint = colour(k, 0), line = x.front === 'outline' ? paint : WHITE;
     if (single) return `<path id="${LETTERS[k]}" d="${segs.map(s => pathOf(s, m, o.dp)).join('')}" fill="none" stroke="${line}" stroke-width="${fmt(sw, 2)}"/>`;
     const base = x.front === 'white' ? WHITE : x.seeThrough && !x.solid ? 'none' : BLACK;
@@ -501,7 +546,7 @@ function render(p, f, opts) {
       const id = o.id + 'c' + k; defs += `<clipPath id="${id}"><path d="${all}" clip-rule="evenodd"/></clipPath>`;
       let g = ''; const ground = base === WHITE ? WHITE : BLACK;
       if (x.rings > .01) {
-        const N = x.rings, u = mod(f.ring, 1), list = [];
+        const N = x.rings, u = mod(f.ring, 1), list: number[][] = [];
         for (let j = 0; j <= Math.ceil(N); j++) { const q = u + j, w = x.ringWidth * clamp(N + 1 - q, 0, 1); if (q > .02 && w > .05) list.push([q * x.ringGap, w]); }
         list.reverse().forEach(([d, w]) => { // paint a wide band of colour, then cover all but its inner edge
           g += `<path d="${all}" fill="none" stroke="${paint}" stroke-width="${fmt(2 * d + w, 2)}"/><path d="${all}" fill="none" stroke="${ground}" stroke-width="${fmt(Math.max(0, 2 * d - w), 2)}"/>`;
@@ -512,7 +557,7 @@ function render(p, f, opts) {
         const cor = [[l.X, B.top], [l.X + B.right - B.left, B.top], [l.X, B.bottom], [l.X + B.right - B.left, B.bottom]];
         const ns = cor.map(q => q[0] * nx + q[1] * ny), ts = cor.map(q => q[0] * c + q[1] * s);
         const n0 = Math.min(...ns), n1 = Math.max(...ns), t0 = Math.min(...ts) - 10, t1 = Math.max(...ts) + 10, G = x.hatchGap, ph = mod(f.hatch, 1) * G;
-        const put = (X, Y) => { if (f.tail) [X, Y] = at(m, [X - l.X + B.left, Y]); return fmt(X, 1) + ' ' + fmt(Y, 1); }; // the lines ride along with their letter
+        const put = (X: number, Y: number) => { if (f.tail) [X, Y] = at(m, [X - l.X + B.left, Y]); return fmt(X, 1) + ' ' + fmt(Y, 1); }; // the lines ride along with their letter
         let d = ''; for (let q = Math.floor((n0 - ph) / G) * G + ph; q <= n1 + G; q += G) d += `M${put(nx * q + c * t0, ny * q + s * t0)}L${put(nx * q + c * t1, ny * q + s * t1)}`;
         g += `<path d="${d}" fill="none" stroke="${paint}" stroke-width="${fmt(x.hatchWidth, 2)}"/>`;
       }
@@ -520,7 +565,7 @@ function render(p, f, opts) {
     }
     return out;
   };
-  const faceLine = l => { // the crisp outline, always last
+  const faceLine = (l: Letter) => { // the crisp outline, always last
     if (single) return '';
     const inside = x.rings > .01 || x.hatch;
     if (!inside && !x.solid && !x.glow && !x.split && !styled) return '';
@@ -535,7 +580,7 @@ function render(p, f, opts) {
   const light = () => {
     let out = '';
     if (x.split > .05) {
-      const c = flat ? ['blue', 'red', 'green', 'violet'].map(n => PALETTE[n]) : p.cols.map(hex), a = x.split / 100;
+      const c = flat ? (['blue', 'red', 'green', 'violet'] as const).map(n => PALETTE[n]) : p.cols.map(hex), a = x.split / 100;
       const all = lay.letters.map(l => l.segs(0).map(s => pathOf(s, l.matrix(0), o.dp)).join('')).join('');
       out += '<g style="isolation:isolate">' + c.map((v, i) => `<path d="${all}" fill="none" stroke="${v}" stroke-width="${fmt(sw * 1.5, 2)}" style="mix-blend-mode:screen" transform="translate(${fmt([-9, 9, -3, 3][i] * a * 1.3, 2)} ${fmt([-5, -5, 8, 8][i] * a * 1.3, 2)})"/>`).join('') + '</g>';
     }
@@ -566,7 +611,7 @@ function render(p, f, opts) {
     else {
       const top = Math.max(...lay.letters.map(l => l.layers[l.layers.length - 1].i));
       for (let i = top; i > 0; i--) {
-        let gap = 0; const parts = [], each = [];
+        let gap = 0; const parts: Part[] = [], each: string[] = [];
         order.forEach(l => { const v = l.layers.find(q => q.i === i); if (v) { parts.push([l, v.u, i]); each.push(echo(l, v)); gap = Math.max(gap, focusGap(l, v.u)); } });
         if (!parts.length) continue;
         let s = each.join('');
@@ -582,12 +627,12 @@ function render(p, f, opts) {
         back += x.blur ? `<g opacity="${fmt(Math.max(.15, 1 - .1 * gap * x.blur / 50), 3)}"${sd > .15 ? ` filter="url(#${blurId(sd)})"` : ''}>${s}</g>` : s;
       }
     }
-    const faces = order.map(face).join(''), lines = order.map(l => `<g id="${LETTERS[l.k]}">${faceLine(l)}</g>`).join('');
+    const faces = order.map(l => face(l)).join(''), lines = order.map(l => `<g id="${LETTERS[l.k]}">${faceLine(l)}</g>`).join('');
     const L = light();
     let top = x.front === 'white' ? L + faces + lines : faces + L + lines;
     if (f.tail && f.tail.blur && f.tail.blurFront) { // only when asked: the front letters otherwise stay crisp
       const vs = lay.letters.map(l => l.off(0).slice(2)), v = [0, 1].map(j => vs.reduce((a, q) => a + q[j], 0) / 4), sd = speedBlur(v, null);
-      if (sd > .4) top = smear(top, v, sd, 0, lay.letters.map(l => [l, 0]));
+      if (sd > .4) top = smear(top, v, sd, 0, lay.letters.map((l): Part => [l, 0]));
     }
     body = `<g id="echoes">${back}</g>` + top;
   }
@@ -595,42 +640,44 @@ function render(p, f, opts) {
   if (f.tail) { const [bx, by] = f.tail.base, m = f.tail.blur ? 60 : 0; body = `<g transform="translate(${fmt(bx, 2)} ${fmt(by, 2)})">${body}</g>`; reach = { x0: reach.x0 + bx - m, x1: reach.x1 + bx + m, y0: reach.y0 + by - m, y1: reach.y1 + by + m }; }
   return { defs: defs ? `<defs>${defs}</defs>` : '', body, box: lay.box, reach, bleed: lay.bleed, layout: lay };
 }
-function toSVG(p, f, opts) {
+/** background: a black ground. pad: room around the logo. */
+export interface SVGOptions extends RenderOptions { background?: boolean; pad?: number }
+export function toSVG(p: Pose, f: Frame, opts?: SVGOptions) {
   const o = Object.assign({ background: false, pad: 14, open: true }, opts), r = render(p, f, o);
-  const pad = Math.max(o.pad, p.nums[0] + 2, r.bleed), n = v => fmt(v, 1);
+  const pad = Math.max(o.pad, p.nums[0] + 2, r.bleed), n = (v: number) => fmt(v, 1);
   const x = r.reach.x0 - pad, y = r.reach.y0 - pad, w = r.reach.x1 - r.reach.x0 + 2 * pad, h = r.reach.y1 - r.reach.y0 + 2 * pad;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${n(x)} ${n(y)} ${n(w)} ${n(h)}" width="${n(w)}" height="${n(h)}" role="img" aria-label="brgv">`
     + r.defs + (o.background ? `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" fill="${BLACK}"/>` : '') + r.body + '</svg>';
 }
 // A view that fits the still and every moment of the motion, so the logo does not jump in size.
-function view(s) {
+export function view(s: Settings) {
   const p = pose(s), full = layout(p, still()); let w = full.box.x1 - full.box.x0, h = full.box.y1 - full.box.y0;
   if (s.echoMotion !== 'none') for (let i = 0; i <= 24; i++) { const b = layout(p, frame(s, total(s) * i / 24)).box; w = Math.max(w, b.x1 - b.x0); h = Math.max(h, b.y1 - b.y0); }
   const pad = p.nums[0] / 2 + 4 + full.bleed;
   return { w, h, pad, box: full.box, layout: full };
 }
 
-const PRESETS = {
+export const PRESETS: Record<string, Partial<Settings>> = {
   white: { mode: 'white', layers: 1 },
   flat: { mode: 'gradient', layers: 1 },
   owner: { mode: 'gradient', layers: 3 }
 };
 /* ---------- Surprise me: one seed in, one look and one motion out ---------- */
-function random(seed) { // mulberry32
+function random(seed: number) { // mulberry32
   let a = (seed >>> 0) + 0x9E3779B9 | 0;
   return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 /* Lines inside are never paired with thin echo lines: together they hide the letters.
    At most two effect families, one motion, front letters never reshaped and never covered, palette colours only. */
-function surprise(seed) {
+export function surprise(seed: number): Settings {
   const rnd = random(seed); for (let i = 0; i < 4; i++) rnd();
-  const pick = a => a[Math.floor(rnd() * a.length)], num = (a, b, st = 1) => +(Math.round((a + rnd() * (b - a)) / st) * st).toFixed(2), chance = v => rnd() < v;
-  const s = JSON.parse(JSON.stringify(DEFAULTS)); s.seed = seed;
+  const pick = <T>(a: readonly T[]): T => a[Math.floor(rnd() * a.length)], num = (a: number, b: number, st = 1) => +(Math.round((a + rnd() * (b - a)) / st) * st).toFixed(2), chance = (v: number) => rnd() < v;
+  const s: Settings = JSON.parse(JSON.stringify(DEFAULTS)); s.seed = seed;
   const TRAIL = ['solid', 'lines', 'verses', 'vanish', 'fan', 'focus', 'twist', 'bend', 'seeThrough'], INSIDE = ['ripples', 'hatch'], TOP = ['white'], LIGHT = ['glow', 'split'];
-  const FAM = {
+  const FAM: Record<string, () => void> = {
     solid: () => Object.assign(s, { solid: true, layers: num(3, 5), step: num(18, 27, .5), shade: num(10, 60, 5), front: 'whiteOutline' }),
-    lines: () => Object.assign(s, { layers: num(4, 6), step: num(20, 28, .5), lineOn: 'echoes' }, chance(.5) ? { lineStyle: pick(['dashes', 'dots']), dash: num(14, 30), dashGap: num(12, 18), thickness: 6.5 } : { lit: num(35, 60), litStart: num(0, 90) }),
-    verses: () => Object.assign(s, { layers: num(5, 7), step: num(18, 25, .5), drift: num(45, 85), driftWay: pick(['round', 'round', 'cut']) }),
+    lines: () => Object.assign(s, { layers: num(4, 6), step: num(20, 28, .5), lineOn: 'echoes' }, chance(.5) ? { lineStyle: pick(['dashes', 'dots'] as const), dash: num(14, 30), dashGap: num(12, 18), thickness: 6.5 } : { lit: num(35, 60), litStart: num(0, 90) }),
+    verses: () => Object.assign(s, { layers: num(5, 7), step: num(18, 25, .5), drift: num(45, 85), driftWay: pick(['round', 'round', 'cut'] as const) }),
     vanish: () => Object.assign(s, { layers: num(7, 10), vanish: true, shrink: num(7, 11), vpX: pick([-1, 1]) * num(60, 135, 5), vpY: pick([-1, 1]) * num(90, 170, 5) }),
     fan: () => Object.assign(s, { layers: num(5, 7), step: num(16, 23, .5), fan: num(80, 100) }),
     focus: () => Object.assign(s, { layers: num(5, 6), step: num(24, 32, .5), blur: num(45, 75) }),
@@ -644,9 +691,9 @@ function surprise(seed) {
     split: () => Object.assign(s, { split: num(45, 80) })
   };
   const first = pick([...TRAIL, ...TRAIL, ...INSIDE, ...INSIDE, ...INSIDE, ...TOP, ...TOP, ...LIGHT, ...LIGHT]);
-  const others = { solid: ['hatch', 'ripples'], lines: ['glow', 'white'], verses: ['white', 'glow'], vanish: ['white', 'glow'], fan: ['white', 'ripples'],
+  const others = ({ solid: ['hatch', 'ripples'], lines: ['glow', 'white'], verses: ['white', 'glow'], vanish: ['white', 'glow'], fan: ['white', 'ripples'],
     focus: ['white', 'hatch'], twist: ['glow'], bend: ['white'], seeThrough: ['glow'], ripples: ['solid', 'verses', 'glow', 'focus'], hatch: ['solid', 'focus', 'glow'],
-    white: ['verses', 'vanish', 'fan', 'focus', 'bend', 'lines'], glow: ['ripples', 'hatch'], split: ['hatch'] }[first];
+    white: ['verses', 'vanish', 'fan', 'focus', 'bend', 'lines'], glow: ['ripples', 'hatch'], split: ['hatch'] } as Record<string, string[]>)[first];
   const fams = [first]; if (chance(.55)) fams.push(pick(others));
   if (!fams.some(v => TRAIL.includes(v))) { // a plain base of echoes when nothing else sets one
     if (first === 'white' || (LIGHT.includes(first) && chance(.6))) Object.assign(s, { layers: num(3, 5), step: num(20, 30, .5) });
@@ -659,38 +706,35 @@ function surprise(seed) {
   const c = DEFAULTS.colors.slice(); for (let i = 3; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; }
   s.colors = chance(.5) ? DEFAULTS.colors.slice() : c;
   const deep = s.layers > 2;
-  s.mode = pick(deep ? ['gradient', 'gradient', 'letters', 'layers', 'layerBlend', 'letterGradient'] : ['gradient', 'gradient', 'letters', 'letterGradient']);
+  s.mode = pick(deep ? ['gradient', 'gradient', 'letters', 'layers', 'layerBlend', 'letterGradient'] as const : ['gradient', 'gradient', 'letters', 'letterGradient'] as const);
   if (s.mode === 'layers' && s.layers > 6) s.mode = 'layerBlend';
   s.blend = chance(.7) ? 'bright' : 'plain'; s.angle = pick([14.5, 14.5, 0, -20, 35, 60, 90]); s.spread = num(80, 130, 5);
   // one motion
-  const own = [];
+  const own: string[] = [];
   if (fams.includes('ripples')) own.push('ring', 'ring'); if (fams.includes('hatch')) own.push('hatch', 'hatch');
   if (fams.includes('focus')) own.push('focus', 'focus'); if (fams.includes('lines')) own.push('line', 'line', 'line');
   const echoes = s.layers > 1;
   const orbit = echoes && !s.vanish && !s.fan && !s.twist && !s.bend && !s.blur;
   const motion = pick([...own, ...(echoes ? ['breathe', 'breathe', 'breathe'] : []), ...(orbit ? ['orbit'] : []), 'flow', 'flow']);
   s.duration = num(4, 6.4, .2); s.loop = true; s.stagger = 0;
-  if (motion === 'breathe') Object.assign(s, { echoMotion: 'breathe', echoStyle: pick(['together', 'sequence']), echoEase: pick(['smooth', 'gentle', 'overshoot', 'bounce']), hold: num(15, 35, 5), echoMin: pick([0, 0, 15]), stagger: num(0, .3, .05), staggerOrder: pick(['ltr', 'ltr', 'rtl', 'out', 'in']) });
-  else if (motion === 'orbit') Object.assign(s, { echoMotion: 'orbit', echoEase: pick(['linear', 'smooth']), hold: 0 });
-  else if (motion === 'flow') Object.assign(s, { colourMotion: pick(['right', 'left']), colourEase: 'linear' });
-  else if (motion === 'ring') Object.assign(s, { ringMotion: pick(['in', 'out']), fxPasses: pick([1, 2]) });
-  else if (motion === 'hatch') Object.assign(s, { hatchMotion: pick(['forward', 'back']), fxPasses: pick([1, 2]) });
+  if (motion === 'breathe') Object.assign(s, { echoMotion: 'breathe', echoStyle: pick(['together', 'sequence'] as const), echoEase: pick(['smooth', 'gentle', 'overshoot', 'bounce'] as const), hold: num(15, 35, 5), echoMin: pick([0, 0, 15]), stagger: num(0, .3, .05), staggerOrder: pick(['ltr', 'ltr', 'rtl', 'out', 'in'] as const) });
+  else if (motion === 'orbit') Object.assign(s, { echoMotion: 'orbit', echoEase: pick(['linear', 'smooth'] as const), hold: 0 });
+  else if (motion === 'flow') Object.assign(s, { colourMotion: pick(['right', 'left'] as const), colourEase: 'linear' });
+  else if (motion === 'ring') Object.assign(s, { ringMotion: pick(['in', 'out'] as const), fxPasses: pick([1, 2]) });
+  else if (motion === 'hatch') Object.assign(s, { hatchMotion: pick(['forward', 'back'] as const), fxPasses: pick([1, 2]) });
   else if (motion === 'focus') Object.assign(s, { focusMotion: 'travel' });
-  else Object.assign(s, { lineMotion: s.lit < 100 ? pick(['travel', 'travel', 'draw']) : 'travel', hold: 20, echoEase: 'smooth', stagger: .1 });
+  else Object.assign(s, { lineMotion: s.lit < 100 ? pick(['travel', 'travel', 'draw'] as const) : 'travel', hold: 20, echoEase: 'smooth', stagger: .1 });
   return clean(s);
 }
 // Plain-language list of what a look uses, for reports and the status line.
-function effects(s) {
-  const o = [], m = moves(s), add = (c, t) => { if (c) o.push(t); };
+export function effects(s: Settings) {
+  const o: string[] = [], m = moves(s), add = (c: unknown, t: string) => { if (c) o.push(t); };
   add(s.rings > 0, 'ripples inside'); add(s.hatch, 'lines inside'); add(s.solid, 'solid sides'); add(s.drift > 0, 'verses, not copies'); add(s.vanish, 'vanishing point');
   add(s.fan > 0, 'each letter its own way'); add(s.blur > 0, 'out of focus'); add(s.twist !== 0, 'twist'); add(s.bend !== 0, 'bend'); add(s.seeThrough && !s.twist, 'see-through echoes');
   add(s.lineStyle !== 'solid', s.lineStyle); add(s.lit < 100, 'lit section of the line'); add(s.front === 'white', 'solid white front'); add(s.glow > 0, 'glow'); add(s.split > 0, 'colour split');
   add(s.cornerCut > 0 || s.cornerRound > 0, 'changed letter shape'); add(!o.length && s.layers > 1, 'plain echoes');
-  const mo = []; const ad = (c, t) => { if (c) mo.push(t); };
-  ad(m.echo, { breathe: 'echoes retract and grow', grow: 'echoes grow', fold: 'echoes retract', orbit: 'echoes turn in a circle' }[s.echoMotion]); ad(m.colour, 'colour travels');
+  const mo: string[] = []; const ad = (c: unknown, t: string) => { if (c) mo.push(t); };
+  ad(m.echo, ({ breathe: 'echoes retract and grow', grow: 'echoes grow', fold: 'echoes retract', orbit: 'echoes turn in a circle' } as Record<string, string>)[s.echoMotion]); ad(m.colour, 'colour travels');
   ad(m.ring, 'rings pulse'); ad(m.hatch, 'lines slide'); ad(m.focus, 'focus travels'); ad(m.line, s.lineMotion === 'draw' ? 'line draws itself' : 'line travels round');
   return { look: o, motion: mo };
 }
-const api = { LETTERS, GLYPHS, PALETTE, DEFAULTS, ENUMS, RANGES, EASE, PRESETS, clean, pose, blendPose, still, moving, moves, total, frame, layout, view, render, toSVG, surprise, effects, clamp, lerp };
-if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BRGV = api;
-})(typeof window !== 'undefined' ? window : globalThis);
