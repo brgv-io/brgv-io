@@ -48,6 +48,8 @@ type Props = {
 const EASE = 110
 const IDLE = 120
 const SETTLE = 90
+// How long after someone last turned a wheel its moving still counts as their turn, in ms.
+const TURNING = 300
 const LEAVE = 250
 const GESTURE = 180
 // The id of a bar entry's card, the first entry of its wheel.
@@ -135,6 +137,13 @@ export function Wheel({ rest, onRest, onUse, current, layer, label, className, l
     let told: string | undefined
     let shown: string | undefined
     let first = true
+    // Turned: when someone last turned the wheel (a wheel, a trackpad or a finger), or it last moved on from such a
+    // turn, as a touch's flick does. Only a turn is told. The browser also moves a list on its own, as Safari does
+    // when it snaps one again after the page's layout changes (most of all a hidden bar's, with no width); a wheel
+    // moved that way goes back to the entry it was told it rests on.
+    let turned = -Infinity
+    let touching = false
+    const turning = () => touching || performance.now() - turned < TURNING
 
     /** An entry's own box: the `.turn` in it, which may be larger than the entry's place in the list. */
     const boxOf = (entry: HTMLElement) => entry.querySelector<HTMLElement>(':scope > .turn') ?? entry
@@ -156,6 +165,11 @@ export function Wheel({ rest, onRest, onUse, current, layer, label, className, l
       if (led || shown === told) return
       settle = setTimeout(() => {
         if (shown === undefined || shown === told) return
+        if (!turning()) {
+          const back = entries().find(e => e.dataset.id === told)
+          if (back) move((at = to = spot(back)))
+          return
+        }
         told = shown
         tell(shown)
       }, SETTLE)
@@ -190,6 +204,7 @@ export function Wheel({ rest, onRest, onUse, current, layer, label, className, l
       e.preventDefault()
       e.stopPropagation()
       used()
+      turned = performance.now()
       const all = entries()
       if (!frame && !idle) at = to = el.scrollTop
       led = false
@@ -204,12 +219,18 @@ export function Wheel({ rest, onRest, onUse, current, layer, label, className, l
     }
     const onTouch = () => {
       used()
+      touching = true
       clearTimeout(idle)
       idle = undefined
       stop()
     }
+    const onLift = () => {
+      touching = false
+      turned = performance.now()
+    }
     const onScrolled = () => {
       if (!frame && !idle) at = to = el.scrollTop
+      if (turning()) turned = performance.now()
       mark()
     }
 
@@ -241,10 +262,14 @@ export function Wheel({ rest, onRest, onUse, current, layer, label, className, l
 
     el.addEventListener('wheel', onWheel, { passive: false })
     el.addEventListener('touchstart', onTouch, { passive: true })
+    el.addEventListener('touchend', onLift, { passive: true })
+    el.addEventListener('touchcancel', onLift, { passive: true })
     el.addEventListener('scroll', onScrolled, { passive: true })
     return () => {
       el.removeEventListener('wheel', onWheel)
       el.removeEventListener('touchstart', onTouch)
+      el.removeEventListener('touchend', onLift)
+      el.removeEventListener('touchcancel', onLift)
       el.removeEventListener('scroll', onScrolled)
       sizes.disconnect()
       clearTimeout(idle)
@@ -344,9 +369,12 @@ export function WheelMenu({ tree, selected, onGo, link, onSearch, anywhere = tru
     const all = row?.querySelectorAll<HTMLElement>(':scope > [data-level]')
     const shown = all?.[level === 'last' ? all.length - 1 : level]
     if (!row || !shown) return
-    const start = shown.offsetLeft
+    // The row reaches under the bar by its left padding, which no level is shown in.
+    const under = parseFloat(getComputedStyle(row).paddingLeft) || 0
+    const start = shown.offsetLeft - under
     const end = start + shown.offsetWidth
-    const left = Math.min(start, end > row.scrollLeft + row.clientWidth ? end - row.clientWidth : Math.min(row.scrollLeft, start))
+    const room = row.clientWidth - under
+    const left = Math.min(start, end > row.scrollLeft + room ? end - room : Math.min(row.scrollLeft, start))
     if (left !== row.scrollLeft) row.scrollTo({ left, behavior })
   }
   const reveal = (level: number) => requestAnimationFrame(() => slideTo(level, 'smooth'))
@@ -636,7 +664,7 @@ export function WheelMenu({ tree, selected, onGo, link, onSearch, anywhere = tru
         <div
           inert={bare}
           data-bare={bare || undefined}
-          className={cn('relative flex h-full shrink-0 flex-col items-center overflow-hidden transition-[width,opacity] duration-(--time-quick) ease-(--ease-out) motion-reduce:transition-none', bare ? 'w-0 opacity-0' : 'w-(--bar)')}
+          className={cn('relative z-10 flex h-full shrink-0 flex-col items-center overflow-hidden transition-[width,opacity] duration-(--time-quick) ease-(--ease-out) motion-reduce:transition-none', bare ? 'w-0 opacity-0' : 'w-(--bar)')}
         >
           <Wheel
             layer={0}
@@ -683,7 +711,7 @@ export function WheelMenu({ tree, selected, onGo, link, onSearch, anywhere = tru
         </div>
 
         {shown.length > 0 && (
-          <div ref={levels} className="relative flex h-full max-w-[calc(100vw-var(--bar))] flex-row overflow-auto [scrollbar-width:none]">
+          <div ref={levels} data-levels className="relative -ml-(--echo-reach) flex h-full max-w-[calc(100vw-var(--bar)+var(--echo-reach))] flex-row overflow-auto pl-(--echo-reach) [scrollbar-width:none]">
             {shown.map(level => (
               <div key={keyOf(level)} data-level className={cn('flex h-full shrink-0 items-center appear-in pl-[calc(var(--echo-step)*3)]', !open && 'max-w-[calc((100vw-var(--bar))/2)] lg:max-w-(--level-max)')}>
                 {wheelOf(open ? parents[level] : selected[level], level)}

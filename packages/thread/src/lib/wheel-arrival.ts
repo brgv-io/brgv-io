@@ -24,7 +24,27 @@ function bring(nav: HTMLElement, added: HTMLElement[], wait: number) {
     const before = levels[levels.indexOf(level) - 1] ?? barOf(nav)
     return before ? level.getBoundingClientRect().left - before.getBoundingClientRect().left : 0
   })
-  added.forEach((level, i) => arrive(level, { from: 'left', distance: distances[i], delay: (wait + i) * stagger, fade: true, contours: CONTOURS }))
+  added.forEach((level, i) => {
+    const played = arrive(level, { from: 'left', distance: distances[i], delay: (wait + i) * stagger, fade: true, contours: CONTOURS })
+    if (levels.indexOf(level) === 0) reachUnder(level.parentElement, played)
+  })
+}
+
+// How many arrivals each row of levels is reaching under the bar for.
+const reaching = new WeakMap<HTMLElement, number>()
+
+/** The row of levels keeps a strip under the bar (`--echo-reach`) clipped, so a level slid aside on a narrow screen
+ * does not show under the bar. While the first level comes out from under the bar, the strip is opened
+ * (`data-reaching`), so that its echoes, trailing behind it, show. */
+function reachUnder(row: HTMLElement | null, played: Animation[]) {
+  if (!row || !played.length) return
+  reaching.set(row, (reaching.get(row) ?? 0) + 1)
+  row.dataset.reaching = ''
+  Promise.allSettled(played.map(animation => animation.finished)).then(() => {
+    const left = (reaching.get(row) ?? 1) - 1
+    reaching.set(row, left)
+    if (!left) delete row.dataset.reaching
+  })
 }
 
 /** Brings every layer on screen in: the bar from off the screen, then each level a stagger after the one before. */

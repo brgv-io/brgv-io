@@ -49,9 +49,10 @@ const away = (from: Side, length: number) =>
 // A layer's arrival while it plays, so that one starting over it takes its place.
 const playing = new WeakMap<HTMLElement, Animation[]>()
 
-/** Brings `layer` in. Call it once the layer is laid out. */
-export function arrive(layer: HTMLElement, { from, distance, delay = 0, fade = false, contours }: Arrival) {
-  if (calm()) return
+/** Brings `layer` in. Call it once the layer is laid out. Returns its animations and its echoes', none under reduced
+ * motion. */
+export function arrive(layer: HTMLElement, { from, distance, delay = 0, fade = false, contours }: Arrival): Animation[] {
+  if (calm()) return []
   playing.get(layer)?.forEach(animation => animation.cancel())
   const time = ms('--time-arrive')
   const easing = token('--ease-out')
@@ -82,6 +83,7 @@ export function arrive(layer: HTMLElement, { from, distance, delay = 0, fade = f
     if (lead.startTime !== null) for (const animation of timed) animation.startTime = lead.startTime
   })
   playing.set(layer, all)
+  return all
 }
 
 const played = new WeakSet<HTMLElement>()

@@ -7,10 +7,14 @@
    `--lens-gap`: the room between a filled entry and the lens around it.
    `--wheel`: a wheel's window, eleven entries, so one rests in the middle with five on each side.
    `--level-min`, `--level-max`: how narrow and how wide a level may be.
-   `--measure`: the line width of a card's description. */
+   `--measure`: the line width of a card's description.
+   `--echo-reach`: how far behind a level's lens its echoes reach while it travels: three of them, each up to 1.6 echo
+   steps behind the one before (`feel` in `lib/echo.ts`), with room for their line and blur. The levels' row reaches
+   this far under the bar, so the first level's echoes are not cut off at the bar's edge as it comes out from under it. */
 .wheel-room {
   --bar: calc(var(--control-height) + var(--control-padding));
   --lens-gap: 0.25rem;
+  --echo-reach: calc(var(--echo-step) * 3 * 1.6 + 4px);
   --wheel: calc(var(--control-height) * 11);
   --level-min: 7rem;
   --level-max: 18rem;
@@ -232,6 +236,12 @@
   --blur: 18px;
   --whole: 42%;
   --gone: 60%;
+}
+
+/* The row of levels reaches under the bar by `--echo-reach`, but shows nothing there except while the first level
+   comes out from under the bar (`data-reaching`, `lib/wheel-arrival.ts`), trailing its echoes. */
+[data-levels]:not([data-reaching]) {
+  clip-path: inset(0 0 0 var(--echo-reach));
 }
 
 /* A level of the menu coming in. */
