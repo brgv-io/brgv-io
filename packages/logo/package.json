@@ -6,12 +6,13 @@
   "type": "module",
   "exports": {
     ".": "./src/engine.ts",
+    "./attach": "./src/attach.ts",
+    "./controls": "./src/controls.ts",
     "./engine": "./src/engine.ts",
-    "./wiggle": "./src/wiggle.ts",
     "./kit": "./src/kit.ts",
     "./live": "./src/live.ts",
-    "./attach": "./src/attach.ts",
     "./react": "./src/react.tsx",
+    "./wiggle": "./src/wiggle.ts",
     "./looks/*": "./looks/*"
   },
   "scripts": {

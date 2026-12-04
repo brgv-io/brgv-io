@@ -74,3 +74,34 @@ test('the canned wiggle plays and settles', () => {
   assert.equal(run(L, 12), false)
   assert.equal(L.draw().svg, rest)
 })
+
+test('a changed look blends in over its time and ends exactly as if drawn from the start', () => {
+  const a = interactive(), b = E.clean({ ...a, layers: 3, mode: 'letters', echoReact: 'none' })
+  const L = live(a, { motion: 'still' }), before = L.draw().svg
+  L.set(b, 300)
+  assert.equal(L.tick(.1), true)
+  const between = L.draw().svg
+  run(L, 1)
+  const after = L.draw().svg
+  assert.notEqual(between, before); assert.notEqual(between, after)
+  assert.equal(after, live(b, { motion: 'still' }).draw().svg)
+})
+
+test('play, pause, a moment and back to still', () => {
+  const s = interactive(), L = live(s, { motion: 'still' }), T = E.total(s)
+  assert.equal(L.status().playing, false)
+  assert.equal(L.play(), true); run(L, .5)
+  assert.ok(Math.abs(L.status().time - .5) < .02)
+  L.pause(); run(L, .5); assert.ok(Math.abs(L.status().time - .5) < .02)
+  L.seek(T / 3); assert.deepEqual([L.status().engaged, L.status().playing], [true, false])
+  assert.equal(L.picture(true), E.toSVG(E.pose(s), (() => { const f = E.frame(s, T / 3); f.E = f.E.map(() => 0); return f })(), { background: true }))
+  L.stop(); assert.equal(L.status().engaged, false)
+  assert.equal(live(E.DEFAULTS, { motion: 'still' }).play(), false, 'a look with no motion has nothing to play')
+})
+
+test('under reduced motion play() allows motion, and the system asking again stops it', () => {
+  const s = interactive(), L = live(s, { still: true })
+  assert.equal(L.status().allowed, false)
+  L.play(); assert.deepEqual([L.status().allowed, L.status().playing], [true, true])
+  L.reduce(true); assert.deepEqual([L.status().allowed, L.status().playing], [false, false])
+})

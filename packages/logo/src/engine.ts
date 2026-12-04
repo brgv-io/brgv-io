@@ -116,9 +116,9 @@ export const RANGES = {
 } satisfies Record<string, [number, number]>;
 const INTS = ['layers', 'passes', 'rings', 'fxPasses', 'seed'] as const, BOOLS = ['loop', 'seeThrough', 'solid', 'vanish', 'hatch', 'grab', 'blurFront'] as const;
 
-type EnumKey = keyof typeof ENUMS;
-type NumKey = keyof typeof RANGES;
-type BoolKey = typeof BOOLS[number];
+export type EnumKey = keyof typeof ENUMS;
+export type NumKey = keyof typeof RANGES;
+export type BoolKey = typeof BOOLS[number];
 /** Every setting of a look, as the logo lab saves it. */
 export type Settings = { [K in EnumKey]: typeof ENUMS[K][number] } & { [K in NumKey]: number } & { [K in BoolKey]: boolean }
   & { colors: string[]; stops: number[] };

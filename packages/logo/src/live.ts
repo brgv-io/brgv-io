@@ -2,22 +2,27 @@
    them (brand design/logo-lab/lab.js). No page code: attach.ts wires it to an <svg>. Positions are in the logo's units. */
 import * as E from './engine.ts';
 import * as W from './wiggle.ts';
-import type { Frame, Settings } from './engine.ts';
+import type { Frame, Pose, Settings } from './engine.ts';
 
-/** loop: the look's own motion plays round and round, as in the lab. once: it plays one time. still: it does not play. */
+/** loop: the look's own motion starts by itself and loops if the look does. once: it plays one time and ends at rest.
+ * still: it waits for play(). */
 export type Motion = 'loop' | 'once' | 'still';
-/** still: reduced motion, so nothing plays or reacts and a grabbed letter follows the hand rigidly. */
+/** still: reduced motion, so nothing plays or reacts until play(), and a grabbed letter follows the hand rigidly. */
 export interface LiveOptions { motion?: Motion; still?: boolean }
 
-export function live(S: Settings, { motion = 'loop', still = false }: LiveOptions = {}) {
-  const allowed = !still, shown = E.pose(S), v = E.view(S), full = { box: v.box, layout: v.layout }, size = { w: v.w, h: v.h, pad: v.pad };
-  const loop = motion === 'loop' && S.loop;
-  let time = 0, playing = allowed && motion !== 'still' && E.moving(S), engaged = playing, slow = 0, lag: number[] = [];
+export function live(start: Settings, { motion = 'loop', still = false }: LiveOptions = {}) {
+  let S = start, allowed = !still, shown = E.pose(S);
+  let full = { box: E.view(S).box, layout: E.view(S).layout }, size = { w: 0, h: 0, pad: 0 }, drawn = size;
+  let tween: { from: Pose; to: Pose; t: number; ms: number; size: typeof size } | null = null;
+  let time = 0, playing = false, engaged = false, slow = 0, lag: number[] = [];
   let viewNow = { cx: 0, cy: 0 };
+  function measure() { const v = E.view(S); full = { box: v.box, layout: v.layout }; size = { w: v.w, h: v.h, pad: v.pad }; }
+  measure(); drawn = size;
 
   /* pointer reactions */
   const ptr = { on: false, x: .5, y: .5 };               // fractions of the full word's box
   const growReact = () => ['word', 'letter', 'near'].includes(S.echoReact);
+  const restTarget = () => { const v = allowed && growReact() ? S.echoRest / 100 : 1; return [v, v, v, v]; };
   function targets() {
     const r = S.echoRest / 100;
     if (!allowed || !growReact()) return [1, 1, 1, 1];
@@ -31,7 +36,8 @@ export function live(S: Settings, { motion = 'loop', still = false }: LiveOption
     }
     return L.map(l => r + (1 - r) * Math.exp(-Math.pow(Math.hypot(x - (l.x0 + l.x1) / 2, (y - (l.y0 + l.y1) / 2) * .7) / 240, 2)));
   }
-  const felt = { h: targets(), x: 0, y: 0, on: 0 };      // smoothed; starts at rest, so nothing grows on arrival
+  const felt = { h: restTarget(), x: 0, y: 0, on: 0 };   // smoothed; starts at rest, so nothing grows on arrival
+  function calm() { ptr.on = false; felt.h = restTarget(); felt.x = felt.y = felt.on = 0; }
 
   /* grab and wiggle: the springs are in wiggle.ts */
   const wig = W.create(), hand = { held: false, dx: 0, dy: 0, ox: 0, oy: 0, at: [0, 0], show: -1 };
@@ -82,9 +88,36 @@ export function live(S: Settings, { motion = 'loop', still = false }: LiveOption
     if (mid > .021 && slow < 2) slow++;
   }
 
+  /* playback */
+  function play() {
+    allowed = true;
+    if (!E.moving(S)) return false;
+    if (!S.loop && time >= E.total(S) - 1e-3) time = 0;
+    playing = engaged = true; return true;
+  }
+  function stop() { playing = engaged = false; time = 0; }
+  if (motion !== 'still' && allowed && E.moving(S)) play();
+
   return {
     /** The size the logo is drawn at, in its own units, so it never jumps while it moves. */
-    size: { w: size.w + 2 * size.pad, h: size.h + 2 * size.pad },
+    get size() { return { w: drawn.w + 2 * drawn.pad, h: drawn.h + 2 * drawn.pad }; },
+    get settings() { return S; },
+    /** Changes the look, blending to it over ms. Its motion and any wiggle carry on. */
+    set(next: Settings, ms = 0) {
+      S = next; measure(); const to = E.pose(S);
+      if (!ms || !allowed) { tween = null; shown = to; drawn = size; }
+      else tween = { from: shown, to, t: 0, ms, size: drawn };
+    },
+    /** Plays the look's own motion; false when it has none. Also allows motion under reduced motion. */
+    play,
+    pause() { playing = false; },
+    /** Back to the still design. */
+    stop,
+    /** Shows the moment t seconds in, paused. */
+    seek(t: number) { playing = false; engaged = true; time = E.clamp(t, 0, E.total(S)); },
+    status() { return { playing, engaged, time, total: E.total(S), moving: E.moving(S), allowed }; },
+    /** The system asks for less motion (true) or no longer does. */
+    reduce(on: boolean) { if (on) { allowed = false; tween = null; shown = E.pose(S); drawn = size; stop(); calm(); } else allowed = true; },
     /** Which letter (0 to 3) is under a point, or -1. Only when the look can be grabbed. */
     hit(x: number, y: number) {
       if (!S.grab) return -1;
@@ -101,22 +134,35 @@ export function live(S: Settings, { motion = 'loop', still = false }: LiveOption
       // Read against the resting full-size box, so letters sliding about cannot flicker under the pointer.
       ptr.x = (at[0] - viewNow.cx) / (full.box.x1 - full.box.x0) + .5; ptr.y = (at[1] - viewNow.cy) / (full.box.y1 - full.box.y0) + .5; ptr.on = true;
     },
+    /** Moves the pointer by a fraction of the word, for the arrow keys; from the middle when it is not over the logo. */
+    nudge(dx: number, dy: number) {
+      if (!ptr.on) { ptr.on = true; ptr.x = ptr.y = .5; }
+      ptr.x = E.clamp(ptr.x + dx, 0, 1); ptr.y = E.clamp(ptr.y + dy, 0, 1);
+    },
     /** Takes hold of letter k. */
     grab(k: number) { hand.show = -1; W.grab(wig, k); hand.held = true; hand.dx = hand.ox = wig.front[k].x; hand.dy = hand.oy = wig.front[k].y; ptr.on = false; hand.at = whereLead(); },
     /** The hand has moved (dx, dy) since it took hold. */
     drag(dx: number, dy: number) { if (hand.held) { hand.dx = hand.ox + dx; hand.dy = hand.oy + dy; } },
-    /** Lets go: the letters spring home. */
+    /** Lets go: the letters spring home, or stay where dropped if the look says so. */
     letGo() { if (!hand.held) return; hand.held = false; W.release(wig, feel()); },
     sendHome,
-    /** Plays the lab's canned wiggle: two quick shakes, a circle, let go. */
-    wiggle() { if (!allowed || hand.held) return; W.rest(wig); slow = 0; W.grab(wig, W.CANNED.lead); hand.show = 0; },
+    /** Plays the lab's canned wiggle: two quick shakes, a circle, let go. False under reduced motion. */
+    wiggle() { if (!allowed) return false; if (!hand.held) { W.rest(wig); slow = 0; W.grab(wig, W.CANNED.lead); hand.show = 0; } return true; },
     /** Moves everything on by dt seconds. True while anything still moves. */
     tick(dt: number) {
       let more = false;
+      if (tween) {
+        tween.t += dt * 1000; const u = E.clamp(tween.t / tween.ms, 0, 1), p = E.EASE.smooth(u), a = tween.size;
+        shown = E.blendPose(tween.from, tween.to, p); drawn = { w: E.lerp(a.w, size.w, p), h: E.lerp(a.h, size.h, p), pad: E.lerp(a.pad, size.pad, p) };
+        if (u >= 1) { shown = tween.to; drawn = size; tween = null; } else more = true;
+      }
       if (playing) {
         const T = E.total(S); time += dt;
-        if (time >= T) { if (loop) time %= T; else { time = 0; playing = engaged = false; } }
-        more = playing;
+        if (time >= T) {
+          if (motion === 'once') { time = 0; playing = engaged = false; }
+          else if (S.loop) time %= T; else { time = T; playing = false; }
+        }
+        more = more || playing;
       }
       const reacting = allowed && (S.echoReact !== 'none' || S.colourReact !== 'none');
       const tg = targets(), k = dt ? 1 - Math.exp(-dt * (1.5 + S.follow / 100 * 16)) : 0; let gap = 0;
@@ -132,12 +178,14 @@ export function live(S: Settings, { motion = 'loop', still = false }: LiveOption
     },
     /** The drawing now, and the view box that keeps the word in place. */
     draw(id = 'live') {
-      const r = E.render(shown, frameNow(), { dp: 2, id }), b = r.box, w = size.w + 2 * size.pad, h = size.h + 2 * size.pad;
+      const r = E.render(shown, frameNow(), { dp: 2, id }), b = r.box, w = drawn.w + 2 * drawn.pad, h = drawn.h + 2 * drawn.pad;
       const left = S.anchor === 'left' && (engaged || growReact());
-      const cx = left ? full.box.x0 + size.w / 2 : (b.x0 + b.x1) / 2, cy = left ? full.box.y0 + size.h / 2 : (b.y0 + b.y1) / 2;
+      const cx = left ? full.box.x0 + drawn.w / 2 : (b.x0 + b.x1) / 2, cy = left ? full.box.y0 + drawn.h / 2 : (b.y0 + b.y1) / 2;
       viewNow = { cx, cy };
       return { viewBox: `${(cx - w / 2).toFixed(2)} ${(cy - h / 2).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`, svg: r.defs + r.body };
-    }
+    },
+    /** What is shown now as an SVG file, as the lab's Download SVG makes it. */
+    picture(background: boolean) { return E.toSVG(shown, frameNow(), { background }); }
   };
 }
 export type Live = ReturnType<typeof live>;
