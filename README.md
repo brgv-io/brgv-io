@@ -12,7 +12,7 @@ Jacquard's loom wove patterns by reading punched cards. Here, the loom weaves a 
 | `@brgv/thread` (`packages/thread`) | The design system's basics: colours, typefaces, motion, logo and icon, from the approved brand kit, on shadcn/ui's theme variables |
 | `@brgv/motifs` (`packages/motifs`) | 3D elements as data: tiles and other elements, each one data the engine draws |
 | `@brgv/cards` (`packages/cards`) | Layout card kinds: one schema per card kind, plus example cards |
-| `@brgv/logo` (`packages/logo`) | The logo engine: settings in, the logo out as SVG text, still or at any moment of its motion (`src/engine.ts`), and the springs for grab and wiggle (`src/wiggle.ts`). No dependencies, and only TypeScript that can be stripped (`erasableSyntaxOnly`), so Node 22 runs it as it is and the logo lab in `brand design/logo-lab/` serves it to the browser with the types stripped (it finds it through `engine-path.js`, so brgv-io must sit beside `brand design`). `looks/` holds the brand kit's logo settings; its test fails unless each draws thread's logo file byte for byte |
+| `@brgv/logo` (`packages/logo`) | The logo engine: settings in, the logo out as SVG text, still or at any moment of its motion (`src/engine.ts`), and the springs for grab and wiggle (`src/wiggle.ts`). No dependencies, and only TypeScript that can be stripped (`erasableSyntaxOnly`), so Node 22 runs it as it is and the logo lab in `brand design/logo-lab/` serves it to the browser with the types stripped (it finds it through `engine-path.js`, so brgv-io must sit beside `brand design`). `looks/` holds the brand kit's logo settings, and `src/kit.ts` draws every logo file of the kit from them (thread writes them to its `assets/` with `pnpm --filter @brgv/thread logos`, also part of `pnpm build`); its test fails unless each is byte for byte the approved file |
 | `swatch` (`apps/swatch`) | The design system viewer: renders the items of the packages it is given. Owns no content. Its packages are listed in `apps/swatch/packages.ts`; each item is at `/<package>/<item id>`, for example `/motifs/tile`. Tailwind v4 and shadcn/ui are set up; add components from `apps/swatch` with `pnpm dlx shadcn@4.23.1 add <name>` |
 
 The packages ship TypeScript source; `swatch` compiles them with Next.js `transpilePackages`.
@@ -24,7 +24,7 @@ Needs Node 22 or later and pnpm 10.33.0.
 ```sh
 pnpm install     # install everything (one lockfile for the workspace)
 pnpm dev         # run swatch at http://localhost:3100
-pnpm build       # make thread's tokens.css, then build swatch
+pnpm build       # make thread's tokens.css, docs and logo files, then build swatch
 pnpm typecheck   # tsc --noEmit in every package and the app
 pnpm test        # every package's tests (node --test)
 pnpm check       # build, then check swatch in headless Chromium on port 3199: the tile shows by its edge and

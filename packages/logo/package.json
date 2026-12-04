@@ -8,6 +8,7 @@
     ".": "./src/engine.ts",
     "./engine": "./src/engine.ts",
     "./wiggle": "./src/wiggle.ts",
+    "./kit": "./src/kit.ts",
     "./looks/*": "./looks/*"
   },
   "scripts": {

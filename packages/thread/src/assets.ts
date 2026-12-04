@@ -1,5 +1,6 @@
 /** Logo files in `assets/`, imported as `@brgv/thread/assets/<file>`, with where each one is used and its address once
- * bundled. Always on pure black. Each `new URL` names its file outright so bundlers can find it. */
+ * bundled. Always on pure black. Each `new URL` names its file outright so bundlers can find it. The logo files are
+ * drawn by @brgv/logo from the brand kit's settings (`pnpm --filter @brgv/thread logos`); the icons are copied from the kit. */
 export const LOGOS = {
   'brgv-main.svg': { use: '300 px wide or more', url: new URL('../assets/brgv-main.svg', import.meta.url).href },
   'brgv-small.svg': { use: '56 to 300 px wide: headers, avatars. Under 56 px, use the icon', url: new URL('../assets/brgv-small.svg', import.meta.url).href },

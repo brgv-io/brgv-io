@@ -17,12 +17,14 @@
     "./docs": "./src/docs.ts"
   },
   "scripts": {
-    "build": "node scripts/css.mjs && node scripts/docs.mjs",
+    "build": "node scripts/css.mjs && node scripts/docs.mjs && node scripts/logos.mjs",
     "test": "node --test test/*.test.mjs",
     "typecheck": "tsc --noEmit",
-    "docs": "node scripts/docs.mjs"
+    "docs": "node scripts/docs.mjs",
+    "logos": "node scripts/logos.mjs"
   },
   "devDependencies": {
+    "@brgv/logo": "workspace:*",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "react": "19.3.1",
