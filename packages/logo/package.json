@@ -2,13 +2,16 @@
   "name": "@brgv/logo",
   "version": "0.1.0",
   "private": true,
-  "description": "The logo engine: settings in, the brgv logo out as SVG text, still or at any moment of its motion, and the springs for grab and wiggle. No dependencies; TypeScript that Node and browsers run once its types are stripped, so the website, the logo lab and Node scripts all draw with this one copy.",
+  "description": "The logo engine: settings in, the brgv logo out as SVG text, still or at any moment of its motion, the springs for grab and wiggle, and the live logo that plays them. The engine has no dependencies and is TypeScript that Node and browsers run once its types are stripped, so the website, the logo lab and Node scripts all draw with this one copy; ./react needs React.",
   "type": "module",
   "exports": {
     ".": "./src/engine.ts",
     "./engine": "./src/engine.ts",
     "./wiggle": "./src/wiggle.ts",
     "./kit": "./src/kit.ts",
+    "./live": "./src/live.ts",
+    "./attach": "./src/attach.ts",
+    "./react": "./src/react.tsx",
     "./looks/*": "./looks/*"
   },
   "scripts": {
@@ -17,6 +20,16 @@
   },
   "devDependencies": {
     "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "react": "19.3.1",
     "typescript": "7.0.2"
+  },
+  "peerDependencies": {
+    "react": "19.3.1"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
   }
 }

@@ -13,6 +13,9 @@ importers:
       '@brgv/cards':
         specifier: workspace:*
         version: link:../../packages/cards
+      '@brgv/logo':
+        specifier: workspace:*
+        version: link:../../packages/logo
       '@brgv/loom':
         specifier: workspace:*
         version: link:../../packages/loom
@@ -81,6 +84,12 @@ importers:
       '@types/node':
         specifier: 22.20.7
         version: 22.20.7
+      '@types/react':
+        specifier: 19.3.3
+        version: 19.3.3
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
       typescript:
         specifier: 7.0.2
         version: 7.0.2
