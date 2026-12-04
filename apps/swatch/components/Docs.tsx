@@ -8,13 +8,14 @@ import { Button } from '@brgv/thread/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@brgv/thread/ui/collapsible'
 import { CodeBlock, CodeBlockActions, CodeBlockContent, CodeBlockCopyButton, CodeBlockLine } from '@brgv/thread/ui/code-block'
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@brgv/thread/ui/table'
+import { COLUMN, TEXT } from '@/lib/column'
 
 /** An item's reference, under its preview: how to import and use it, its examples' code, each part's props, the
  * tokens it reads and where its code is. It draws only what the item's package gives it. */
 export function Docs({ docs, playground }: { docs: ItemDocs; playground?: { node: ReactNode; code: string; controls: ReactNode } }) {
   const [first] = docs.examples
   return (
-    <article aria-label="Docs" className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-14 px-4 py-12 sm:px-8">
+    <article aria-label="Docs" className={`${COLUMN} ${TEXT} flex min-w-0 flex-col gap-14 py-12`}>
       {playground && (
         <Section title="Playground" says="Change its props; the code follows.">
           <div data-playground role="group" aria-label="Live preview" className="flex min-h-48 items-center justify-center overflow-x-auto rounded-xl border p-4 sm:p-8">{playground.node}</div>
