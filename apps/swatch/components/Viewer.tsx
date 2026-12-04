@@ -1,6 +1,6 @@
 'use client'
 import { useMemo, useState } from 'react'
-import { fieldsOf, limitsOf, withValues, type Docs as ItemDocs, type Field } from '@brgv/thread'
+import { fieldsOf, limitsOf, valueAt, withValues, type Docs as ItemDocs, type Field } from '@brgv/thread'
 import { Controls } from '@/components/Controls'
 import { Docs } from '@/components/Docs'
 import { PLAYGROUNDS, RENDERERS } from '@/components/renderers'
@@ -18,9 +18,18 @@ export function Viewer({ pkg, id, docs }: { pkg: string; id: string; docs?: Item
   const itemDefaults = useMemo(() => item.controls.parse({}), [item])
   const playDefaults = useMemo(() => Object.fromEntries(playFields.map(f => [f.path, f.default])), [playFields])
   const [values, setValues] = useState<Record<string, unknown>>({ ...itemDefaults, ...playDefaults })
-  const data = useMemo(() => withValues(item.data, item.controls.parse(values)), [item, values])
+  // What the item is drawn from: its own data, or what its frame has made of it since.
+  const [base, setBase] = useState<unknown>(item.data)
+  const data = useMemo(() => withValues(base, item.controls.parse(values)), [base, item, values])
   // A change also brings every value the item works out from the others up to date, so each control shows what is drawn.
   const change = (path: string, value: unknown) => setValues(v => (item.follow ? item.follow({ ...v, [path]: value }) : { ...v, [path]: value }))
+  // The frame may change what it draws by itself, as a look's Surprise me does. The controls then take the values it now
+  // draws from, so the values and the frame never disagree; Reset goes back to the item's own data.
+  const adopt = (next: unknown) => {
+    setBase(next)
+    const taken = Object.fromEntries(fields.map(f => [f.path, valueAt(next, f.path)]))
+    setValues(v => (item.follow ? item.follow({ ...v, ...taken }) : { ...v, ...taken }))
+  }
   // How far each control can go now, by the item's own rules.
   const limits = useMemo(() => limitsOf(item, values), [item, values])
   const Renderer = RENDERERS[item.kind]
@@ -36,7 +45,7 @@ export function Viewer({ pkg, id, docs }: { pkg: string; id: string; docs?: Item
       <div className="flex min-h-full flex-col">
         <div className={`${COLUMN} pt-4 sm:pt-8`}>
           <section aria-label="Preview" className="relative grid h-[clamp(16rem,60svh,24rem)] grid-rows-[minmax(0,1fr)] overflow-hidden rounded-xl border sm:h-[clamp(20rem,60svh,28rem)] lg:h-[clamp(24rem,60svh,40rem)] 2xl:h-[clamp(28rem,65svh,60rem)]">
-            {Renderer ? <Renderer data={data} /> : <p className="grid place-items-center p-4 type-body">No renderer for this kind yet.</p>}
+            {Renderer ? <Renderer data={data} set={adopt} /> : <p className="grid place-items-center p-4 type-body">No renderer for this kind yet.</p>}
           </section>
         </div>
         <header className={`${COLUMN} ${TEXT} pt-8`}>
@@ -46,7 +55,7 @@ export function Viewer({ pkg, id, docs }: { pkg: string; id: string; docs?: Item
         {fields.length > 0 && (
           <section aria-labelledby="controls" className={`${COLUMN} flex flex-col gap-4 pt-8`}>
             <h2 id="controls" className="type-heading">Controls</h2>
-            <Controls label={`${item.name} controls`} fields={fields} values={values} limits={limits} onChange={change} onReset={() => setValues(v => ({ ...v, ...itemDefaults }))} />
+            <Controls label={`${item.name} controls`} fields={fields} values={values} limits={limits} onChange={change} onReset={() => { setBase(item.data); setValues(v => ({ ...v, ...itemDefaults })) }} />
           </section>
         )}
         {docs && <Docs docs={docs} playground={played || undefined} />}

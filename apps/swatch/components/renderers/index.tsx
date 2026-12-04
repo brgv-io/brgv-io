@@ -10,8 +10,9 @@ import { MotionView } from './MotionView'
 import { RuleView } from './RuleView'
 import { TypeView } from './TypeView'
 
-/** Which renderer draws each kind of item. Each one fills the canvas area. */
-export const RENDERERS: Record<string, ComponentType<{ data: unknown }>> = {
+/** Which renderer draws each kind of item. Each one fills the canvas area. A renderer that changes what it draws by itself
+ * hands the new data to `set`, so the controls show it too. */
+export const RENDERERS: Record<string, ComponentType<{ data: unknown; set?: (data: unknown) => void }>> = {
   colour: ColourView,
   type: TypeView,
   motion: MotionView,

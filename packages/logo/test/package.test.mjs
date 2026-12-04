@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { fieldsOf, problems, withValues } from '@brgv/thread'
+import { fieldsOf, problems, valueAt, withValues } from '@brgv/thread'
+import { surprise } from '../src/engine.ts'
 import * as logo from '../src/package.ts'
 import { LOOKS } from '../src/kit.ts'
 
@@ -23,4 +24,15 @@ test('a look’s controls change its settings, not the kit’s', () => {
 test('each look has docs for using it', async () => {
   const docs = await logo.docs()
   for (const item of logo.items.filter(i => i.kind === 'look')) assert.match(docs[item.id].examples[0].code, new RegExp(`look="${item.data.look}"`))
+})
+
+test('every Surprise me look fits a look’s controls, so they can show it', () => {
+  const main = logo.items.find(i => i.id === 'look/main')
+  for (let seed = 0; seed < 400; seed++) {
+    const data = { look: 'brgv-main', settings: surprise(seed) }
+    const taken = Object.fromEntries(fieldsOf(main.controls).map(f => [f.path, valueAt(data, f.path)]))
+    const r = main.controls.safeParse(taken)
+    assert.ok(r.success, `seed ${seed}: ${r.error?.message}`)
+    assert.deepEqual(withValues(data, r.data), data)
+  }
 })
