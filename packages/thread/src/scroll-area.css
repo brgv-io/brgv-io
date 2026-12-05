@@ -12,12 +12,17 @@
    `--scroll-inset`: the room between the bar's edge and the thumb.
    `--scroll-line`: the thumb's outline.
    `--scroll-hatch`: how far apart the hatch lines are; each is one px.
+   `--scroll-thumb-max`: the longest the thumb is drawn. The bar keeps the room the content's length gives the thumb;
+   when that is longer, the thumb is drawn this long and placed in it as far as the box is scrolled (`--along`, 0 to 1,
+   set as it scrolls), so it still reaches each end.
+   `--scroll-shrink`: how long the thumb takes to shrink away once scrolling has stopped.
    `--scroll-ground`: what the thumb is painted on, which hides the echoes behind it. The page's black. */
 [data-slot='scroll-area-scrollbar'] {
   --scroll-bar: 12px;
   --scroll-inset: 2px;
-  --scroll-line: 1.5px;
+  --scroll-line: 2px;
   --scroll-hatch: 3px;
+  --scroll-thumb-max: 150px;
   --scroll-ground: var(--background);
   --blend-way: to bottom;
   --blend: linear-gradient(var(--blend-way), var(--blue), var(--red) 29.2%, var(--green) 66.9%, var(--violet));
@@ -26,11 +31,26 @@
   }
 }
 
-[data-slot='scroll-area-thumb'] {
+/* The drawn thumb, in the room the bar keeps for it (`data-slot=scroll-area-thumb`). */
+[data-slot='scroll-area-shape'] {
+  --longest: min(100%, var(--scroll-thumb-max));
+  position: absolute;
+  inset-inline: 0;
+  top: calc((100% - var(--longest)) * var(--along, 0));
+  height: var(--longest);
+  border-radius: 9999px;
   background: var(--scroll-ground);
+  [data-orientation='horizontal'] & {
+    inset-inline: auto;
+    inset-block: 0;
+    top: 0;
+    left: calc((100% - var(--longest)) * var(--along, 0));
+    height: auto;
+    width: var(--longest);
+  }
 }
 
-[data-slot='scroll-area-thumb'] > [data-part],
+[data-slot='scroll-area-shape'] > [data-part],
 [data-slot='scroll-area-echo'] {
   position: absolute;
   inset: 0;
@@ -39,16 +59,15 @@
   background-size: 100% var(--track, 100%);
   background-position: 0 calc(-1 * var(--at, 0px));
   pointer-events: none;
-  [data-orientation='horizontal'] > &,
-  [data-orientation='horizontal'] > * > & {
+  [data-orientation='horizontal'] & {
     background-size: var(--track, 100%) 100%;
     background-position: calc(-1 * var(--at, 0px)) 0;
   }
 }
 
 /* An outline: the blend, kept only in a ring as wide as the line. */
-[data-slot='scroll-area-thumb'] > [data-part='line'],
-[data-slot='scroll-area-thumb'] > [data-part='glow'],
+[data-slot='scroll-area-shape'] > [data-part='line'],
+[data-slot='scroll-area-shape'] > [data-part='glow'],
 [data-slot='scroll-area-echo'] {
   padding: calc(var(--scroll-line) * var(--thin, 1));
   mask:
@@ -56,12 +75,12 @@
     linear-gradient(#000 0 0);
 }
 
-[data-slot='scroll-area-thumb'] > [data-part='glow'] {
+[data-slot='scroll-area-shape'] > [data-part='glow'] {
   filter: blur(3px);
   opacity: 0.6;
 }
 
-[data-slot='scroll-area-thumb'] > [data-part='hatch'] {
+[data-slot='scroll-area-shape'] > [data-part='hatch'] {
   inset: var(--scroll-line);
   mask: repeating-linear-gradient(45deg, #000 0 1px, transparent 1px var(--scroll-hatch));
 }
@@ -75,18 +94,61 @@
 }
 
 /* The other looks. */
-[data-slot='scroll-area-scrollbar'][data-thumb='filled'] > [data-slot='scroll-area-thumb'] > [data-part='hatch'] {
+[data-slot='scroll-area-scrollbar'][data-thumb='filled'] > [data-slot='scroll-area-thumb'] > [data-slot='scroll-area-shape'] > [data-part='hatch'] {
   mask: none;
 }
 
-[data-slot='scroll-area-scrollbar'][data-thumb='outlined'] > [data-slot='scroll-area-thumb'] > [data-part='hatch'],
-[data-slot='scroll-area-scrollbar'][data-glow='off'] > [data-slot='scroll-area-thumb'] > [data-part='glow'] {
+[data-slot='scroll-area-scrollbar'][data-thumb='outlined'] > [data-slot='scroll-area-thumb'] > [data-slot='scroll-area-shape'] > [data-part='hatch'],
+[data-slot='scroll-area-scrollbar'][data-glow='off'] > [data-slot='scroll-area-thumb'] > [data-slot='scroll-area-shape'] > [data-part='glow'] {
   display: none;
 }
 
 /* Fixed on the thumb: each part and each echo has the whole blend over its own length. */
-[data-slot='scroll-area-scrollbar'][data-blend='fixed'] > [data-slot='scroll-area-thumb'] > [data-part],
+[data-slot='scroll-area-scrollbar'][data-blend='fixed'] > [data-slot='scroll-area-thumb'] > [data-slot='scroll-area-shape'] > [data-part],
 [data-slot='scroll-area-scrollbar'][data-blend='fixed'] > [data-slot='scroll-area-echo'] {
   background-size: 100% 100%;
   background-position: 0 0;
+}
+
+/* Leaving: once scrolling has stopped a while, the thumb shrinks along its bar to nothing, about its middle, instead of
+   fading. The bar keeps an animation of the same length so it stays on the screen until the thumb is gone. */
+[data-slot='scroll-area-scrollbar'] {
+  --scroll-shrink: var(--time-arrive);
+}
+
+@keyframes scroll-bar-leave {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes scroll-thumb-shrink {
+  to {
+    scale: 1 0;
+  }
+}
+
+@keyframes scroll-thumb-shrink-across {
+  to {
+    scale: 0 1;
+  }
+}
+
+[data-slot='scroll-area-scrollbar'][data-state='hidden'] {
+  animation: scroll-bar-leave var(--scroll-shrink) linear;
+}
+
+[data-slot='scroll-area-scrollbar'][data-state='hidden'] [data-slot='scroll-area-shape'] {
+  animation: scroll-thumb-shrink var(--scroll-shrink) var(--ease-in-out) forwards;
+}
+
+[data-slot='scroll-area-scrollbar'][data-orientation='horizontal'][data-state='hidden'] [data-slot='scroll-area-shape'] {
+  animation-name: scroll-thumb-shrink-across;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='scroll-area-scrollbar'][data-state='hidden'],
+  [data-slot='scroll-area-scrollbar'][data-state='hidden'] [data-slot='scroll-area-shape'] {
+    animation-duration: 1ms;
+  }
 }

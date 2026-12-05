@@ -3122,11 +3122,7 @@
         "name": "CodeBlockContent",
         "renders": "<pre>",
         "passes": "<pre>",
-        "slot": "code-block-content",
-        "attributes": [
-          "data-wrap",
-          "data-numbered"
-        ],
+        "attributes": [],
         "props": [
           {
             "name": "lineNumbers",
@@ -3432,14 +3428,14 @@
           },
           {
             "name": "side",
-            "type": "\"bottom\" | \"inline-start\" | \"inline-end\" | \"left\" | \"right\" | \"top\"",
+            "type": "\"bottom\" | \"left\" | \"top\" | \"inline-start\" | \"inline-end\" | \"right\"",
             "values": [
               "bottom",
+              "left",
+              "top",
               "inline-start",
               "inline-end",
-              "left",
-              "right",
-              "top"
+              "right"
             ],
             "default": "bottom",
             "required": false,
@@ -4391,12 +4387,12 @@
           },
           {
             "name": "side",
-            "type": "\"top\" | \"right\" | \"bottom\" | \"left\"",
+            "type": "\"right\" | \"bottom\" | \"left\" | \"top\"",
             "values": [
-              "top",
               "right",
               "bottom",
-              "left"
+              "left",
+              "top"
             ],
             "required": false
           },
@@ -5770,11 +5766,11 @@
           },
           {
             "name": "side",
-            "type": "\"left\" | \"right\" | \"top\" | \"bottom\"",
+            "type": "\"left\" | \"top\" | \"right\" | \"bottom\"",
             "values": [
               "left",
-              "right",
               "top",
+              "right",
               "bottom"
             ],
             "required": false
@@ -8350,10 +8346,10 @@
           },
           {
             "name": "variant",
-            "type": "\"default\" | \"outline\" | \"secondary\" | \"ghost\" | \"destructive\" | \"link\"",
+            "type": "\"outline\" | \"default\" | \"secondary\" | \"ghost\" | \"destructive\" | \"link\"",
             "values": [
-              "default",
               "outline",
+              "default",
               "secondary",
               "ghost",
               "destructive",
@@ -10049,7 +10045,7 @@
     "source": "packages/thread/src/ui/resizable.tsx"
   },
   "component/scroll-area": {
-    "import": "import { ScrollArea, ScrollBar } from \"@brgv/thread/ui/scroll-area\"",
+    "import": "import { ScrollArea, ScrollBar, ScrollBarOn, SCROLL_HIDE, LONGEST } from \"@brgv/thread/ui/scroll-area\"",
     "parts": [
       {
         "name": "ScrollArea",
@@ -10087,7 +10083,7 @@
             "name": "echoes",
             "type": "number",
             "required": false,
-            "says": "How many echoes trail the thumb while it moves; 0 for none. The design system's count if left out."
+            "says": "How many echoes trail the thumb while it moves; 0 for none. 5 if left out."
           },
           {
             "name": "glow",
@@ -10099,11 +10095,12 @@
             "name": "line",
             "type": "number",
             "required": false,
-            "says": "The thumb's outline, in px. 1.5 if left out."
+            "says": "The thumb's outline, in px. 2 if left out."
           },
           {
             "name": "scrollHideDelay",
             "type": "number",
+            "default": "SCROLL_HIDE",
             "required": false
           },
           {
@@ -10138,7 +10135,14 @@
               "hover",
               "always"
             ],
+            "default": "scroll",
             "required": false
+          },
+          {
+            "name": "viewport",
+            "type": "ScrollAreaPrimitive.ScrollAreaViewportProps & React.RefAttributes<HTMLDivElement> & { [data: `data-${string}`]: unknown; }",
+            "required": false,
+            "says": "Props for the box that scrolls, such as a `ref` to read or set where it is scrolled to, or a role and label."
           }
         ]
       },
@@ -10174,7 +10178,7 @@
             "name": "echoes",
             "type": "number",
             "required": false,
-            "says": "How many echoes trail the thumb while it moves; 0 for none. The design system's count if left out."
+            "says": "How many echoes trail the thumb while it moves; 0 for none. 5 if left out."
           },
           {
             "name": "forceMount",
@@ -10191,7 +10195,90 @@
             "name": "line",
             "type": "number",
             "required": false,
-            "says": "The thumb's outline, in px. 1.5 if left out."
+            "says": "The thumb's outline, in px. 2 if left out."
+          },
+          {
+            "name": "orientation",
+            "type": "\"vertical\" | \"horizontal\"",
+            "values": [
+              "vertical",
+              "horizontal"
+            ],
+            "default": "vertical",
+            "required": false,
+            "says": "Whether it runs across or down."
+          },
+          {
+            "name": "taper",
+            "type": "boolean",
+            "required": false,
+            "says": "Whether each echo further back is thinner and softer, as the menu's are; otherwise all have the thumb's line. On if left out."
+          },
+          {
+            "name": "thickness",
+            "type": "number",
+            "required": false,
+            "says": "The bar's thickness, in px. 12 if left out."
+          },
+          {
+            "name": "thumb",
+            "type": "\"hatched\" | \"filled\" | \"outlined\"",
+            "values": [
+              "hatched",
+              "filled",
+              "outlined"
+            ],
+            "required": false,
+            "says": "What fills the thumb's outline: hatch lines as in the main logo, the whole blend, or nothing."
+          }
+        ]
+      },
+      {
+        "name": "ScrollBarOn",
+        "renders": "<div>",
+        "passes": "<div>",
+        "slot": "scroll-area-scrollbar",
+        "attributes": [
+          "data-orientation",
+          "data-state",
+          "data-thumb",
+          "data-blend",
+          "data-glow"
+        ],
+        "props": [
+          {
+            "name": "scroller",
+            "type": "React.RefObject<HTMLElement | null>",
+            "required": true,
+            "says": "The box that scrolls."
+          },
+          {
+            "name": "blend",
+            "type": "\"along\" | \"fixed\"",
+            "values": [
+              "along",
+              "fixed"
+            ],
+            "required": false,
+            "says": "Where the blend lies: along the bar, so the thumb shows the colours of where it is, or fixed on the thumb, which keeps the whole blend wherever it goes."
+          },
+          {
+            "name": "echoes",
+            "type": "number",
+            "required": false,
+            "says": "How many echoes trail the thumb while it moves; 0 for none. 5 if left out."
+          },
+          {
+            "name": "glow",
+            "type": "boolean",
+            "required": false,
+            "says": "A soft glow of the outline, as the logo has. On if left out."
+          },
+          {
+            "name": "line",
+            "type": "number",
+            "required": false,
+            "says": "The thumb's outline, in px. 2 if left out."
           },
           {
             "name": "orientation",
@@ -10233,32 +10320,29 @@
     "examples": [
       {
         "label": "Tall list",
-        "code": "const MESSAGES = Array.from({ length: 30 }, (_, index) => `Message ${index + 1}`)\n\nfunction List({ count }: { count: number }) {\n  return (\n    <div className=\"flex flex-col gap-2 p-3 text-sm\">\n      {MESSAGES.slice(0, count).map((message, index) => (\n        <Fragment key={message}>\n          {index > 0 && <Separator />}\n          <span>{message}</span>\n        </Fragment>\n      ))}\n    </div>\n  )\n}\n\n<div className=\"h-48 overflow-hidden rounded-lg border\">\n  <ScrollArea type=\"always\" className=\"h-full\" {...look}>\n    <List count={30} />\n  </ScrollArea>\n</div>"
+        "code": "const MESSAGES = Array.from({ length: 30 }, (_, index) => `Message ${index + 1}`)\n\nfunction List({ count }: { count: number }) {\n  return (\n    <div className=\"flex flex-col gap-2 p-3 text-sm\">\n      {MESSAGES.slice(0, count).map((message, index) => (\n        <Fragment key={message}>\n          {index > 0 && <Separator />}\n          <span>{message}</span>\n        </Fragment>\n      ))}\n    </div>\n  )\n}\n\n<div className=\"h-48 overflow-hidden rounded-lg border\">\n  <ScrollArea className=\"h-full\" {...look}>\n    <List count={30} />\n  </ScrollArea>\n</div>"
       },
       {
         "label": "The blend along the bar, and fixed on the thumb, scrolling together",
-        "code": "const MESSAGES = Array.from({ length: 30 }, (_, index) => `Message ${index + 1}`)\n\nfunction List({ count }: { count: number }) {\n  return (\n    <div className=\"flex flex-col gap-2 p-3 text-sm\">\n      {MESSAGES.slice(0, count).map((message, index) => (\n        <Fragment key={message}>\n          {index > 0 && <Separator />}\n          <span>{message}</span>\n        </Fragment>\n      ))}\n    </div>\n  )\n}\n\nfunction Together({ look }: { look: object }) {\n  const boxes = useRef<HTMLDivElement>(null)\n  useEffect(() => {\n    const viewports = [...(boxes.current?.querySelectorAll<HTMLElement>('[data-slot=\"scroll-area-viewport\"]') ?? [])]\n    // The one a hand moved leads; the other follows, without answering back.\n    let leading: HTMLElement | null = null\n    const follow = (event: Event) => {\n      const moved = event.currentTarget as HTMLElement\n      if (leading && leading !== moved) return\n      leading = moved\n      for (const other of viewports) if (other !== moved) other.scrollTop = moved.scrollTop\n      requestAnimationFrame(() => requestAnimationFrame(() => (leading = null)))\n    }\n    for (const viewport of viewports) viewport.addEventListener('scroll', follow, { passive: true })\n    return () => viewports.forEach(viewport => viewport.removeEventListener('scroll', follow))\n  }, [])\n  return (\n    <div ref={boxes} className=\"grid grid-cols-2 gap-3\">\n      {(['along', 'fixed'] as const).map(blend => (\n        <div key={blend} className=\"h-48 overflow-hidden rounded-lg border\">\n          <ScrollArea type=\"always\" className=\"h-full\" {...look} blend={blend}>\n            <List count={30} />\n          </ScrollArea>\n        </div>\n      ))}\n    </div>\n  )\n}\n\n<Together look={look} />"
+        "code": "const MESSAGES = Array.from({ length: 30 }, (_, index) => `Message ${index + 1}`)\n\nfunction List({ count }: { count: number }) {\n  return (\n    <div className=\"flex flex-col gap-2 p-3 text-sm\">\n      {MESSAGES.slice(0, count).map((message, index) => (\n        <Fragment key={message}>\n          {index > 0 && <Separator />}\n          <span>{message}</span>\n        </Fragment>\n      ))}\n    </div>\n  )\n}\n\nfunction Together({ look }: { look: object }) {\n  const boxes = useRef<HTMLDivElement>(null)\n  useEffect(() => {\n    const viewports = [...(boxes.current?.querySelectorAll<HTMLElement>('[data-slot=\"scroll-area-viewport\"]') ?? [])]\n    // The one a hand moved leads; the other follows, without answering back.\n    let leading: HTMLElement | null = null\n    const follow = (event: Event) => {\n      const moved = event.currentTarget as HTMLElement\n      if (leading && leading !== moved) return\n      leading = moved\n      for (const other of viewports) if (other !== moved) other.scrollTop = moved.scrollTop\n      requestAnimationFrame(() => requestAnimationFrame(() => (leading = null)))\n    }\n    for (const viewport of viewports) viewport.addEventListener('scroll', follow, { passive: true })\n    return () => viewports.forEach(viewport => viewport.removeEventListener('scroll', follow))\n  }, [])\n  return (\n    <div ref={boxes} className=\"grid grid-cols-2 gap-3\">\n      {(['along', 'fixed'] as const).map(blend => (\n        <div key={blend} className=\"h-48 overflow-hidden rounded-lg border\">\n          <ScrollArea className=\"h-full\" {...look} blend={blend}>\n            <List count={30} />\n          </ScrollArea>\n        </div>\n      ))}\n    </div>\n  )\n}\n\n<Together look={look} />"
       },
       {
         "label": "Wide row, scrolling sideways",
-        "code": "const BOXES = Array.from({ length: 10 }, (_, index) => index + 1)\n\nfunction Boxes({ rows }: { rows: number }) {\n  return (\n    <div className=\"flex w-max flex-col gap-3 p-3\">\n      {Array.from({ length: rows }, (_, row) => (\n        <div key={row} className=\"flex gap-3\">\n          {BOXES.map(box => (\n            <div key={box} className=\"flex size-20 shrink-0 items-center justify-center rounded-lg bg-muted text-sm text-muted-foreground\">\n              {row * BOXES.length + box}\n            </div>\n          ))}\n        </div>\n      ))}\n    </div>\n  )\n}\n\n<div className=\"overflow-hidden rounded-lg border\">\n  <ScrollArea type=\"always\" {...look}>\n    <Boxes rows={1} />\n    <ScrollBar orientation=\"horizontal\" />\n  </ScrollArea>\n</div>"
+        "code": "const BOXES = Array.from({ length: 10 }, (_, index) => index + 1)\n\nfunction Boxes({ rows }: { rows: number }) {\n  return (\n    <div className=\"flex w-max flex-col gap-3 p-3\">\n      {Array.from({ length: rows }, (_, row) => (\n        <div key={row} className=\"flex gap-3\">\n          {BOXES.map(box => (\n            <div key={box} className=\"flex size-20 shrink-0 items-center justify-center rounded-lg bg-muted text-sm text-muted-foreground\">\n              {row * BOXES.length + box}\n            </div>\n          ))}\n        </div>\n      ))}\n    </div>\n  )\n}\n\n<div className=\"overflow-hidden rounded-lg border\">\n  <ScrollArea {...look}>\n    <Boxes rows={1} />\n    <ScrollBar orientation=\"horizontal\" />\n  </ScrollArea>\n</div>"
       },
       {
         "label": "Both ways",
-        "code": "const BOXES = Array.from({ length: 10 }, (_, index) => index + 1)\n\nfunction Boxes({ rows }: { rows: number }) {\n  return (\n    <div className=\"flex w-max flex-col gap-3 p-3\">\n      {Array.from({ length: rows }, (_, row) => (\n        <div key={row} className=\"flex gap-3\">\n          {BOXES.map(box => (\n            <div key={box} className=\"flex size-20 shrink-0 items-center justify-center rounded-lg bg-muted text-sm text-muted-foreground\">\n              {row * BOXES.length + box}\n            </div>\n          ))}\n        </div>\n      ))}\n    </div>\n  )\n}\n\n<div className=\"h-48 overflow-hidden rounded-lg border\">\n  <ScrollArea type=\"always\" className=\"h-full\" {...look}>\n    <Boxes rows={4} />\n    <ScrollBar orientation=\"horizontal\" />\n  </ScrollArea>\n</div>"
-      },
-      {
-        "label": "Bar only while the pointer is over it",
-        "code": "const MESSAGES = Array.from({ length: 30 }, (_, index) => `Message ${index + 1}`)\n\nfunction List({ count }: { count: number }) {\n  return (\n    <div className=\"flex flex-col gap-2 p-3 text-sm\">\n      {MESSAGES.slice(0, count).map((message, index) => (\n        <Fragment key={message}>\n          {index > 0 && <Separator />}\n          <span>{message}</span>\n        </Fragment>\n      ))}\n    </div>\n  )\n}\n\n<div className=\"h-32 overflow-hidden rounded-lg border\">\n  <ScrollArea className=\"h-full\" {...look}>\n    <List count={30} />\n  </ScrollArea>\n</div>"
+        "code": "const BOXES = Array.from({ length: 10 }, (_, index) => index + 1)\n\nfunction Boxes({ rows }: { rows: number }) {\n  return (\n    <div className=\"flex w-max flex-col gap-3 p-3\">\n      {Array.from({ length: rows }, (_, row) => (\n        <div key={row} className=\"flex gap-3\">\n          {BOXES.map(box => (\n            <div key={box} className=\"flex size-20 shrink-0 items-center justify-center rounded-lg bg-muted text-sm text-muted-foreground\">\n              {row * BOXES.length + box}\n            </div>\n          ))}\n        </div>\n      ))}\n    </div>\n  )\n}\n\n<div className=\"h-48 overflow-hidden rounded-lg border\">\n  <ScrollArea className=\"h-full\" {...look}>\n    <Boxes rows={4} />\n    <ScrollBar orientation=\"horizontal\" />\n  </ScrollArea>\n</div>"
       },
       {
         "label": "Nothing to scroll",
-        "code": "const MESSAGES = Array.from({ length: 30 }, (_, index) => `Message ${index + 1}`)\n\nfunction List({ count }: { count: number }) {\n  return (\n    <div className=\"flex flex-col gap-2 p-3 text-sm\">\n      {MESSAGES.slice(0, count).map((message, index) => (\n        <Fragment key={message}>\n          {index > 0 && <Separator />}\n          <span>{message}</span>\n        </Fragment>\n      ))}\n    </div>\n  )\n}\n\n<div className=\"h-32 overflow-hidden rounded-lg border\">\n  <ScrollArea type=\"always\" className=\"h-full\" {...look}>\n    <List count={3} />\n  </ScrollArea>\n</div>"
+        "code": "const MESSAGES = Array.from({ length: 30 }, (_, index) => `Message ${index + 1}`)\n\nfunction List({ count }: { count: number }) {\n  return (\n    <div className=\"flex flex-col gap-2 p-3 text-sm\">\n      {MESSAGES.slice(0, count).map((message, index) => (\n        <Fragment key={message}>\n          {index > 0 && <Separator />}\n          <span>{message}</span>\n        </Fragment>\n      ))}\n    </div>\n  )\n}\n\n<div className=\"h-32 overflow-hidden rounded-lg border\">\n  <ScrollArea className=\"h-full\" {...look}>\n    <List count={3} />\n  </ScrollArea>\n</div>"
       }
     ],
     "tokens": [
       "--echo-step",
       "--ring",
+      "--time-quick",
       "--time-settle"
     ],
     "source": "packages/thread/src/ui/scroll-area.tsx"
@@ -10437,11 +10521,11 @@
           },
           {
             "name": "side",
-            "type": "\"left\" | \"right\" | \"top\" | \"bottom\"",
+            "type": "\"left\" | \"top\" | \"right\" | \"bottom\"",
             "values": [
               "left",
-              "right",
               "top",
+              "right",
               "bottom"
             ],
             "required": false

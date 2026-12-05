@@ -89,7 +89,7 @@ try {
     await until(`document.activeElement.textContent === '${name}'`)
     await page.press('Enter')
     await until(`document.getElementById('control-view').textContent === '${name}'`)
-    await page.run(`document.querySelector('main').scrollTop = 0`)
+    await page.run(`document.querySelector('main').closest('[data-slot=scroll-area-viewport]').scrollTop = 0`)
   }
   for (const row of ROWS) {
     const card = EXAMPLES[row.key]

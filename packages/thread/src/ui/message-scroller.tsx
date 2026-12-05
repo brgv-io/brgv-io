@@ -8,6 +8,7 @@ import {
   useMessageScrollerVisibility,
 } from "@shadcn/react/message-scroller"
 import { cn } from "cn"
+import { ScrollBarOn } from "@brgv/thread/ui/scroll-area"
 
 import { Button } from "@brgv/thread/ui/button"
 import { ArrowDownIcon } from "lucide-react"
@@ -34,19 +35,34 @@ function MessageScroller({
   )
 }
 
+/** What scrolls, with the design system's bar over its edge (`ScrollBarOn`), hidden while it scrolls by itself. */
 function MessageScrollerViewport({
   className,
+  ref,
   ...props
 }: React.ComponentProps<typeof MessageScrollerPrimitive.Viewport>) {
+  const box = React.useRef<HTMLDivElement | null>(null)
+  const own = React.useCallback(
+    (el: HTMLDivElement | null) => {
+      box.current = el
+      if (typeof ref === "function") return ref(el)
+      if (ref) ref.current = el
+    },
+    [ref]
+  )
   return (
-    <MessageScrollerPrimitive.Viewport
-      data-slot="message-scroller-viewport"
-      className={cn(
-        "size-full min-h-0 min-w-0 scroll-fade-b scrollbar-thin scrollbar-gutter-stable overflow-y-auto overscroll-contain contain-content data-autoscrolling:scrollbar-thumb-transparent data-autoscrolling:scrollbar-track-transparent data-pending-scroll:invisible",
-        className
-      )}
-      {...props}
-    />
+    <>
+      <MessageScrollerPrimitive.Viewport
+        ref={own}
+        data-slot="message-scroller-viewport"
+        className={cn(
+          "size-full min-h-0 min-w-0 scroll-fade-b [scrollbar-width:none] overflow-y-auto overscroll-contain contain-content data-pending-scroll:invisible",
+          className
+        )}
+        {...props}
+      />
+      <ScrollBarOn scroller={box} className="group-has-data-autoscrolling/message-scroller:opacity-0" />
+    </>
   )
 }
 

@@ -83,7 +83,7 @@ try {
       await until(`${control}.textContent === '${value}'`, 20)
     }
     if (!(await page.run(`${control}.textContent === '${value}'`))) throw new Error(`${key} could not be set to ${value}`)
-    await page.run(`document.querySelector('main').scrollTop = 0, document.activeElement?.blur()`)
+    await page.run(`document.querySelector('main').closest('[data-slot=scroll-area-viewport]').scrollTop = 0, document.activeElement?.blur()`)
     await until(`${BOX}.dataset.settled === 'true'`, 40)
   }
   /** Rides to `s` metres and waits until the camera rests there. */
@@ -142,7 +142,7 @@ try {
     await page.press('ArrowDown')
     await until(`document.activeElement.textContent === 'build'`, 20)
     await page.press('Enter')
-    await page.run(`document.querySelector('main').scrollTop = 0, ${NAV}.style.visibility = 'hidden', document.activeElement?.blur()`)
+    await page.run(`document.querySelector('main').closest('[data-slot=scroll-area-viewport]').scrollTop = 0, ${NAV}.style.visibility = 'hidden', document.activeElement?.blur()`)
     const area = await clip()
     for (const at of [0.15, 0.55, 0.95]) {
       await until(`+${BOX}.dataset.clock >= ${at}`, 100)

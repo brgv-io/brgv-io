@@ -1,9 +1,11 @@
 'use client'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { fieldsOf, limitsOf, valueAt, withValues, type Docs as ItemDocs, type Field } from '@brgv/thread'
+import { ScrollArea, ScrollBar } from '@brgv/thread/ui/scroll-area'
 import { ToggleGroup, ToggleGroupItem } from '@brgv/thread/ui/toggle-group'
 import { Controls } from '@/components/Controls'
 import { Docs } from '@/components/Docs'
+import { Page } from '@/components/Page'
 import { PLAYGROUNDS, RENDERERS } from '@/components/renderers'
 import { COLUMN, TEXT } from '@/lib/column'
 import { findItem } from '@/lib/items'
@@ -48,8 +50,8 @@ export function Viewer({ pkg, id, docs }: { pkg: string; id: string; docs?: Item
   }
 
   return (
-    <main id="main" tabIndex={-1} className="h-full overflow-y-auto bg-background pl-(--bar) outline-none">
-      <div className="flex min-h-full flex-col">
+    <Page>
+      <div className="flex flex-1 flex-col">
         <div className={`${COLUMN} pt-4 sm:pt-8`}>
           <section ref={frame} aria-label="Preview" style={{ '--slow': slow } as CSSProperties} className="relative grid h-[clamp(16rem,60svh,24rem)] grid-rows-[minmax(0,1fr)] overflow-clip rounded-xl border sm:h-[clamp(20rem,60svh,28rem)] lg:h-[clamp(24rem,60svh,40rem)] 2xl:h-[clamp(28rem,65svh,60rem)]">
             <Zoom zoom={zoom}>
@@ -73,7 +75,7 @@ export function Viewer({ pkg, id, docs }: { pkg: string; id: string; docs?: Item
         )}
         {docs && <Docs docs={docs} playground={played || undefined} />}
       </div>
-    </main>
+    </Page>
   )
 }
 
@@ -140,13 +142,15 @@ function Zoom({ zoom, children }: { zoom: number; children: ReactNode }) {
     box.scrollTop = (box.scrollTop + box.clientHeight / 2) * by - box.clientHeight / 2
   }, [zoom])
   return (
-    <div ref={pan} data-zoom={zoom} className={zoom > 1 ? 'size-full overflow-auto overscroll-contain' : 'size-full'}>
+    <ScrollArea viewport={{ ref: pan, 'data-zoom': zoom, className: zoom > 1 ? 'overscroll-contain' : 'overflow-hidden!' }}
+      className="size-full [&>[data-slot=scroll-area-viewport]>div]:block! [&>[data-slot=scroll-area-viewport]>div]:size-full">
       <div style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}>
         <div className="origin-top-left" style={{ width: `${100 / zoom}%`, height: `${100 / zoom}%`, transform: zoom > 1 ? `scale(${zoom})` : undefined }}>
           {children}
         </div>
       </div>
-    </div>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
   )
 }
 

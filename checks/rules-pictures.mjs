@@ -106,7 +106,7 @@ try {
     await until(`document.activeElement.textContent === 'overview'`)
     await page.press('Enter')
     await until(`!${RIDER} && document.getElementById('control-view').textContent === 'overview'`)
-    await page.run(`document.querySelector('main').scrollTop = 0`)
+    await page.run(`document.querySelector('main').closest('[data-slot=scroll-area-viewport]').scrollTop = 0`)
     files.overview = save(`${row.id}-overview`, await canvas())
     saved[row.id] = files
     console.log(`${row.id}: before ${before} m, bend ${bend} m, ${widthOf(card.lanes)} m wide`)

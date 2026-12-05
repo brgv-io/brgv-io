@@ -2,6 +2,8 @@
 
 import * as React from "react"
 import { cn } from "cn"
+import { ScrollArea as ScrollAreaPrimitive } from "radix-ui"
+import { SCROLL_HIDE, ScrollBar } from "@brgv/thread/ui/scroll-area"
 import { Select as SelectPrimitive } from "radix-ui"
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
 
@@ -52,6 +54,13 @@ function SelectTrigger({
   )
 }
 
+/** The scroll area's box as Select's viewport. Select's own `overflow` is left out: the scroll area sets which ways it
+ * scrolls, and the shorthand would fight it. */
+function SelectScroller({ style, ...props }: React.ComponentProps<typeof ScrollAreaPrimitive.Viewport>) {
+  const { overflow: _overflow, ...rest } = style ?? {}
+  return <ScrollAreaPrimitive.Viewport data-slot="scroll-area-viewport" style={rest} {...props} />
+}
+
 function SelectContent({
   className,
   children,
@@ -64,22 +73,20 @@ function SelectContent({
       <SelectPrimitive.Content
         data-slot="select-content"
         data-align-trigger={position === "item-aligned"}
-        className={cn("relative z-50 max-h-(--radix-select-content-available-height) min-w-36 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-(--time-quick) data-[align-trigger=true]:animate-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0", position ==="popper"&&"data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1", className )}
+        className={cn("relative z-50 max-h-(--radix-select-content-available-height) min-w-36 origin-(--radix-select-content-transform-origin) flex flex-col overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-(--time-quick) data-[align-trigger=true]:animate-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0", position ==="popper"&&"data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1", className )}
         position={position}
         align={align}
         {...props}
       >
-        <SelectScrollUpButton />
-        <SelectPrimitive.Viewport
-          data-position={position}
-          className={cn(
-            "data-[position=popper]:h-(--radix-select-trigger-height) data-[position=popper]:w-full data-[position=popper]:min-w-(--radix-select-trigger-width)",
-            position === "popper" && ""
-          )}
-        >
-          {children}
-        </SelectPrimitive.Viewport>
-        <SelectScrollDownButton />
+        {/* Select's own viewport is the scroll area's, so it scrolls behind the design system's bar. */}
+        <ScrollAreaPrimitive.Root data-slot="scroll-area" type="scroll" scrollHideDelay={SCROLL_HIDE} className="relative flex min-h-0 flex-1 flex-col">
+          <SelectPrimitive.Viewport asChild data-position={position}>
+            <SelectScroller className="min-h-0 w-full flex-1 p-1 outline-none data-[position=popper]:min-w-(--radix-select-trigger-width)">
+              {children}
+            </SelectScroller>
+          </SelectPrimitive.Viewport>
+          <ScrollBar />
+        </ScrollAreaPrimitive.Root>
       </SelectPrimitive.Content>
     </SelectPrimitive.Portal>
   )

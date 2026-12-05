@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { TWIST_PLACES, build, type Draw, type Effect, type TwistPlace, type View } from '@brgv/cards'
 import { AROUND_SCROLL, LIGHT, exposureFor, glideTo, light, makeRibbon, makeTiles, metres, openStage, orbitAt, orbitOf, overviewOf, rideAt, rideLength, segmentCount, type DrawnTiles, type Stage } from '@brgv/loom'
 import { colourOf } from '@brgv/thread'
+import { ScrollArea } from '@brgv/thread/ui/scroll-area'
 
 const NO_3D = '3D can’t run in this browser.'
 const REDUCED = '(prefers-reduced-motion: reduce)'
@@ -199,9 +200,10 @@ export function CardView({ data }: { data: unknown }) {
     <div className="absolute inset-0" style={{ background: colourOf('world-ground') }}>
       <div ref={host} role="img" aria-label={label} hidden={message.length > 0} data-twist={place} className="absolute inset-0" />
       {scrolled && (
-        <div key={view} ref={rider} role="region" aria-label={view === 'around' ? 'Turn around the path' : 'Ride along the path'} tabIndex={0} className="absolute inset-0 overflow-y-auto outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset">
+        <ScrollArea key={view} className="absolute! inset-0 [&>[data-slot=scroll-area-viewport]>div]:block! [&>[data-slot=scroll-area-viewport]>div]:h-full"
+          viewport={{ ref: rider, role: 'region', 'aria-label': view === 'around' ? 'Turn around the path' : 'Ride along the path', tabIndex: 0, className: 'focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset focus-visible:outline-none' }}>
           <div style={{ height: `calc(100% + ${range}px)` }} />
-        </div>
+        </ScrollArea>
       )}
       {message.length > 0 && (
         <div className="absolute inset-0 grid place-items-center p-4">

@@ -3,17 +3,18 @@
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
+import { ScrollArea, ScrollBar } from "@brgv/thread/ui/scroll-area"
 
 import { Button } from "@brgv/thread/ui/button"
 import { CheckIcon, CopyIcon } from "lucide-react"
 
 const codeBlockVariants = cva(
-  "group/code-block relative flex w-full min-w-0 flex-col overflow-hidden rounded-lg text-sm has-[>[data-slot=code-block-content]:focus-visible]:ring-2 has-[>[data-slot=code-block-content]:focus-visible]:ring-ring data-[size=sm]:text-xs",
+  "group/code-block relative flex w-full min-w-0 flex-col overflow-hidden rounded-lg text-sm has-[[data-slot=code-block-content]:focus-visible]:ring-2 has-[[data-slot=code-block-content]:focus-visible]:ring-ring data-[size=sm]:text-xs",
   {
     variants: {
       variant: {
         default:
-          "border border-input text-foreground has-[>[data-slot=code-block-content]:focus-visible]:border-ring dark:bg-input/30",
+          "border border-input text-foreground has-[[data-slot=code-block-content]:focus-visible]:border-ring dark:bg-input/30",
         destructive:
           "border border-destructive/30 text-destructive dark:border-destructive/40",
       },
@@ -150,15 +151,23 @@ function CodeBlockContent({
   startLine?: number
 }) {
   return (
+    // What scrolls is the scroll area's box, so it is the one the keys scroll and the ring shows on. Wrapped lines are
+    // laid out at its width; others keep their length and scroll sideways.
+    <ScrollArea
+      className={cn("flex min-h-0 min-w-0 flex-col", wrap && "[&>[data-radix-scroll-area-viewport]>div]:block!")}
+      viewport={{
+        "data-slot": "code-block-content",
+        "data-wrap": wrap || undefined,
+        "data-numbered": lineNumbers || undefined,
+        tabIndex: 0,
+        className: "min-h-0 flex-1 scroll-fade-x outline-none focus-visible:ring-0 focus-visible:outline-none data-wrap:scroll-fade-y",
+      }}
+    >
     <pre
-      data-slot="code-block-content"
-      data-wrap={wrap || undefined}
-      data-numbered={lineNumbers || undefined}
       dir="ltr"
-      tabIndex={0}
       style={{ counterReset: `line ${startLine - 1}`, ...style }}
       className={cn(
-        "min-h-0 min-w-0 scroll-fade-x scrollbar-thin overflow-auto px-3 py-3 text-start font-mono leading-relaxed outline-none group-has-data-[slot=code-block-footer]/code-block:pb-2 group-has-data-[slot=code-block-header]/code-block:pt-2 group-data-[size=sm]/code-block:px-2.5 group-data-[size=sm]/code-block:py-2.5 group-data-[size=sm]/code-block:group-has-data-[slot=code-block-header]/code-block:pt-1.5 data-wrap:scroll-fade-y data-wrap:wrap-break-word data-wrap:whitespace-pre-wrap",
+        "px-3 py-3 text-start font-mono leading-relaxed group-has-data-[slot=code-block-footer]/code-block:pb-2 group-has-data-[slot=code-block-header]/code-block:pt-2 group-data-[size=sm]/code-block:px-2.5 group-data-[size=sm]/code-block:py-2.5 group-data-[size=sm]/code-block:group-has-data-[slot=code-block-header]/code-block:pt-1.5 in-data-wrap:wrap-break-word in-data-wrap:whitespace-pre-wrap",
         className
       )}
       {...props}
@@ -177,6 +186,8 @@ function CodeBlockContent({
           : children}
       </code>
     </pre>
+    <ScrollBar orientation="horizontal" />
+    </ScrollArea>
   )
 }
 

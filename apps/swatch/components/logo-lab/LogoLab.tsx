@@ -7,14 +7,17 @@ import type { Settings } from '@brgv/logo'
 import { attach } from '@brgv/logo/attach'
 import type { Attached } from '@brgv/logo/attach'
 import type { Live } from '@brgv/logo/live'
-import { GROUPS, KEEP_ON_PRESET, PRESETS } from '@brgv/logo/controls'
+import { GROUPS, KEEP_ON_PRESET, OFF, PRESETS } from '@brgv/logo/controls'
 import type { Group } from '@brgv/logo/controls'
 import { Button } from '@brgv/thread/ui/button'
 import { Input } from '@brgv/thread/ui/input'
 import { Label } from '@brgv/thread/ui/label'
 import { Slider } from '@brgv/thread/ui/slider'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@brgv/thread/ui/tabs'
+import { ScrollArea } from '@brgv/thread/ui/scroll-area'
 import { Toggle } from '@brgv/thread/ui/toggle'
+import { Page } from '@/components/Page'
+import { FILL } from '@/lib/scroll'
 import { GroupPanel } from './Panel'
 import type { Actions } from './Panel'
 import { SavePanel } from './Save'
@@ -57,7 +60,7 @@ export function LogoLab() {
     store.set('current', S.current); setHist({ undo: h.undo.length > 0, redo: false })
   }, [])
   const change = useCallback((patch: Partial<Settings>, ms = 0) => {
-    const next = { ...S.current, ...structuredClone(patch) }
+    const next = { ...S.current, ...structuredClone(patch), ...OFF }
     S.current = next; setS(next); run(L => L.set(next, ms))
     const h = history.current; clearTimeout(h.timer); h.timer = window.setTimeout(commit, 350); setHist(x => ({ ...x, undo: true }))
   }, [commit, run])
@@ -65,13 +68,13 @@ export function LogoLab() {
     const h = history.current; if (h.timer) commit()
     const from = back ? h.undo : h.redo, to = back ? h.redo : h.undo; if (!from.length) return
     to.push(h.committed); h.committed = from.pop()!
-    const next = clean(JSON.parse(h.committed)); S.current = next; setS(next); store.set('current', next)
+    const next = { ...clean(JSON.parse(h.committed)), ...OFF }; S.current = next; setS(next); store.set('current', next)
     run(L => { L.set(next, 300); if (!moving(next)) L.stop() }); setHist({ undo: h.undo.length > 0, redo: h.redo.length > 0 })
   }, [commit, run])
 
   /* starting the stage */
   useEffect(() => {
-    const saved = clean(store.get('current')), t = store.get('tab'), z = store.get('sizes')
+    const saved = { ...clean(store.get('current')), ...OFF }, t = store.get('tab'), z = store.get('sizes')
     S.current = saved; setS(saved); history.current.committed = JSON.stringify(saved); setSeedText(String(saved.seed))
     if (typeof t === 'string' && TABS.some(([id]) => id === t)) setTab(t)
     if (z === false) setSizes(false)
@@ -161,9 +164,10 @@ export function LogoLab() {
   }
 
   return (
-    <main id="main" tabIndex={-1} className="h-full overflow-y-auto bg-background pl-(--bar) outline-none lg:overflow-hidden">
-      <div className="flex min-h-full flex-col lg:h-full lg:flex-row">
-        <section aria-label="Logo" className="flex min-w-0 flex-1 flex-col gap-5 px-4 py-6 sm:px-8 lg:overflow-y-auto">
+    <Page className="lg:h-dvh lg:flex-none">
+      <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
+        <ScrollArea className={`min-w-0 flex-1 ${FILL}`}>
+        <section aria-label="Logo" className="flex flex-1 flex-col gap-5 px-4 py-6 sm:px-8">
           <header className="flex flex-col gap-1">
             <h1 className="type-heading">Logo lab</h1>
             <p className="type-body text-muted-foreground">Make and move the brgv logo. Every look is drawn by the logo engine, @brgv/logo.</p>
@@ -218,8 +222,10 @@ export function LogoLab() {
           </div>
           <p role="status" aria-live="polite" className="min-h-4 type-caption text-muted-foreground">{message}</p>
         </section>
+        </ScrollArea>
 
-        <aside aria-label="Controls" className="border-t border-border lg:w-[460px] lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l">
+        <ScrollArea className="border-t border-border lg:w-[460px] lg:shrink-0 lg:border-t-0 lg:border-l">
+        <aside aria-label="Controls">
           <Tabs value={tab} onValueChange={t => { setTab(t); store.set('tab', t) }} className="gap-6 px-4 py-6 sm:px-6">
             <TabsList variant="line" className="w-full flex-wrap justify-start gap-x-1 gap-y-3 group-data-horizontal/tabs:h-auto lg:justify-between">
               {TABS.map(([id, title]) => <TabsTrigger key={id} value={id} className="flex-none px-1.5">{title}</TabsTrigger>)}
@@ -234,7 +240,8 @@ export function LogoLab() {
             </TabsContent>
           </Tabs>
         </aside>
+        </ScrollArea>
       </div>
-    </main>
+    </Page>
   )
 }

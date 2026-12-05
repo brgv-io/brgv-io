@@ -81,7 +81,7 @@ const showBar = async () => {
 // A layer of the navigation arriving slides in trailing echoes; a press waits until it has come to rest.
 const settled = () => until(`!document.querySelector('[data-echo]') && !document.querySelector('nav')?.getAnimations({ subtree: true }).some(a => !(a instanceof CSSAnimation) && !(a instanceof CSSTransition) && a.playState === 'running')`, 12)
 const press = async element => (await settled(), page.click(...(await page.run(`(r => [r.x + r.width / 2, r.y + r.height / 2])(${element}.getBoundingClientRect())`))))
-const sideways = () => page.run(`document.documentElement.scrollWidth > window.innerWidth || (m => m.scrollWidth > m.clientWidth)(document.querySelector('main'))`)
+const sideways = () => page.run(`document.documentElement.scrollWidth > window.innerWidth || (m => m.scrollWidth > m.clientWidth)(document.querySelector('main').closest('[data-slot=scroll-area-viewport]'))`)
 const typeInto = (input, words) => page.run(`(box => {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(box, ${JSON.stringify(words)})
   box.dispatchEvent(new Event('input', { bubbles: true }))
@@ -565,7 +565,7 @@ try {
   check(await until(`!${RIDER} && document.getElementById('control-view').textContent === 'overview'`), 'the view control switches to the overview, with no ride layer')
   // The control sits below the canvas, so the page has scrolled to it; back to the top to see the whole canvas.
   // The menu's kept level lies over the canvas's edge, so it is hidden for the picture.
-  await page.run(`document.querySelector('main').scrollTop = 0, ${NAV}.style.visibility = 'hidden', document.activeElement?.blur()`)
+  await page.run(`document.querySelector('main').closest('[data-slot=scroll-area-viewport]').scrollTop = 0, ${NAV}.style.visibility = 'hidden', document.activeElement?.blur()`)
   await wait(300)
   const whole = await ribbonShot()
   await page.run(`${NAV}.style.visibility = ''`)
@@ -606,12 +606,14 @@ try {
     await until(`document.activeElement.textContent === '${name}'`)
     await page.press('Enter')
     await until(`document.getElementById('control-view').textContent === '${name}'`)
-    await page.run(`document.querySelector('main').scrollTop = 0, ${NAV}.style.visibility = 'hidden', document.activeElement?.blur()`)
+    await page.run(`document.querySelector('main').closest('[data-slot=scroll-area-viewport]').scrollTop = 0, ${NAV}.style.visibility = 'hidden', document.activeElement?.blur()`)
     await wait(300)
   }
-  const extent = shot => {
+  // `corner`: a square this many pixels a side is left out at each corner, where a rounded frame shows the page.
+  const extent = (shot, corner = 0) => {
     let [west, east, north, south] = [shot.width, -1, shot.height, -1]
     for (let y = 0; y < shot.height; y++) for (let x = 0; x < shot.width; x++) {
+      if (Math.min(x, shot.width - 1 - x) < corner && Math.min(y, shot.height - 1 - y) < corner) continue
       if (shot.at(x, y).some(v => v > 2)) [west, east, north, south] = [Math.min(west, x), Math.max(east, x), Math.min(north, y), Math.max(south, y)]
     }
     return { inside: west > 1 && north > 1 && east < shot.width - 2 && south < shot.height - 2, across: (east - west + 1) / shot.width, down: (south - north + 1) / shot.height }
@@ -654,7 +656,7 @@ try {
     await until(`document.activeElement.textContent === '${name}'`)
     await page.press('Enter')
     await until(`document.getElementById('control-${key}').textContent === '${name}'`)
-    await page.run(`document.querySelector('main').scrollTop = 0, ${NAV}.style.visibility = 'hidden', document.activeElement?.blur()`)
+    await page.run(`document.querySelector('main').closest('[data-slot=scroll-area-viewport]').scrollTop = 0, ${NAV}.style.visibility = 'hidden', document.activeElement?.blur()`)
   }
   const TILED = { 'test-s': '105 tiles on a path 350 m long', 'mobius-ring': '114 tiles on a path 380 m long' }
   for (const [id, label] of Object.entries(TILED)) {

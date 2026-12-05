@@ -1,4 +1,5 @@
 'use client'
+import { Page } from '@/components/Page'
 import { useEffect, useState } from 'react'
 import { feel } from '@brgv/thread/lib/echo'
 import { arriveAll } from '@brgv/thread/lib/wheel-arrival'
@@ -56,7 +57,7 @@ export function EchoStudy() {
   }, [])
 
   return (
-    <main id="main" tabIndex={-1} className="h-full overflow-y-auto bg-background pl-(--bar) outline-none">
+    <Page>
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-8 sm:px-8">
         <header>
           <h1 className="type-heading">Echo study</h1>
@@ -100,6 +101,6 @@ export function EchoStudy() {
           Reset
         </Button>
       </div>
-    </main>
+    </Page>
   )
 }

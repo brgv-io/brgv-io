@@ -1,6 +1,8 @@
 'use client'
 import { Suspense, type ComponentType } from 'react'
 import { DEMOS, PLAYGROUNDS } from '@brgv/thread/demos'
+import { ScrollArea, ScrollBar } from '@brgv/thread/ui/scroll-area'
+import { FILL } from '@/lib/scroll'
 
 type Demo = ComponentType<Record<string, unknown>>
 
@@ -11,13 +13,14 @@ export function ComponentView({ data }: { data: unknown }) {
   const Demo = typeof component === 'string' && Object.hasOwn(DEMOS, component) ? (DEMOS[component as keyof typeof DEMOS] as unknown as Demo) : undefined
   if (!Demo) return <p className="grid h-full place-items-center p-4 type-body">No demo for this component yet.</p>
   return (
-    <div data-demo={component as string} className="h-full overflow-auto">
-      <div className="flex min-h-full items-center justify-center px-4 py-8 sm:p-8">
+    <ScrollArea className={`h-full ${FILL}`} viewport={{ 'data-demo': component }}>
+      <div className="flex flex-1 items-center justify-center px-4 py-8 sm:p-8">
         <Suspense>
           <Demo {...choices} />
         </Suspense>
       </div>
-    </div>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
   )
 }
 

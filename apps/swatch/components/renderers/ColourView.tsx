@@ -1,3 +1,6 @@
+import { ScrollArea } from '@brgv/thread/ui/scroll-area'
+import { FILL } from '@/lib/scroll'
+
 type Colour = { value: string; source: string; brand?: string; colourOf: string }
 
 export function ColourView({ data }: { data: unknown }) {
@@ -8,16 +11,18 @@ export function ColourView({ data }: { data: unknown }) {
     ['For the engine', c.colourOf],
   ]
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-6 overflow-auto p-4">
-      <div className="aspect-square w-full max-w-64 rounded-lg border" style={{ background: c.value }} />
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
-        {rows.map(([term, value]) => (
-          <div key={term} className="contents">
-            <dt className="type-label text-muted-foreground">{term}</dt>
-            <dd className="break-words type-mono">{value}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
+    <ScrollArea className={`h-full ${FILL}`}>
+      <div className="flex flex-1 flex-col items-center justify-center gap-6 p-4">
+        <div className="aspect-square w-full max-w-64 rounded-lg border" style={{ background: c.value }} />
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
+          {rows.map(([term, value]) => (
+            <div key={term} className="contents">
+              <dt className="type-label text-muted-foreground">{term}</dt>
+              <dd className="break-words type-mono">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </ScrollArea>
   )
 }

@@ -1,4 +1,5 @@
 'use client'
+import { Page } from '@/components/Page'
 import { useEffect, useRef, useState } from 'react'
 import type { Settings } from '@brgv/logo'
 import type { Attached } from '@brgv/logo/attach'
@@ -49,7 +50,7 @@ export function LogoStudy() {
   }, [])
 
   return (
-    <main id="main" tabIndex={-1} className="h-full overflow-y-auto bg-background pl-(--bar) outline-none">
+    <Page>
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-8 sm:px-8">
         <header>
           <h1 className="type-heading">Logo study</h1>
@@ -87,6 +88,6 @@ export function LogoStudy() {
           Back to the look as saved
         </Button>
       </div>
-    </main>
+    </Page>
   )
 }

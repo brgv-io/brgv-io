@@ -51,7 +51,7 @@ export default function ScrollAreaDemo({ glow, taper, ...choices }: Choices) {
     <Specimen className="max-w-sm">
       <Row label="Tall list" className="flex-col items-stretch">
         <div className="h-48 overflow-hidden rounded-lg border">
-          <ScrollArea type="always" className="h-full" {...look}>
+          <ScrollArea className="h-full" {...look}>
             <List count={30} />
           </ScrollArea>
         </div>
@@ -61,7 +61,7 @@ export default function ScrollAreaDemo({ glow, taper, ...choices }: Choices) {
       </Row>
       <Row label="Wide row, scrolling sideways" className="flex-col items-stretch">
         <div className="overflow-hidden rounded-lg border">
-          <ScrollArea type="always" {...look}>
+          <ScrollArea {...look}>
             <Boxes rows={1} />
             <ScrollBar orientation="horizontal" />
           </ScrollArea>
@@ -69,22 +69,15 @@ export default function ScrollAreaDemo({ glow, taper, ...choices }: Choices) {
       </Row>
       <Row label="Both ways" className="flex-col items-stretch">
         <div className="h-48 overflow-hidden rounded-lg border">
-          <ScrollArea type="always" className="h-full" {...look}>
+          <ScrollArea className="h-full" {...look}>
             <Boxes rows={4} />
             <ScrollBar orientation="horizontal" />
           </ScrollArea>
         </div>
       </Row>
-      <Row label="Bar only while the pointer is over it" className="flex-col items-stretch">
-        <div className="h-32 overflow-hidden rounded-lg border">
-          <ScrollArea className="h-full" {...look}>
-            <List count={30} />
-          </ScrollArea>
-        </div>
-      </Row>
       <Row label="Nothing to scroll" className="flex-col items-stretch">
         <div className="h-32 overflow-hidden rounded-lg border">
-          <ScrollArea type="always" className="h-full" {...look}>
+          <ScrollArea className="h-full" {...look}>
             <List count={3} />
           </ScrollArea>
         </div>
@@ -114,7 +107,7 @@ function Together({ look }: { look: object }) {
     <div ref={boxes} className="grid grid-cols-2 gap-3">
       {(['along', 'fixed'] as const).map(blend => (
         <div key={blend} className="h-48 overflow-hidden rounded-lg border">
-          <ScrollArea type="always" className="h-full" {...look} blend={blend}>
+          <ScrollArea className="h-full" {...look} blend={blend}>
             <List count={30} />
           </ScrollArea>
         </div>
