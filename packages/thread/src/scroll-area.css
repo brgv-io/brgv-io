@@ -15,14 +15,14 @@
    `--scroll-thumb-max`: the longest the thumb is drawn. The bar keeps the room the content's length gives the thumb;
    when that is longer, the thumb is drawn this long and placed in it as far as the box is scrolled (`--along`, 0 to 1,
    set as it scrolls), so it still reaches each end.
-   `--scroll-shrink`: how long the thumb takes to shrink away once scrolling has stopped.
+   `--scroll-shrink`: how long the thumb takes to close up once scrolling has stopped.
    `--scroll-ground`: what the thumb is painted on, which hides the echoes behind it. The page's black. */
 [data-slot='scroll-area-scrollbar'] {
   --scroll-bar: 12px;
   --scroll-inset: 2px;
   --scroll-line: 2px;
   --scroll-hatch: 3px;
-  --scroll-thumb-max: 150px;
+  --scroll-thumb-max: 80px;
   --scroll-ground: var(--background);
   --blend-way: to bottom;
   --blend: linear-gradient(var(--blend-way), var(--blue), var(--red) 29.2%, var(--green) 66.9%, var(--violet));
@@ -36,17 +36,17 @@
   --longest: min(100%, var(--scroll-thumb-max));
   position: absolute;
   inset-inline: 0;
-  top: calc((100% - var(--longest)) * var(--along, 0));
-  height: var(--longest);
+  top: calc((100% - var(--longest)) * var(--along, 0) + var(--cut-start, 0px));
+  height: calc(var(--longest) - var(--cut-start, 0px) - var(--cut-end, 0px));
   border-radius: 9999px;
   background: var(--scroll-ground);
   [data-orientation='horizontal'] & {
     inset-inline: auto;
     inset-block: 0;
     top: 0;
-    left: calc((100% - var(--longest)) * var(--along, 0));
+    left: calc((100% - var(--longest)) * var(--along, 0) + var(--cut-start, 0px));
     height: auto;
-    width: var(--longest);
+    width: calc(var(--longest) - var(--cut-start, 0px) - var(--cut-end, 0px));
   }
 }
 
@@ -110,8 +110,10 @@
   background-position: 0 0;
 }
 
-/* Leaving: once scrolling has stopped a while, the thumb shrinks along its bar to nothing, about its middle, instead of
-   fading. The bar keeps an animation of the same length so it stays on the screen until the thumb is gone. */
+/* Leaving: once scrolling has stopped a while, the thumb closes up the way the box was last scrolled, as a stretched
+   spring snaps shut, its echoes trailing it (`useEchoes` in `ui/scroll-area.tsx` trims it by `--cut-start` or
+   `--cut-end`). The bar keeps an animation that lasts until the echoes have closed up too, so it stays on the screen
+   till then. */
 [data-slot='scroll-area-scrollbar'] {
   --scroll-shrink: var(--time-arrive);
 }
@@ -122,33 +124,12 @@
   }
 }
 
-@keyframes scroll-thumb-shrink {
-  to {
-    scale: 1 0;
-  }
-}
-
-@keyframes scroll-thumb-shrink-across {
-  to {
-    scale: 0 1;
-  }
-}
-
 [data-slot='scroll-area-scrollbar'][data-state='hidden'] {
-  animation: scroll-bar-leave var(--scroll-shrink) linear;
-}
-
-[data-slot='scroll-area-scrollbar'][data-state='hidden'] [data-slot='scroll-area-shape'] {
-  animation: scroll-thumb-shrink var(--scroll-shrink) var(--ease-in-out) forwards;
-}
-
-[data-slot='scroll-area-scrollbar'][data-orientation='horizontal'][data-state='hidden'] [data-slot='scroll-area-shape'] {
-  animation-name: scroll-thumb-shrink-across;
+  animation: scroll-bar-leave calc(var(--scroll-shrink) + var(--time-settle)) linear;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-slot='scroll-area-scrollbar'][data-state='hidden'],
-  [data-slot='scroll-area-scrollbar'][data-state='hidden'] [data-slot='scroll-area-shape'] {
+  [data-slot='scroll-area-scrollbar'][data-state='hidden'] {
     animation-duration: 1ms;
   }
 }

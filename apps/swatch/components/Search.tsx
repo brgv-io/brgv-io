@@ -34,7 +34,7 @@ export function Search({ tree, open, onOpenChange }: { tree: readonly Node[]; op
                 <CommandItem
                   key={node.id}
                   data-href={node.href}
-                  value={[...trail, node.name, node.href].join(' ')}
+                  value={[node.name, ...trail, node.href].join(' ')}
                   onSelect={() => {
                     onOpenChange(false)
                     router.push(node.href!)

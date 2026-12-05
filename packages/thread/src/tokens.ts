@@ -71,12 +71,25 @@ const brandColours = {
   'selected-foreground': brgv('#000000', 'on-bright'),
 } as const satisfies Record<string, Colour>
 
-/** The roles of the 3D world, named by their job. */
+/** The swatches a tile may be: the only colour choice a tile has. Its border, finish and contrast follow from the
+ * swatch by loom's look rules (`lookOf`). Grays are left out: black is the tile's neutral. */
+const tileSwatches = {
+  'tile-black': brgv('#000000', 'ground'),
+  'tile-white': brgv('#ffffff', 'overlap'),
+  'tile-blue': brgv('#3d70ff', 'blue'),
+  'tile-red': brgv('#ff3b1f', 'red'),
+  'tile-green': brgv('#4df590', 'green'),
+  'tile-violet': brgv('#dea2fd', 'violet'),
+} as const satisfies Record<string, Colour>
+
+/** The roles of the 3D world, named by their job, then the tile's swatches. */
 const world = {
   'world-ground': ground,
-  'tile-surface': ground,
-  'tile-edge': border,
+  ...tileSwatches,
 } as const satisfies Record<string, Colour>
+
+/** The swatches a tile may be, by role name. */
+export const TILE_SWATCHES = Object.keys(tileSwatches) as readonly (keyof typeof tileSwatches)[]
 
 /** Every colour, dark only: the interface roles, then the brand's own, then the roles of the 3D world. */
 export const colours = { ...interfaceRoles, ...brandColours, ...world }

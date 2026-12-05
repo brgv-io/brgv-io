@@ -4,7 +4,7 @@ import * as THREE from 'three/webgpu'
 import { FIELD_OF_VIEW, LIGHT, LOOP_ELEVATION, MAX_SAG, MIN_RING, SPHERE_SIDE, capReach, flatTile, makeSphere, onFlat, onSphere, sphereBatches, sphereCap, sphereCell, sphereFrame, sphereGrid, sphereNormal, sphereOverview, sphereRide, sphereRoll, sphereTileAt, sphereTileDistance, sphereTileShape, turned, UNTURNED } from '../src/index.ts'
 
 // loom has no skins of its own, so the tests use segments like the tile: 10 m long, 1 m corners, a 0.1 m line.
-const SKIN = { kind: 'segments', length: 10, lanes: 1, cornerRadius: 1, line: 0.1, face: 'top', edge: 'edge' }
+const SKIN = { kind: 'segments', length: 10, lanes: 1, cornerRadius: 1, line: 0.1, swatch: 'top' }
 const THICK = 0.2
 const DEGREE = Math.PI / 180
 /** A sphere `around` tiles round its equator. */
@@ -383,7 +383,7 @@ test('laid flat, a cap is a disc with its edge on the sphere', () => {
 
 test('makeSphere draws flat tiles with one uncut shape for every ring, and flat caps', () => {
   const scene = new THREE.Scene()
-  const colours = { top: '#0a0a0a', edge: '#232323' }
+  const colours = { top: '#0a0a0a' }
   const [bentOne, flat] = [false, true].map(how => makeSphere({ three: THREE, scene }, FORTY, SKIN, role => colours[role], how))
   assert.ok(flat.flat && !bentOne.flat)
   assert.equal(flat.count, 510)
@@ -400,7 +400,7 @@ test('makeSphere draws flat tiles with one uncut shape for every ring, and flat 
 
 test('makeSphere draws each batch\'s shape once a tile, and a cap at each pole, as one object that turns', () => {
   const scene = new THREE.Scene()
-  const colours = { top: '#0a0a0a', edge: '#232323' }
+  const colours = { top: '#0a0a0a' }
   const drawn = makeSphere({ three: THREE, scene }, FORTY, SKIN, role => colours[role])
   const batches = sphereBatches(FORTY)
   assert.equal(drawn.count, 510)

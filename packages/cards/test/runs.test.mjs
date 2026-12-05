@@ -103,7 +103,7 @@ test('building the test S gives a ribbon 30 m wide, the segments skin with its l
   const built = build(TEST_S)
   assert.deepEqual(built.problems, [])
   assert.equal(built.skin.lanes, 3)
-  assert.equal(built.skin.face, 'tile-surface')
+  assert.equal(built.skin.swatch, 'tile-black')
   const { uvs } = built.ribbon.faces
   const [us, vs] = [uvs.filter((_, i) => i % 2 === 0), uvs.filter((_, i) => i % 2 === 1)]
   assert.deepEqual([Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)], [0, 350, -15, 15])

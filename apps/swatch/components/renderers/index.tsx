@@ -4,16 +4,22 @@ import { ColourView } from './ColourView'
 import { ComponentPlayground, ComponentView } from './ComponentView'
 import { ElementView } from './ElementView'
 import { LabView } from './LabView'
+import { LoadingView } from './LoadingView'
 import { LogoView } from './LogoView'
 import { LookView } from './LookView'
 import { MotionView } from './MotionView'
+import { RingView } from './RingView'
 import { RuleView } from './RuleView'
 import { SphereView } from './SphereView'
 import { TypeView } from './TypeView'
 
-/** A layout card is drawn by its own kind's view: a sphere as a platform that turns, any other card as a path. */
+/** A layout card is drawn by its own kind's view: a sphere as a platform that turns, a ring as the path it is, any other
+ * card as a path. */
 function LayoutView({ data }: { data: unknown }) {
-  return (data as { kind?: string }).kind === 'sphere' ? <SphereView data={data} /> : <CardView data={data} />
+  const kind = (data as { kind?: string }).kind
+  if (kind === 'sphere') return <SphereView data={data} />
+  if (kind === 'ring') return <RingView data={data} />
+  return <CardView data={data} />
 }
 
 /** Which renderer draws each kind of item. Each one fills the canvas area. A renderer that changes what it draws by itself
@@ -29,6 +35,7 @@ export const RENDERERS: Record<string, ComponentType<{ data: unknown; set?: (dat
   rule: RuleView,
   look: LookView,
   lab: LabView,
+  loading: LoadingView,
 }
 
 /** Which renderer draws one part of an item live, for each kind that has a playground. */

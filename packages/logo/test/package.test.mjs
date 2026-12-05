@@ -9,8 +9,8 @@ test('every item keeps the contract: required fields, unique ids, defaults that 
   assert.deepEqual(problems(logo), [])
 })
 
-test('a look for each of the kit’s looks, and the lab', () => {
-  assert.deepEqual(logo.items.map(i => [i.id, i.kind]), [...Object.keys(LOOKS).map(k => [`look/${k.slice(5)}`, 'look']), ['lab', 'lab']])
+test('a look for each of the kit’s looks, the lab and the loading screen', () => {
+  assert.deepEqual(logo.items.map(i => [i.id, i.kind]), [...Object.keys(LOOKS).map(k => [`look/${k.slice(5)}`, 'look']), ['lab', 'lab'], ['loading', 'loading']])
 })
 
 test('a look’s controls change its settings, not the kit’s', () => {

@@ -120,8 +120,12 @@ Source: **brgv** is a value from the approved brand kit (the brand token it come
 | Name | Value | Source | Brand token | colourOf |
 |---|---|---|---|---|
 | `world-ground` | `#000000` | brgv | `ground` | `#000000` |
-| `tile-surface` | `#000000` | brgv | `ground` | `#000000` |
-| `tile-edge` | `oklch(1 0 0 / 10%)` | interim |  | `#191919` |
+| `tile-black` | `#000000` | brgv | `ground` | `#000000` |
+| `tile-white` | `#ffffff` | brgv | `overlap` | `#ffffff` |
+| `tile-blue` | `#3d70ff` | brgv | `blue` | `#3d70ff` |
+| `tile-red` | `#ff3b1f` | brgv | `red` | `#ff3b1f` |
+| `tile-green` | `#4df590` | brgv | `green` | `#4df590` |
+| `tile-violet` | `#dea2fd` | brgv | `violet` | `#dea2fd` |
 
 <!-- /colours -->
 

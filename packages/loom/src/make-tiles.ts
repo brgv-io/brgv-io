@@ -1,4 +1,6 @@
-import type { DataTexture, InstancedBufferGeometry, Material, Mesh, Node } from 'three/webgpu'
+import type { DataTexture, InstancedBufferAttribute, InstancedBufferGeometry, Material, Mesh, Node } from 'three/webgpu'
+import { ACTIVE, activeTargets, easeToward, presence, type Active } from './active.ts'
+import { lookOf } from './look.ts'
 import type { Drawn } from './make.ts'
 import type { Segments } from './skin.ts'
 import type { ColourOf, Scene3D } from './space.ts'
@@ -26,6 +28,8 @@ export interface TilesOptions {
   readonly skin: Segments
   /** The colour role far tiles fade into: the ground's. */
   readonly ground: string
+  /** Lay each tile flat, a plate on the chord between its ends, rather than bent along the path: a trial. */
+  readonly flat?: boolean
 }
 
 export interface DrawnTiles extends Drawn {
@@ -38,8 +42,16 @@ export interface DrawnTiles extends Drawn {
   play(effect: TileEffect, options?: { readonly reduced?: boolean; readonly from?: number; readonly reach?: number }): void
   /** Where the rider is along the ride, in metres: lifting and fading follow it. */
   ride(s: number): void
-  /** Moves a timed effect on to `seconds` (any clock); whether it is still moving. */
+  /** Moves a timed effect, and the active state's easing, on to `seconds` (any clock); whether either is still moving. */
   step(seconds: number): boolean
+  /** Makes a tile and the tiles in its range active (`ACTIVE`'s rules), or with null none. They ease there as `step`
+   * is called; under reduced motion they are there at once. */
+  activate(active: Active | null, options?: { readonly reduced?: boolean }): void
+  /** How high a segment's tiles stand now over where they lie, in metres, as the active state has raised them. */
+  heightOf(segment: number): number
+  /** Where the viewer's focus is along the path, in metres: the active state shows as much as the focus is near the
+   * active tile (`presence`). With null, all of it, as when the whole path is seen from outside. */
+  watch(s: number | null): void
 }
 
 /** Draws a surface as tiles, one a cell: one tile's shape, drawn once a cell and bent onto the surface on the GPU.
@@ -51,7 +63,7 @@ export interface DrawnTiles extends Drawn {
  * underside alike (a Möbius strip is ridden on both); the sides in the edge colour. Effects run on uniforms only. */
 export function makeTiles(scene: Scene3D, surface: Along, options: TilesOptions, colourOf: ColourOf): DrawnTiles {
   const THREE = scene.three
-  const { attribute, abs, clamp, color, cos, cross, float, floor, Fn, fwidth, int, ivec2, length, max, min, mix, mod, normalize, output, select, smoothstep, textureLoad, transformNormalToView, uniform, varyingProperty, vec2, vec3, vec4, positionGeometry, normalGeometry } = THREE.TSL
+  const { attribute, abs, clamp, color, cos, cross, dot, float, floor, Fn, fwidth, int, ivec2, length, max, min, mix, mod, normalize, output, select, smoothstep, textureLoad, transformNormalToView, uniform, varyingProperty, vec2, vec3, vec4, positionGeometry, normalGeometry } = THREE.TSL
   const { skin } = options
   const grid = tileGrid(surface, options, skin)
   const packed = packFrames(surface)
@@ -71,6 +83,12 @@ export function makeTiles(scene: Scene3D, surface: Along, options: TilesOptions,
     build: uniform(0),
     lift: uniform(0),
     fade: uniform(0),
+    activeHeight: uniform(0),
+    presence: uniform(1),
+    activeGlow: uniform(0),
+    glowColour: uniform(new THREE.Color()),
+    activeFace: uniform(new THREE.Color()),
+    activeEdge: uniform(new THREE.Color()),
   }
   const L = float(surface.length)
   const closed = surface.closed
@@ -80,12 +98,15 @@ export function makeTiles(scene: Scene3D, surface: Along, options: TilesOptions,
     return closed ? mod(d.add(L.mul(0.5)), L).sub(L.mul(0.5)) : d
   }
 
-  // Per tile: its cell, and its effects' own values.
-  const segment = attribute<'float'>('segment', 'float')
-  const lane = attribute<'float'>('lane', 'float')
-  const ownLift = attribute<'float'>('lift', 'float')
-  const delay = attribute<'float'>('delay', 'float')
-  const ownScale = attribute<'float'>('scale', 'float')
+  // Per tile, packed in two buffers, since a draw may read at most 8 (WebGPU): `cell` holds what never changes (its
+  // segment, its lane, its build delay and its scale), `raise` what moves (its own lift, and the active state's
+  // intensity, eased, and how far it has taken the active look).
+  const cell = attribute<'vec4'>('cell', 'vec4')
+  const raise = attribute<'vec3'>('raise', 'vec3')
+  const [segment, lane, delay, ownScale] = [cell.x, cell.y, cell.z, cell.w]
+  const [ownLift, glow, chosen] = [raise.x, raise.y, raise.z]
+  const vChosen = varyingProperty('float', 'vTileChosen')
+  const vGlow = varyingProperty('float', 'vTileGlow')
 
   const vNormal = varyingProperty('vec3', 'vTileNormal')
   const vLocal = varyingProperty('vec2', 'vTileLocal')
@@ -124,34 +145,56 @@ export function makeTiles(scene: Scene3D, surface: Along, options: TilesOptions,
     const p = positionGeometry
     const s = centreS.add(p.x.mul(scale))
     const across = centreAcross.add(p.y.mul(scale))
-    const above = float(middle).add(p.z.sub(middle).mul(scale)).add(ownLift).add(sunk).add(bump)
+    const raised = glow.mul(u.activeHeight).mul(u.presence).mul(u.side)
+    const above = float(middle).add(p.z.sub(middle).mul(scale)).add(ownLift).add(sunk).add(bump).add(raised)
+    vChosen.assign(chosen.mul(u.presence))
+    vGlow.assign(glow.mul(u.presence).mul(u.activeGlow))
 
-    // The two frames either side of s, and where s lies between them.
-    const k = clamp(floor(s.div(h)), 0, last)
-    const t = s.div(h).sub(k)
-    const [at0, left0, up0] = [texel(k, 0), texel(k, 1), texel(k, 2)]
-    const k1 = k.add(1)
-    const [at1, left1, up1] = [texel(k1, 0), texel(k1, 1), texel(k1, 2)]
-    const [forward0, forward1] = [cross(left0, up0), cross(left1, up1)]
-    const [t2, t3] = [t.mul(t), t.mul(t).mul(t)]
-    const at = at0.mul(t3.mul(2).sub(t2.mul(3)).add(1))
-      .add(forward0.mul(t3.sub(t2.mul(2)).add(t).mul(h)))
-      .add(at1.mul(t3.mul(-2).add(t2.mul(3))))
-      .add(forward1.mul(t3.sub(t2).mul(h)))
-    const left = normalize(mix(left0, left1, t))
-    const up = normalize(mix(up0, up1, t))
+    // The two frames either side of a place along the path, and where it lies between them.
+    const sample = (at: Node<'float'>) => {
+      const k = clamp(floor(at.div(h)), 0, last)
+      const t = at.div(h).sub(k)
+      const [at0, left0, up0] = [texel(k, 0), texel(k, 1), texel(k, 2)]
+      const k1 = k.add(1)
+      const [at1, left1, up1] = [texel(k1, 0), texel(k1, 1), texel(k1, 2)]
+      const [forward0, forward1] = [cross(left0, up0), cross(left1, up1)]
+      const [t2, t3] = [t.mul(t), t.mul(t).mul(t)]
+      const where = at0.mul(t3.mul(2).sub(t2.mul(3)).add(1))
+        .add(forward0.mul(t3.sub(t2.mul(2)).add(t).mul(h)))
+        .add(at1.mul(t3.mul(-2).add(t2.mul(3))))
+        .add(forward1.mul(t3.sub(t2).mul(h)))
+      return { at: where, left: normalize(mix(left0, left1, t)), up: normalize(mix(up0, up1, t)), left0, left1, up0, up1 }
+    }
+    const n = normalGeometry
+    vLocal.assign(vec2(p.x, p.y))
+    vSide.assign(attribute<'float'>('side', 'float'))
+    vFade.assign(smoothstep(TILE_EFFECT.fade.from, TILE_EFFECT.fade.to, abs(fromRider)).mul(u.fade))
+
+    if (options.flat) {
+      // A plate on the chord between the tile's two ends, at its lane, tilted by their ups averaged: no bend.
+      const half = float(tileSize(grid).long / 2)
+      const [a, b] = [sample(centreS.sub(half)), sample(centreS.add(half))]
+      const [start, end] = [a.at.add(a.left.mul(centreAcross)), b.at.add(b.left.mul(centreAcross))]
+      const chord = end.sub(start)
+      const onward = normalize(chord)
+      const lifted = normalize(a.up.add(b.up))
+      const upright = normalize(lifted.sub(onward.mul(dot(lifted, onward))))
+      const aside = cross(upright, onward)
+      const stretch = length(chord).div(half.mul(2))
+      vNormal.assign(normalize(onward.mul(n.x).add(aside.mul(n.y)).add(upright.mul(n.z))))
+      vStretch.assign(stretch)
+      return start.add(end).mul(0.5).add(onward.mul(p.x.mul(scale).mul(stretch))).add(aside.mul(p.y.mul(scale))).add(upright.mul(above))
+    }
+
+    const { at, left, up, left0, left1, up0, up1 } = sample(s)
     // How fast the point moves per metre of s; with left and up, the bend's columns. A normal goes through their
     // cofactors.
     const turningLeft = left1.sub(left0).div(h)
     const turningUp = up1.sub(up0).div(h)
     const forward = cross(left, up)
     const alongS = forward.add(turningLeft.mul(across)).add(turningUp.mul(above))
-    const n = normalGeometry
     vNormal.assign(normalize(cross(left, up).mul(n.x).add(cross(up, alongS).mul(n.y)).add(cross(alongS, left).mul(n.z))))
-    vLocal.assign(vec2(p.x, p.y))
     vStretch.assign(length(forward.add(turningLeft.mul(across)).add(turningUp.mul(top))))
-    vSide.assign(attribute<'float'>('side', 'float'))
-    vFade.assign(smoothstep(TILE_EFFECT.fade.from, TILE_EFFECT.fade.to, abs(fromRider)).mul(u.fade))
     return at.add(left.mul(across)).add(up.mul(above))
   })()
 
@@ -168,10 +211,21 @@ export function makeTiles(scene: Scene3D, surface: Along, options: TilesOptions,
   const covered = inside.sub(max(distance.sub(pixel), -skin.line))
   const edge = max(clamp(covered.div(max(inside.sub(distance.sub(pixel)), 1e-6)), 0, 1), vSide)
 
-  const material: Material & { colorNode: unknown; positionNode: unknown; normalNode: unknown; outputNode: unknown } = new THREE.MeshStandardNodeMaterial({ roughness: 1, metalness: 0 })
+  // Face and edge take the finishes the swatch's look gives them, mixed by the same coverage as their colours.
+  const look = lookOf(colourOf(skin.swatch))
+  const material: Material & { colorNode: unknown; roughnessNode: unknown; metalnessNode: unknown; positionNode: unknown; normalNode: unknown; outputNode: unknown } = new THREE.MeshStandardNodeMaterial()
   material.positionNode = bent
   material.normalNode = normalize(transformNormalToView(vNormal))
-  material.colorNode = mix(color(new THREE.Color(colourOf(skin.face))), color(new THREE.Color(colourOf(skin.edge))), edge)
+  // A tile in the active range takes the active swatch's look, face and edge alike, as far as it has eased there.
+  material.colorNode = mix(
+    mix(color(new THREE.Color(look.face.colour)), color(new THREE.Color(look.edge.colour)), edge),
+    mix(u.activeFace, u.activeEdge, edge),
+    vChosen,
+  )
+  // The border, its sides included, glows by the tile's intensity in the active state; the face never does.
+  ;(material as unknown as { emissiveNode: unknown }).emissiveNode = u.glowColour.mul(edge.mul(vGlow))
+  material.roughnessNode = mix(float(look.face.roughness), float(look.edge.roughness), edge)
+  material.metalnessNode = mix(float(look.face.metalness), float(look.edge.metalness), edge)
   material.outputNode = vec4(mix(output.rgb, color(new THREE.Color(colourOf(options.ground))), vFade), output.a)
 
   // One geometry's shape, shared by every batch; each batch has its own tiles and bounds.
@@ -182,26 +236,29 @@ export function makeTiles(scene: Scene3D, surface: Along, options: TilesOptions,
     index: new THREE.BufferAttribute(shape.indices, 1),
   }
   const reachLow = grid.top - grid.thickness - TILE_EFFECT.build.depth
-  const reachHigh = grid.top + TILE_EFFECT.lift.height
+  const reachHigh = grid.top + Math.max(TILE_EFFECT.lift.height, ACTIVE.highest)
   const object = new THREE.Group()
   object.name = 'tiles'
   const geometries: InstancedBufferGeometry[] = []
+  /** Each batch's active-state attributes, to write as they ease. */
+  const activeParts: { from: number; raise: InstancedBufferAttribute }[] = []
   for (const { from, to } of tileBatches(grid)) {
     const count = (to - from) * grid.lanes
-    const values = { segment: new Float32Array(count), lane: new Float32Array(count), lift: new Float32Array(count), delay: new Float32Array(count), scale: new Float32Array(count) }
+    const cells = new Float32Array(4 * count)
+    const raises = new Float32Array(3 * count)
     for (let i = 0; i < count; i++) {
       const laneOf = i % grid.lanes
-      values.segment[i] = from + Math.floor(i / grid.lanes)
-      values.lane[i] = laneOf
-      values.delay[i] = laneOf * laneStep
-      values.scale[i] = 1
+      cells.set([from + Math.floor(i / grid.lanes), laneOf, laneOf * laneStep, 1], 4 * i)
     }
     const geometry = new THREE.InstancedBufferGeometry()
     geometry.setIndex(shared.index)
     geometry.setAttribute('position', shared.position)
     geometry.setAttribute('normal', shared.normal)
     geometry.setAttribute('side', shared.side)
-    for (const [name, array] of Object.entries(values)) geometry.setAttribute(name, new THREE.InstancedBufferAttribute(array, 1))
+    geometry.setAttribute('cell', new THREE.InstancedBufferAttribute(cells, 4))
+    const raised = new THREE.InstancedBufferAttribute(raises, 3)
+    geometry.setAttribute('raise', raised)
+    activeParts.push({ from, raise: raised })
     geometry.instanceCount = count
     const bounds = batchBounds(packed, grid, from, to, reachLow, reachHigh)
     geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(bounds.centre.x, bounds.centre.y, bounds.centre.z), bounds.radius)
@@ -214,6 +271,47 @@ export function makeTiles(scene: Scene3D, surface: Along, options: TilesOptions,
   let started: number | null = null
   let moving = false
   const total = spread + rise + laneStep * (grid.lanes - 1)
+
+  // The active state per segment: where each is now, and where it is going.
+  const shown = { lift: new Float32Array(grid.segments), chosen: new Float32Array(grid.segments) }
+  let aimed = activeTargets(grid.segments, closed, null)
+  let current: Active | null = null
+  let focus: number | null = null
+  const updatePresence = () => {
+    if (!current || focus === null) {
+      u.presence.value = 1
+      return
+    }
+    const middle = (Math.round(current.tile) + 0.5) * grid.long
+    let apart = focus - middle
+    if (closed) apart = ((((apart % surface.length) + surface.length * 1.5) % surface.length)) - surface.length / 2
+    u.presence.value = presence(apart)
+  }
+  let easing = false
+  let easedAt: number | null = null
+  const writeActive = () => {
+    for (const part of activeParts) {
+      const values = part.raise.array as Float32Array
+      for (let i = 0; i < values.length / 3; i++) {
+        const k = part.from + Math.floor(i / grid.lanes)
+        values[3 * i + 1] = shown.lift[k]
+        values[3 * i + 2] = shown.chosen[k]
+      }
+      part.raise.needsUpdate = true
+    }
+  }
+  const easeActive = (dt: number) => {
+    let still = false
+    for (let k = 0; k < grid.segments; k++) {
+      for (const key of ['lift', 'chosen'] as const) {
+        const next = easeToward(shown[key][k], aimed[key][k], dt)
+        shown[key][k] = Math.abs(next - aimed[key][k]) < 1e-3 ? aimed[key][k] : next
+        if (shown[key][k] !== aimed[key][k]) still = true
+      }
+    }
+    writeActive()
+    return still
+  }
   return {
     object,
     grid,
@@ -237,12 +335,48 @@ export function makeTiles(scene: Scene3D, surface: Along, options: TilesOptions,
       u.side.value = surface.swaps && Math.abs(lap) % 2 === 1 ? -1 : 1
     },
     step(seconds) {
-      if (!moving) return false
+      if (easing) {
+        const dt = easedAt === null ? 1 / 60 : Math.min(Math.max(seconds - easedAt, 0), 0.1)
+        easedAt = seconds
+        easing = easeActive(dt)
+        if (!easing) easedAt = null
+      }
+      if (!moving) return easing
       if (started === null) started = seconds
       u.clock.value = seconds - started
       moving = u.clock.value < total
       if (!moving) u.build.value = 0
-      return moving
+      return moving || easing
+    },
+    activate(active, { reduced = false } = {}) {
+      aimed = activeTargets(grid.segments, closed, active)
+      current = active
+      updatePresence()
+      if (active) {
+        const look = lookOf(colourOf(active.swatch))
+        u.activeFace.value.set(look.face.colour)
+        u.activeEdge.value.set(look.edge.colour)
+        u.glowColour.value.set(look.glow)
+        u.activeGlow.value = Math.min(1, Math.max(0, active.glow ?? 0))
+        u.activeHeight.value = Math.min(Math.max(active.height, 0), ACTIVE.highest)
+      }
+      if (reduced) {
+        shown.lift.set(aimed.lift)
+        shown.chosen.set(aimed.chosen)
+        writeActive()
+        easing = false
+        easedAt = null
+        return
+      }
+      easing = true
+    },
+    heightOf(segment) {
+      const k = closed ? ((Math.round(segment) % grid.segments) + grid.segments) % grid.segments : Math.round(segment)
+      return (shown.lift[k] ?? 0) * u.activeHeight.value * u.presence.value
+    },
+    watch(s) {
+      focus = s
+      updatePresence()
     },
     dispose() {
       object.removeFromParent()

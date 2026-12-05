@@ -1,4 +1,5 @@
 import type { BufferGeometry, Material, Node } from 'three/webgpu'
+import { lookOf } from './look.ts'
 import type { Drawn } from './make.ts'
 import type { Segments } from './skin.ts'
 import type { ColourOf, Scene3D } from './space.ts'
@@ -98,17 +99,24 @@ export function makeSphere(scene: Scene3D, grid: SphereGrid, skin: Segments, col
     return vec3(away.x.mul(middle.x), middle.y, away.z.mul(middle.x)).add(ahead.mul(x)).add(left.mul(y)).sub(out.mul(p.z.mul(thickness)))
   })()
 
-  const face = color(new THREE.Color(colourOf(skin.face)))
-  const edge = color(new THREE.Color(colourOf(skin.edge)))
-  /** The face colour with the edge line just inside an outline `distance` metres away (below 0 inside), as the path's
-   * tiles draw it: a pixel at the line's inner edge is coloured by how much of it the line covers. */
-  const lined = (distance: Node<'float'>, side: Node<'float'>) => {
+  const look = lookOf(colourOf(skin.swatch))
+  /** How much of a pixel is the edge line just inside an outline `distance` metres away (below 0 inside), as the
+   * path's tiles draw it: a pixel at the line's inner edge counts by how much of it the line covers. */
+  const lineWeight = (distance: Node<'float'>, side: Node<'float'>) => {
     const pixel = max(fwidth(distance), 1e-5).mul(0.5)
     const inside = min(distance.add(pixel), 0)
     const covered = inside.sub(max(distance.sub(pixel), -skin.line))
-    return mix(face, edge, max(clamp(covered.div(max(inside.sub(distance.sub(pixel)), 1e-6)), 0, 1), side))
+    return max(clamp(covered.div(max(inside.sub(distance.sub(pixel)), 1e-6)), 0, 1), side)
   }
-  const matte = () => new THREE.MeshStandardNodeMaterial({ roughness: 1, metalness: 0 }) as Material & { colorNode: unknown; positionNode: unknown; normalNode: unknown }
+  type Lined = Material & { colorNode: unknown; roughnessNode: unknown; metalnessNode: unknown; positionNode: unknown; normalNode: unknown }
+  /** A material with the swatch's face and edge finishes, mixed by `weight`. */
+  const lined = (weight: Node<'float'>) => {
+    const material = new THREE.MeshStandardNodeMaterial() as Lined
+    material.colorNode = mix(color(new THREE.Color(look.face.colour)), color(new THREE.Color(look.edge.colour)), weight)
+    material.roughnessNode = mix(float(look.face.roughness), float(look.edge.roughness), weight)
+    material.metalnessNode = mix(float(look.face.metalness), float(look.edge.metalness), weight)
+    return material
+  }
 
   // The distance to the tile's rounded outline, per pixel, in metres on the sphere, or on its plate.
   const reach = cos(vPlace.y).mul(radius)
@@ -118,13 +126,11 @@ export function makeSphere(scene: Scene3D, grid: SphereGrid, skin: Segments, col
   const qy = flat
     ? vCorner.sub(vCell.z.sub(halfGap).sub(abs(vPlace.y)))
     : vCorner.sub(vCell.z.sub(abs(vPlace.y.sub(vCell.y))).mul(radius).sub(halfGap))
-  const tiles = matte()
+  const tiles = lined(lineWeight(length(vec2(max(qx, 0), max(qy, 0))).add(min(max(qx, qy), 0)).sub(vCorner), vSide))
   tiles.positionNode = flat ? laid : bent
   tiles.normalNode = normalize(transformNormalToView(vNormal))
-  tiles.colorNode = lined(length(vec2(max(qx, 0), max(qy, 0))).add(min(max(qx, qy), 0)).sub(vCorner), vSide)
 
-  const caps = matte()
-  caps.colorNode = lined(attribute<'float'>('rim', 'float').negate(), attribute<'float'>('side', 'float'))
+  const caps = lined(lineWeight(attribute<'float'>('rim', 'float').negate(), attribute<'float'>('side', 'float')))
 
   const object = new THREE.Group()
   object.name = 'sphere'

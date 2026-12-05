@@ -12,8 +12,8 @@ Jacquard's loom wove patterns by reading punched cards. Here, the loom weaves a 
 | `@brgv/thread` (`packages/thread`) | The design system's basics: colours, typefaces, motion, logo and icon, from the approved brand kit, and the components built on them |
 | `@brgv/motifs` (`packages/motifs`) | 3D elements as data: tiles and other elements, each one data the engine draws |
 | `@brgv/cards` (`packages/cards`) | Layout card kinds: one schema per card kind, plus example cards |
-| `@brgv/logo` (`packages/logo`) | The logo engine: settings in, the logo out as SVG text, still or at any moment of its motion (`src/engine.ts`), the springs for grab and wiggle (`src/wiggle.ts`), and the live logo that plays a look as the logo lab does: its own motion, its reactions to the pointer, grab and wiggle, and reduced motion (`src/live.ts`, wired to an `<svg>` by `src/attach.ts`, and `<Logo>` in `src/react.tsx`; its study is swatch's `/study/logo`), and every control of the logo lab as data (`src/controls.ts`), which swatch's `/logo-lab` draws with thread's components. In swatch it is a package like the others (`src/package.ts`, the only file that needs thread): the kit's four looks drawn live with a few controls and a way into the lab, and the lab itself. thread's `scripts/logos.mjs` reaches the engine by path, so the two packages do not depend on each other both ways. The engine has no dependencies, and only TypeScript that can be stripped (`erasableSyntaxOnly`), so Node 22 runs it as it is and the logo lab in `brand design/logo-lab/` serves it to the browser with the types stripped (it finds it through `engine-path.js`, so brgv-io must sit beside `brand design`). `looks/` holds the brand kit's logo settings, and `src/kit.ts` draws every logo file of the kit from them (thread writes them to its `assets/` with `pnpm --filter @brgv/thread logos`, also part of `pnpm build`); its test fails unless each is byte for byte the approved file |
-| `swatch` (`apps/swatch`) | The design system viewer: renders the items of the packages it is given. Owns no content. Its packages are listed in `apps/swatch/packages.ts`; each item is at `/<package>/<item id>`, for example `/motifs/tile`. The controls and the frame never disagree: a renderer that changes what it draws by itself (a look's Surprise me) hands the new data back with `set`, and the controls take their values from it. Tailwind v4 and shadcn/ui are set up; add components from `apps/swatch` with `pnpm dlx shadcn@4.23.1 add <name>` |
+| `@brgv/logo` (`packages/logo`) | The logo engine: settings in, the logo out as SVG text, still or at any moment of its motion (`src/engine.ts`), the springs for grab and wiggle (`src/wiggle.ts`), and the live logo that plays a look as the logo lab does: its own motion, its reactions to the pointer, grab and wiggle, and reduced motion (`src/live.ts`, wired to an `<svg>` by `src/attach.ts`, and `<Logo>` in `src/react.tsx`; its study is swatch's `/study/logo`), the loading screen, brgv typed a letter at a time in a bare terminal in the main look, cut from the one drawing so it ends as the kit's logo, then a blinking cursor for as long as the wait lasts, played by CSS from the first paint (`src/typing.ts`, `<Loading>` in `src/loading.tsx`; swatch shows it at `/logo/loading`, on its routes' `app/loading.tsx`, and on its home while the stage opens, typed once a visit), and every control of the logo lab as data (`src/controls.ts`), which swatch's `/logo-lab` draws with thread's components. In swatch it is a package like the others (`src/package.ts`, the only file that needs thread): the kit's four looks drawn live with a few controls and a way into the lab, and the lab itself. thread's `scripts/logos.mjs` reaches the engine by path, so the two packages do not depend on each other both ways. The engine has no dependencies, and only TypeScript that can be stripped (`erasableSyntaxOnly`), so Node 22 runs it as it is and the logo lab in `brand design/logo-lab/` serves it to the browser with the types stripped (it finds it through `engine-path.js`, so brgv-io must sit beside `brand design`). `looks/` holds the brand kit's logo settings, and `src/kit.ts` draws every logo file of the kit from them (thread writes them to its `assets/` with `pnpm --filter @brgv/thread logos`, also part of `pnpm build`); its test fails unless each is byte for byte the approved file |
+| `swatch` (`apps/swatch`) | The design system viewer: renders the items of the packages it is given. Owns no content. Its packages are listed in `apps/swatch/packages.ts`; each item is at `/<package>/<item id>`, for example `/motifs/tile`. Its home, `/`, is the cards' Ring platform as its page shows it by default (bent tiles 0.5 m apart, banked 16°), with a package's card standing upright on the middle of every fifth tile: the tiles build in first, then the cards arrive; scrolling, dragging or the arrow keys ride round without end, the camera stands on the ring behind the tile in focus and looks level at its card, so the card is seen straight on, and settles on the nearest card's tile, whose card hovers over it, and the card's button or Enter opens that package (`components/Home.tsx`). The controls and the frame never disagree: a renderer that changes what it draws by itself (a look's Surprise me) hands the new data back with `set`, and the controls take their values from it. Tailwind v4 and shadcn/ui are set up; add components from `apps/swatch` with `pnpm dlx shadcn@4.23.1 add <name>` |
 
 The packages ship TypeScript source; `swatch` compiles them with Next.js `transpilePackages`.
 
@@ -30,7 +30,7 @@ pnpm test        # every package's tests (node --test)
 pnpm check       # build, then check swatch in headless Chromium on port 3199: the tile shows by its edge and
                  # redraws when a control moves, the test S card's ribbon is drawn and rebuilt, scrolling (wheel,
                  # keys, touch) rides the camera along it, every item page loads cleanly, every example card is
-                 # drawn or refused by the world's rules (a Möbius strip's ride is two laps long), every rule's page
+                 # drawn or refused by the world's rules, the ring platform is drawn as bent tiles, the home ring builds in and rides between its package cards (a Möbius strip's ride is two laps long), every rule's page
                  # shows its numbers, cards are drawn as tiles and the draw control switches to the strip, each tile
                  # effect changes the picture and settles, a sphere card is drawn as tiles and rolls any way, without
                  # end, as it is scrolled, dragged or pushed with the arrow keys, its tiles can be laid flat and
@@ -38,8 +38,8 @@ pnpm check       # build, then check swatch in headless Chromium on port 3199: t
                  # at 375 px; saves checks/tile-desktop.png, checks/tile-375.png, checks/ribbon-desktop.png,
                  # checks/ribbon-375.png, checks/ride-start.png, checks/ride-roll-strip.png (8 frames along the S),
                  # checks/ride-bend.png, checks/ride-overview.png, checks/sphere-ride.png, checks/sphere-pole.png,
-                 # checks/sphere-gap.png, checks/sphere-flat.png, checks/sphere-overview.png and
-                 # checks/colour-blue.png
+                 # checks/sphere-gap.png, checks/sphere-flat.png, checks/sphere-overview.png, checks/ring-ride.png, checks/home-desktop.png,
+                 # checks/home-375.png and checks/colour-blue.png
 node checks/rules-pictures.mjs [folder]  # after a build: an overview and two ride frames of each example card,
                  # the refused ones' sentences, and a contact sheet (default folder: the plan's swatch-pictures)
 node checks/mobius-pictures.mjs [folder] # after a build: the twisted loops with each place a twist may happen
@@ -68,6 +68,18 @@ end. In swatch a touchpad's two fingers, a wheel, a drag or the arrow keys push 
 lists the spheres under cards, Platforms; `view` rides on top of the sphere or sees all of it. Two more controls are
 trials, swatch's and not the card's: `tiles` bends each tile onto the sphere or lays it flat, a plate with its cell's
 corners on the sphere (`flatTile`), and `gap` leaves up to 2 m between the tiles.
+
+The second is a ring (`{ kind: 'ring', around: 20 }`, in `packages/cards/src/ring/ring.ts`): one lane closed round a
+circle of whole tiles. It is built as the path it is (one run that turns once round), so its lean and camera are the
+world's rules; a ring bending tighter than the tightest bend is refused, not grown, so it is at least 13 tiles round.
+Swatch lists the rings under cards, Platforms, with `view` as a path's and more trials: `tiles` lays each tile flat, a
+plate on the chord between its two ends leaning as the ring leans there (`makeTiles` with `flat`, and `flatPlate` for
+where it lies), or bends it along the ring; `gap` leaves up to 2 m between the tiles; `bank` leans the whole ring that
+many degrees (by default the lean rule's for its size, `ruleBankOf`: 36° for 20 tiles round); and `back`, `height` and
+`aim` place its own camera (`ringShot`): on the ring behind the rider and above it, looking level at a point over the
+rider's tile, so what stands there is seen square on. A ring is shown by default with bent tiles 0.5 m apart, the rule's
+bank and the camera 28 m back, 3.6 m up, aimed 5 m over the tile (`shownRing`). The Ring example, which swatch's home
+rides, is banked 16° instead (`RING_PICKED`).
 
 ## The world's rules
 

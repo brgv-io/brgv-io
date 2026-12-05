@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three/webgpu'
-import { MAX_ROW_TURN, cellAt, cellDistance, makeRibbon, onLine, path, problems, ribbon, rowsOf, segmentCount, segmentLength } from '../src/index.ts'
+import { MAX_ROW_TURN, cellAt, cellDistance, lookOf, makeRibbon, onLine, path, problems, ribbon, rowsOf, segmentCount, segmentLength } from '../src/index.ts'
 
 const R = 200 / Math.PI
 const winding = path({ length: 200, closed: false, turn: s => (s > 50 && s < 150 ? 1 / R : 0) })
@@ -11,7 +11,7 @@ const roll = s => (Math.PI * s) / mobiusLength
 const mobius = path({ length: mobiusLength, closed: true, turn: s => Math.cos(roll(s)) / 40, climb: s => -Math.sin(roll(s)) / 40, twist: () => Math.PI / mobiusLength })
 const SIZE = { width: 30, thickness: 0.2 }
 // loom has no skins of its own, so the tests use segments like the tile: 10 m long, 1 m corners, a 0.1 m line.
-const SKIN = { kind: 'segments', length: 10, lanes: 3, cornerRadius: 1, line: 0.1, face: 'top', edge: 'edge' }
+const SKIN = { kind: 'segments', length: 10, lanes: 3, cornerRadius: 1, line: 0.1, swatch: 'top' }
 
 const vertex = (mesh, i) => ({ x: mesh.positions[3 * i], y: mesh.positions[3 * i + 1], z: mesh.positions[3 * i + 2] })
 const normal = (mesh, i) => ({ x: mesh.normals[3 * i], y: mesh.normals[3 * i + 1], z: mesh.normals[3 * i + 2] })
@@ -133,14 +133,15 @@ test('a cell\'s line runs just inside its rounded rectangle, 0.1 m wide, round 1
   assert.ok(onLine(d(...arc(1, 0.05)), SKIN) && !onLine(d(...arc(1, 0.2)), SKIN))
 })
 
-test('makeRibbon draws the faces with the skin and the sides in the edge colour, and disposes cleanly', () => {
+test('makeRibbon draws the faces with the skin and the sides in the edge finish, and disposes cleanly', () => {
   const scene = new THREE.Scene()
-  const colours = { top: '#0a0a0a', edge: '#232323' }
+  const colours = { top: '#0a0a0a' }
   const drawn = makeRibbon({ three: THREE, scene }, ribbon(winding, SIZE), SKIN, role => colours[role])
   const [faces, sides] = drawn.object.children
   assert.deepEqual(drawn.object.children.map(m => m.name), ['ribbon faces', 'ribbon sides'])
   assert.ok(faces.material.isMeshStandardNodeMaterial && faces.material.colorNode, 'the skin is a node material')
-  assert.equal(`#${sides.material.color.getHexString()}`, colours.edge)
+  assert.equal(`#${sides.material.color.getHexString()}`, lookOf(colours.top).edge.colour)
+  assert.equal(sides.material.roughness, lookOf(colours.top).edge.roughness)
   assert.ok(faces.geometry.getAttribute('stretch') && faces.geometry.getAttribute('uv'))
   scene.add(drawn.object)
   drawn.dispose()

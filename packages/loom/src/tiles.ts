@@ -150,6 +150,19 @@ export function tileAt(surface: Pick<Along, 'length' | 'closed' | 'swaps'>, grid
 /** A tile's size along the centre line and across: its cell less the gap. */
 export const tileSize = (grid: TileGrid) => ({ long: grid.long - grid.gap, wide: grid.wide - grid.gap })
 
+/** Where a tile laid flat lies (`makeTiles` with `flat`): a plate on the chord between the middles of its two ends, tilted
+ * by their ups averaged. `at` is the plate's middle at the path's level, so a thing standing on the tile stands there. */
+export function flatPlate(surface: Pick<Along, 'frameAt'>, grid: TileGrid, segment: number, lane: number): Frame {
+  const centre = tileCentre(grid, segment, lane)
+  const half = tileSize(grid).long / 2
+  const [a, b] = [surface.frameAt(centre.s - half), surface.frameAt(centre.s + half)]
+  const [start, end] = [add(a.at, a.left, centre.across), add(b.at, b.left, centre.across)]
+  const forward = unit(add(end, start, -1))
+  const lifted = unit(add(a.up, b.up))
+  const up = unit(add(lifted, forward, -(lifted.x * forward.x + lifted.y * forward.y + lifted.z * forward.z)))
+  return { at: times(add(start, end), 0.5), forward, left: cross(up, forward), up }
+}
+
 /** One tile's shape, ready to be bent: x metres along from its centre, y across (+ to the left), z above the path, with
  * the normals as they are before bending. `side` is 1 on the sides, 0 on the top and the underside. Three indices a
  * triangle, counter-clockwise seen from outside. */

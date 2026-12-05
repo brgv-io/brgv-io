@@ -56,8 +56,12 @@
   --selected: #3d70ff;
   --selected-foreground: #000000;
   --world-ground: #000000;
-  --tile-surface: #000000;
-  --tile-edge: oklch(1 0 0 / 10%);
+  --tile-black: #000000;
+  --tile-white: #ffffff;
+  --tile-blue: #3d70ff;
+  --tile-red: #ff3b1f;
+  --tile-green: #4df590;
+  --tile-violet: #dea2fd;
 
   --font-display: 'Yatra One', sans-serif;
   --font-title: 'Tenor Sans', sans-serif;
@@ -128,8 +132,12 @@
   --color-selected: var(--selected);
   --color-selected-foreground: var(--selected-foreground);
   --color-world-ground: var(--world-ground);
-  --color-tile-surface: var(--tile-surface);
-  --color-tile-edge: var(--tile-edge);
+  --color-tile-black: var(--tile-black);
+  --color-tile-white: var(--tile-white);
+  --color-tile-blue: var(--tile-blue);
+  --color-tile-red: var(--tile-red);
+  --color-tile-green: var(--tile-green);
+  --color-tile-violet: var(--tile-violet);
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);

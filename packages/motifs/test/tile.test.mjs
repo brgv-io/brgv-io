@@ -21,9 +21,9 @@ test('the tile has the measures and roles its file sets', () => {
   assert.ok(TILE.name && TILE.says)
   assert.deepEqual(TILE.size, { x: TILE_SIZE, y: TILE_SIZE, z: TILE_THICKNESS })
   assert.deepEqual(TILE.shape, { kind: 'slab', cornerRadius: 1 })
-  assert.equal(TILE.surface.finish, 'matte')
-  assert.equal(TILE.surface.colour, 'tile-surface')
-  assert.deepEqual(TILE.border, { width: 0.1, colour: 'tile-edge' })
+  assert.equal(TILE.swatch, 'tile-black')
+  assert.deepEqual(TILE.surface, { says: 'matte' })
+  assert.deepEqual(TILE.border, { width: 0.1, glow: 0 })
   assert.equal(describe(TILE), '10 × 10 × 0.2 m, corner radius 1 m, matte, border 0.1 m')
 })
 
@@ -41,10 +41,11 @@ test('tile.ts reads size and thickness from the shared measures', () => {
   }
 })
 
-test('colours are role names, not colour values', () => {
-  for (const role of [TILE.surface.colour, TILE.border.colour]) assert.match(role, /^[a-z][a-z-]*$/)
+test('the swatch is a role name, not a colour value, and the only colour the tile names', () => {
+  assert.match(TILE.swatch, /^[a-z][a-z-]*$/)
+  assert.doesNotMatch(JSON.stringify(TILE), /colour|#[0-9a-f]{3,6}\b/i)
 })
 
 test('the segments skin is the tile laid along a path: a tile long, with its corners, border and colours', () => {
-  assert.deepEqual(SEGMENTS, { kind: 'segments', length: 10, lanes: 1, cornerRadius: 1, line: 0.1, face: 'tile-surface', edge: 'tile-edge', gap: 0 })
+  assert.deepEqual(SEGMENTS, { kind: 'segments', length: 10, lanes: 1, cornerRadius: 1, line: 0.1, swatch: 'tile-black', gap: 0 })
 })

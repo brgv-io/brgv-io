@@ -29,9 +29,14 @@ type Look = {
 
 const LookContext = React.createContext<Look>({})
 
-/** How long the bar stays after scrolling stops, in ms, before its thumb shrinks away along the bar
- * (`--scroll-shrink`). It shows only while its box scrolls (or while the pointer is on the bar itself, to drag it). */
-const SCROLL_HIDE = 1000
+/** How long the bar stays after scrolling stops, in ms, before its thumb closes up the way the box was last scrolled
+ * (`--scroll-shrink`): none, so it closes as soon as scrolling stops. It shows only while its box scrolls (or while the
+ * pointer is on the bar itself, to drag it). */
+const SCROLL_HIDE = 0
+
+/** How long a box goes without a scroll before scrolling counts as stopped, in ms: Radix's own wait, which the bar on a
+ * box of its own (`ScrollBarOn`) keeps too, so a scroll's events, a frame apart, read as one. */
+const SCROLL_END = 100
 
 /** The look given here over the one around it: what is left out is kept. */
 function useLook(own: Look) {
@@ -94,7 +99,7 @@ const SHORTEST = 18
 
 /** The longest a thumb is drawn, in px (`--scroll-thumb-max`). With little to scroll a thumb would fill most of its
  * bar; past this it is drawn this long and travels the rest of the bar instead. */
-const LONGEST = 150
+const LONGEST = 80
 
 /** The thumb's longest length on `track`, in px. */
 const longestOn = (track: HTMLElement) => parseFloat(getComputedStyle(track).getPropertyValue("--scroll-thumb-max")) || LONGEST
@@ -139,8 +144,25 @@ function pressBar(event: React.PointerEvent<HTMLElement>, box: HTMLElement, trac
   el.addEventListener("pointercancel", up)
 }
 
+/** A time on `el` in ms, whether the browser gives it in `ms` or `s`. */
+const timeOn = (el: HTMLElement, name: string, or: number) => {
+  const value = getComputedStyle(el).getPropertyValue(name).trim()
+  return value ? parseFloat(value) * (value.endsWith("ms") ? 1 : 1000) : or
+}
+
+/** Where each box that scrolls was last seen scrolled to (`progressOf`), and the way it was going: 1 on towards its
+ * end, -1 back. A bar is put on the screen by the scroll that shows it, so it reads from here which way that went. */
+const lastAt = new WeakMap<HTMLElement, number>()
+const lastWay = new WeakMap<HTMLElement, number>()
+
 /** Moves a bar's echoes while what it scrolls moves (see `ScrollBar`): `track` is the bar, `shape` its thumb, and
- * `find` gives, from the bar, the box that scrolls. */
+ * `find` gives, from the bar, the box that scrolls.
+ *
+ * It also opens and closes the thumb, the way the box is scrolled, by trimming it from one end (`--cut-start`,
+ * `--cut-end`). When the bar shows (`data-state`), the thumb springs out from its front edge, the way the scroll goes,
+ * its tail growing back, fast at first and slowing as it reaches its length. When it hides, it closes up the same way, as a stretched spring
+ * snaps shut: its back edge, slow at first and quicker as it goes, runs on to its front edge, its echoes trailing that
+ * edge and closing up after it. */
 function useEchoes(
   track: HTMLElement | null,
   shape: HTMLElement | null,
@@ -149,7 +171,8 @@ function useEchoes(
   tapered: React.RefObject<boolean>,
   find: (track: HTMLElement) => HTMLElement | null | undefined
 ) {
-  React.useEffect(() => {
+  // Before the bar is first painted, so a thumb that opens is never seen whole first.
+  React.useLayoutEffect(() => {
     const viewport = track && find(track)
     if (!track || !shape || !viewport) return
     const upright = orientation === "vertical"
@@ -180,22 +203,75 @@ function useEchoes(
     let rested = 0
     let before = NaN
     let follower = follow({ count: 0, rope: 1, settle: 1 })
+    const fresh = () => follow({ count: sheets.length, rope: step * feel.stretch, settle: ms("--time-settle") })
+
+    // The way the box was last scrolled, kept from the scroll that put the bar on the screen.
+    const was = lastAt.get(viewport)
+    let way = lastWay.get(viewport) ?? 1
+    const seen = () => {
+      const now = progressOf(viewport, upright)
+      const then = lastAt.get(viewport)
+      if (then !== undefined && now !== then) lastWay.set(viewport, (way = now > then ? 1 : -1))
+      lastAt.set(viewport, now)
+    }
+    if (was !== undefined) seen()
+    else lastAt.set(viewport, progressOf(viewport, upright))
+
+    // How much is trimmed from each end, in px; the thumb's whole length; the edge that moves (1 its start, -1 its
+    // end, 0 none); and the trim it is on its way to, how far there, and how long it takes, in ms.
+    let cuts = { start: 0, end: 0 }
+    let whole = 0
+    let edge = 0
+    let tween: { from: typeof cuts; to: typeof cuts; done: number; time: number; ease: (t: number) => number } | null = null
+    let shown = true
+    // Closed right up, so it next opens from whichever end the scroll then comes from.
+    let shut = false
+    const lengthOf = () => (upright ? shape.offsetHeight : shape.offsetWidth)
+    // Its length untrimmed: the room the bar keeps for it, up to the longest it is drawn.
+    const full = () => Math.min(longestOn(track), carrier ? (upright ? carrier.offsetHeight : carrier.offsetWidth) : lengthOf())
+    const shrink = () => timeOn(track, "--scroll-shrink", ms("--time-arrive"))
+    const trim = (next: typeof cuts) => {
+      cuts = next
+      shape.style.setProperty("--cut-start", `${cuts.start}px`)
+      shape.style.setProperty("--cut-end", `${cuts.end}px`)
+      // The last few px fade, so it ends in nothing rather than a dot of outline.
+      shape.style.opacity = String(Math.max(0, Math.min(1, (whole - cuts.start - cuts.end) / 6)))
+    }
+    const untrim = () => {
+      cuts = { start: 0, end: 0 }
+      shape.style.removeProperty("--cut-start")
+      shape.style.removeProperty("--cut-end")
+      shape.style.opacity = ""
+    }
+
     const draw = (now: number) => {
       const dt = (last ? Math.min(64, now - last) : 1000 / 60) / slowAt(track)
       last = now
       lay()
-      const [lead, over] = place()
-      shape.style.setProperty("--at", `${lead}px`)
+      if (tween) {
+        tween.done += dt
+        const { from, to, ease } = tween
+        const k = ease(Math.min(1, tween.done / tween.time))
+        trim({ start: from.start + (to.start - from.start) * k, end: from.end + (to.end - from.end) * k })
+      }
+      const [start, over] = place()
+      const size = lengthOf()
+      const thick = upright ? shape.offsetWidth : shape.offsetHeight
+      // The edge that moves: while it opens or closes from its end, its far edge.
+      const lead = edge < 0 ? start + size : start
+      shape.style.setProperty("--at", `${start}px`)
       const gaps = follower.step(lead, dt)
       gaps.forEach((gap, i) => {
         const sheet = sheets[i]
         const depth = (i + 1) / gaps.length
-        const at = lead - gap
+        const trail = lead - gap
+        // While it opens or closes, each echo reaches from where the moving edge was to the edge that stays.
+        const [at, length] = edge > 0 ? [trail, start + size - trail] : edge < 0 ? [start, trail - start] : [trail, size]
         // Each fades as it closes up on the one before.
         const clear = Math.min(1, Math.abs(gap - (gaps[i - 1] ?? 0)) / (step / 2))
         Object.assign(sheet.style, {
-          width: `${shape.offsetWidth}px`,
-          height: `${shape.offsetHeight}px`,
+          width: `${upright ? thick : Math.max(0, length)}px`,
+          height: `${upright ? Math.max(0, length) : thick}px`,
           transform: upright ? `translate(${over}px, ${at}px)` : `translate(${at}px, ${over}px)`,
           opacity: String(strength(i, gaps.length) * clear * clear * (3 - 2 * clear)),
           filter: tapered.current && feel.blur ? `blur(${feel.blur * depth}px)` : "",
@@ -203,37 +279,106 @@ function useEchoes(
         sheet.style.setProperty("--at", `${at}px`)
         sheet.style.setProperty("--thin", String(tapered.current ? 1 - feel.taper * depth : 1))
       })
-      const moving = lead !== before || gaps.some(gap => Math.abs(gap) > MERGED)
+      const tweening = tween !== null && tween.done < tween.time
+      if (tween && !tweening) {
+        tween = null
+        shut = !shown
+        // Open: from here its echoes trail it whole again, as it scrolls.
+        if (shown) {
+          untrim()
+          edge = 0
+          follower = fresh()
+          follower.rest(place()[0])
+          before = NaN
+        }
+      }
+      const moving = tweening || lead !== before || gaps.some(gap => Math.abs(gap) > MERGED)
       before = lead
-      if (moving) frame = requestAnimationFrame(draw)
+      if (moving || tween) frame = requestAnimationFrame(draw)
       else {
         frame = last = 0
-        rested = lead
+        rested = place()[0]
+        if (shown) edge = 0
         for (const sheet of sheets) sheet.style.opacity = "0"
       }
     }
-    const moved = () => {
-      if (calm() || !sheets.length) return measure()
-      lay()
+    const run = () => {
       if (frame) return
-      follower = follow({ count: sheets.length, rope: step * feel.stretch, settle: ms("--time-settle") })
-      follower.rest(rested)
       before = NaN
       frame = requestAnimationFrame(draw)
     }
+    // Opens or closes the thumb to `to`, its edge `moves` leading; the whole way takes `--scroll-shrink`.
+    const go = (to: typeof cuts, moves: number, ease: (t: number) => number) => {
+      const far = Math.abs(to.start - cuts.start) + Math.abs(to.end - cuts.end)
+      if (calm() || far < 0.5) {
+        tween = null
+        shut = !shown
+        return shown ? untrim() : trim(to)
+      }
+      cancelAnimationFrame(frame)
+      frame = last = 0
+      edge = moves
+      tween = { from: cuts, to, done: 0, time: shrink() * Math.min(1, far / Math.max(1, whole)), ease }
+      const [start] = place()
+      follower = fresh()
+      follower.rest(edge < 0 ? start + lengthOf() : start)
+      run()
+    }
+    // A spring let go when stretched: slow at first, fastest as it shuts. Pushed out from shut: fastest at first.
+    const snap = (t: number) => 1 - Math.cos((t * Math.PI) / 2)
+    const spring = (t: number) => Math.sin((t * Math.PI) / 2)
+
+    const moved = () => {
+      seen()
+      if (calm() || !sheets.length) return measure()
+      lay()
+      if (frame) return
+      follower = fresh()
+      follower.rest(rested)
+      run()
+    }
     const resized = () => {
       measure()
-      if (!frame) rested = place()[0]
+      if (!frame && !tween) rested = place()[0]
     }
+    const open = () => {
+      shown = true
+      whole = full()
+      if (cuts.start + cuts.end === 0) return untrim()
+      // Shut: its front edge, the way the scroll goes, stays, and its tail grows out back from it.
+      if (shut) trim(way > 0 ? { start: whole, end: 0 } : { start: 0, end: whole })
+      shut = false
+      go({ start: 0, end: 0 }, cuts.end >= cuts.start ? -1 : 1, spring)
+    }
+    const close = () => {
+      shown = false
+      whole = full()
+      // It closes on to the end the scroll went towards.
+      go(way > 0 ? { start: whole - cuts.end, end: cuts.end } : { start: cuts.start, end: whole - cuts.start }, way, snap)
+    }
+    const state = () => (track.dataset.state === "hidden" ? close() : open())
 
     resized()
+    whole = full()
+    if (track.dataset.state === "hidden") {
+      shown = false
+      shut = true
+      trim({ start: whole, end: 0 })
+    } else if (!calm()) {
+      // Put on the screen by a scroll: it opens from shut.
+      trim(way > 0 ? { start: whole, end: 0 } : { start: 0, end: whole })
+      open()
+    }
     viewport.addEventListener("scroll", moved, { passive: true })
     const sized = new ResizeObserver(resized)
     sized.observe(track)
     sized.observe(shape)
+    const watch = new MutationObserver(state)
+    watch.observe(track, { attributes: true, attributeFilter: ["data-state"] })
     return () => {
       viewport.removeEventListener("scroll", moved)
       sized.disconnect()
+      watch.disconnect()
       cancelAnimationFrame(frame)
     }
   }, [track, shape, orientation, count, find, tapered])
@@ -334,7 +479,7 @@ function ScrollBar({
 
 /** The same bar on a box that scrolls by itself, for a component whose scrolling box belongs to another library (a
  * message scroller's): `scroller` is that box. Put it beside the box, in a parent that positions it; it lies over the
- * box's edge. It shows only while the box scrolls, shrinking away a second after it stops, and can be dragged, clicked to jump, and
+ * box's edge. It shows only while the box scrolls, closing up as soon as it stops, and can be dragged, clicked to jump, and
  * scrolled over; the box keeps its own scrolling and the browser's own bar is hidden. Its look is as `ScrollBar`'s. */
 function ScrollBarOn({
   scroller,
@@ -377,7 +522,7 @@ function ScrollBarOn({
     let over = false
     const later = () => {
       clearTimeout(hide)
-      hide = window.setTimeout(() => !over && setShown(false), SCROLL_HIDE)
+      hide = window.setTimeout(() => !over && setShown(false), SCROLL_END + SCROLL_HIDE)
     }
     // The thumb's length and place along the bar, from how far the box is scrolled.
     const measure = () => {

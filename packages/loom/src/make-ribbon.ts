@@ -1,10 +1,11 @@
 import type { BufferGeometry, Material } from 'three/webgpu'
+import { lookOf, type Finish } from './look.ts'
 import type { Drawn } from './make.ts'
 import { segmentLength, unknownSkin, type Skin } from './skin.ts'
 import type { ColourOf, Scene3D } from './space.ts'
 import type { MeshData, RibbonData } from './surface.ts'
 
-/** Draws a ribbon with its skin: the top and underside carry the skin, the sides are the skin's edge colour, as a
+/** Draws a ribbon with its skin: the top and underside carry the skin, the sides are the skin's edge finish, as a
  * tile's border runs down its sides. */
 export function makeRibbon(scene: Scene3D, ribbon: RibbonData, skin: Skin, colourOf: ColourOf): Drawn {
   const THREE = scene.three
@@ -18,10 +19,10 @@ export function makeRibbon(scene: Scene3D, ribbon: RibbonData, skin: Skin, colou
     geometry.computeBoundingSphere()
     return geometry
   }
-  const matte = (role: string) => new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(colourOf(role)), roughness: 1, metalness: 0 })
+  const made = (f: Finish) => new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(f.colour), roughness: f.roughness, metalness: f.metalness })
   const parts: [string, BufferGeometry, Material][] = [
     ['faces', geometryOf(ribbon.faces), skinMaterial(scene, ribbon, skin, colourOf)],
-    ['sides', geometryOf(ribbon.sides), matte(skin.edge)],
+    ['sides', geometryOf(ribbon.sides), made(lookOf(colourOf(skin.swatch)).edge)],
   ]
   const object = new THREE.Group()
   object.name = 'ribbon'
@@ -42,7 +43,7 @@ export function makeRibbon(scene: Scene3D, ribbon: RibbonData, skin: Skin, colou
   }
 }
 
-/** A matte material that draws the skin from each point's address (its uv, in metres). For segments: the distance
+/** A material that draws the skin from each point's address (its uv, in metres). For segments: the distance
  * to the cell's rounded rectangle is worked out per pixel, and the line's edges are smoothed over the width of a
  * pixel (the distance's screen derivative), so the lines stay sharp near and far with no texture. */
 function skinMaterial(scene: Scene3D, ribbon: RibbonData, skin: Skin, colourOf: ColourOf): Material {
@@ -70,8 +71,12 @@ function skinMaterial(scene: Scene3D, ribbon: RibbonData, skin: Skin, colourOf: 
       const corner = step(0, min(qx, qy))
       const outer = float(skin.line).mul(float(1).sub(corner))
       const covered = min(distance.add(pixel), outer).sub(max(distance.sub(pixel), -skin.line))
-      const material = new THREE.MeshStandardNodeMaterial({ roughness: 1, metalness: 0 })
-      material.colorNode = mix(color(new THREE.Color(colourOf(skin.face))), color(new THREE.Color(colourOf(skin.edge))), clamp(covered.div(pixel.mul(2)), 0, 1))
+      const look = lookOf(colourOf(skin.swatch))
+      const weight = clamp(covered.div(pixel.mul(2)), 0, 1)
+      const material = new THREE.MeshStandardNodeMaterial() as Material & { colorNode: unknown; roughnessNode: unknown; metalnessNode: unknown }
+      material.colorNode = mix(color(new THREE.Color(look.face.colour)), color(new THREE.Color(look.edge.colour)), weight)
+      material.roughnessNode = mix(float(look.face.roughness), float(look.edge.roughness), weight)
+      material.metalnessNode = mix(float(look.face.metalness), float(look.edge.metalness), weight)
       return material
     }
     default:

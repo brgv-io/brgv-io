@@ -17,6 +17,8 @@ export const levels: readonly Level[] = ['kind'];
 export interface LookData { look: string; settings: Settings }
 /** Where the logo lab is. */
 export interface LabData { href: string }
+/** The loading screen as an item draws it: what it says, and whether it starts by typing or already typed. */
+export interface LoadingData { label: string; start: 'typing' | 'typed' }
 
 const NAMES: Record<string, [string, string]> = {
   'brgv-main': ['Main', 'The main logo, 300 px wide or more: the echoes stand behind each letter.'],
@@ -53,7 +55,15 @@ const lab: Item<LabData> = {
   says: 'Where looks are made and moved: every setting of the engine, starting points, Surprise me, playback, saving and export.',
 };
 
-export const items: readonly Item[] = [...looks, lab];
+const loading: Item<LoadingData> = {
+  id: 'loading', name: 'Loading', kind: 'loading', data: { label: 'Loading', start: 'typing' },
+  controls: z.object({
+    start: z.enum(['typing', 'typed']).default('typing').meta({ title: 'Start', description: 'Typing: brgv is typed, then the cursor blinks. Typed: the word is there and only the cursor blinks, for a wait seen before.' }),
+  }),
+  says: 'The loading screen: brgv typed a letter at a time in a bare terminal, in the main look, then the cursor blinks for as long as the wait lasts.',
+};
+
+export const items: readonly Item[] = [...looks, lab, loading];
 
 const LOGO_PART = {
   name: 'Logo', renders: '<svg>', attributes: [],
@@ -67,8 +77,27 @@ const LOGO_PART = {
     { name: 'controls', type: 'RefObject', required: false, says: 'Filled with its controls, such as wiggle().' },
   ],
 };
-/** How to use each look in code. */
-export const docs = async (): Promise<Readonly<Record<string, Docs>>> => Object.fromEntries(looks.map(item => [item.id, {
+const LOADING_DOCS = {
+  import: 'import { Loading } from \'@brgv/logo/loading\'',
+  parts: [{
+    name: 'Loading', renders: '<div role="status">', attributes: [],
+    props: [
+      { name: 'label', type: 'string', default: 'Loading', required: false, says: 'What a screen reader says, and the title bar shows.' },
+      { name: 'title', type: 'string', default: '~/brgv', required: false, says: 'The terminal’s title.' },
+      { name: 'typed', type: 'boolean', required: false, says: 'Start with the word typed and only the cursor blinking.' },
+      { name: 'look', type: 'string', values: Object.keys(LOOKS), default: 'brgv-main', required: false, says: 'The look the word is typed in.' },
+      { name: 'settings', type: 'Partial<Settings>', required: false, says: 'Settings laid over the look.' },
+    ],
+  }],
+  examples: [
+    { label: 'A route’s loading screen (app/loading.tsx)', code: 'export default function RouteLoading() {\n  return <Loading className="h-dvh" />\n}' },
+    { label: 'A wait the visitor has seen typed before', code: '<Loading typed label="Opening the ring" />' },
+  ],
+  tokens: [],
+  source: 'packages/logo/src/loading.tsx',
+} satisfies Docs;
+/** How to use each look, and the loading screen, in code. */
+export const docs = async (): Promise<Readonly<Record<string, Docs>>> => Object.fromEntries([[loading.id, LOADING_DOCS], ...looks.map(item => [item.id, {
   import: 'import { Logo } from \'@brgv/logo/react\'',
   parts: [LOGO_PART],
   examples: [
@@ -78,4 +107,4 @@ export const docs = async (): Promise<Readonly<Record<string, Docs>>> => Object.
   ],
   tokens: [],
   source: 'packages/logo/src/react.tsx',
-} satisfies Docs]));
+} satisfies Docs])]);

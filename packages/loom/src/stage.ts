@@ -7,6 +7,11 @@ export const MAX_PIXEL_RATIO = 2
 /** The camera's field of view across the narrower side of the canvas, in degrees. */
 export const FIELD_OF_VIEW = 50
 
+/** How what glows spills light past its edge (bloom). Only what a material emits blooms, so a glowing border shines
+ * into the dark round it while every unlit face stays sharp: the scene is drawn once into the picture and, beside it,
+ * only what it emits; that is blurred `radius` wide (0 to 1) and added back `strength` times over. Provisional. */
+export const BLOOM = { strength: 1.2, radius: 0.45 } as const
+
 /** The drawing buffer for a canvas of this CSS size. At least 1 × 1, since a canvas before layout measures 0. */
 export function canvasSize(width: number, height: number, devicePixelRatio: number): { width: number; height: number; pixelRatio: number } {
   const pixelRatio = Math.min(Math.max(devicePixelRatio || 1, 1), MAX_PIXEL_RATIO)
@@ -34,7 +39,7 @@ export interface Stage extends Scene3D {
 /** Opens a stage on a canvas. three.js is imported here, on demand, so pages do not load it up front. Uses WebGPU
  * where available and WebGL 2 otherwise; rejects if neither works. */
 export async function openStage(canvas: HTMLCanvasElement, options: { background: string }): Promise<Stage> {
-  const THREE = await import('three/webgpu')
+  const [THREE, { bloom }] = await Promise.all([import('three/webgpu'), import('three/addons/tsl/display/BloomNode.js')])
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: true })
   await renderer.init()
 
@@ -43,12 +48,19 @@ export async function openStage(canvas: HTMLCanvasElement, options: { background
   const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 4000)
   camera.up.set(0, 0, 1)
 
+  // The picture, with only what glows blurred and added on top.
+  const { pass, mrt, output, emissive } = THREE.TSL
+  const scenePass = pass(scene, camera)
+  scenePass.setMRT(mrt({ output, emissive }))
+  const pipeline = new THREE.RenderPipeline(renderer)
+  pipeline.outputNode = scenePass.getTextureNode('output').add(bloom(scenePass.getTextureNode('emissive'), BLOOM.strength, BLOOM.radius))
+
   let pending = 0
   const render = () => {
     if (pending) return
     pending = requestAnimationFrame(() => {
       pending = 0
-      renderer.render(scene, camera)
+      pipeline.render()
     })
   }
   const resize = () => {
@@ -78,6 +90,7 @@ export async function openStage(canvas: HTMLCanvasElement, options: { background
     close() {
       cancelAnimationFrame(pending)
       observer.disconnect()
+      pipeline.dispose()
       renderer.dispose()
     },
   }

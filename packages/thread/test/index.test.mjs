@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { ICONS, LOGOS, colourOf, colours, control, motion, name, row, toHex, typography } from '../src/index.ts'
+import { ICONS, LOGOS, TILE_SWATCHES, colourOf, colours, control, motion, name, row, toHex, typography } from '../src/index.ts'
 import { css } from '../src/css.ts'
 import { withColourTable } from '../src/readme.ts'
 
@@ -55,7 +55,7 @@ test('every interface role is defined, then the brand\'s own colours, then the 3
   assert.deepEqual(Object.keys(colours), [
     ...INTERFACE_ROLES,
     'blue', 'red', 'green', 'violet', 'overlap', 'line', 'text-blue', 'text-red', 'on-bright', 'selected', 'selected-foreground',
-    'world-ground', 'tile-surface', 'tile-edge',
+    'world-ground', 'tile-black', 'tile-white', 'tile-blue', 'tile-red', 'tile-green', 'tile-violet',
   ])
 })
 
@@ -86,7 +86,6 @@ test('colours brgv has no value for yet are interim neutrals', () => {
     input: 'oklch(1 0 0 / 15%)',
     'sidebar-accent': 'oklch(0.269 0 0)',
     'sidebar-border': 'oklch(1 0 0 / 10%)',
-    'tile-edge': 'oklch(1 0 0 / 10%)',
   })
 })
 
@@ -95,10 +94,11 @@ test('blue is the one colour of state: focus and what is chosen', () => {
   assert.equal(colours['selected-foreground'].value, colours['on-bright'].value)
 })
 
-test('the world is black and the tile shows only by its edge', () => {
+test('the world is black, and a tile is one of the brand\'s swatches, no grays', () => {
   assert.equal(colours['world-ground'], colours.background)
-  assert.equal(colours['tile-surface'], colours.background)
-  assert.equal(colours['tile-edge'], colours.border)
+  assert.deepEqual(TILE_SWATCHES, ['tile-black', 'tile-white', 'tile-blue', 'tile-red', 'tile-green', 'tile-violet'])
+  assert.deepEqual(TILE_SWATCHES.map(colourOf), ['#000000', '#ffffff', '#3d70ff', '#ff3b1f', '#4df590', '#dea2fd'])
+  for (const role of TILE_SWATCHES) assert.equal(colours[role].source, 'brgv', role)
 })
 
 test('colourOf gives an opaque hex for every role, translucent ones as they look on the background', () => {
@@ -108,7 +108,6 @@ test('colourOf gives an opaque hex for every role, translucent ones as they look
   assert.equal(colourOf('primary'), '#e5e5e5')
   assert.equal(colourOf('secondary'), '#262626')
   assert.equal(colourOf('ring'), '#3d70ff')
-  assert.equal(colourOf('tile-edge'), '#191919')
   assert.equal(colourOf('input'), '#262626')
   assert.equal(toHex('oklch(0.985 0 0)'), '#fafafa')
 })

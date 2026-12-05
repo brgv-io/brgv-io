@@ -11,8 +11,10 @@
     "./engine": "./src/engine.ts",
     "./kit": "./src/kit.ts",
     "./live": "./src/live.ts",
+    "./loading": "./src/loading.tsx",
     "./package": "./src/package.ts",
     "./react": "./src/react.tsx",
+    "./typing": "./src/typing.ts",
     "./wiggle": "./src/wiggle.ts",
     "./looks/*": "./looks/*"
   },

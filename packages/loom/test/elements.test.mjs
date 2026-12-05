@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three/webgpu'
-import { covers, describe, inBorder, insideBorder, makeElement, makeMany, name, outline, threeQuarterView } from '../src/index.ts'
+import { MAX_TILT, THREE_QUARTER, covers, describe, lookOf, viewAt, inBorder, insideBorder, makeElement, makeMany, name, outline, threeQuarterView } from '../src/index.ts'
 
 // loom has no elements of its own, so the tests use this 10 m slab with 1 m corners and a 0.1 m border.
 const SLAB = {
@@ -10,10 +10,11 @@ const SLAB = {
   says: 'A slab for the tests.',
   size: { x: 10, y: 10, z: 0.2 },
   shape: { kind: 'slab', cornerRadius: 1 },
-  surface: { colour: 'top', finish: 'matte', says: 'matte' },
-  border: { width: 0.1, colour: 'edge' },
+  swatch: 'top',
+  surface: { says: 'matte' },
+  border: { width: 0.1 },
 }
-const COLOURS = { top: '#141414', edge: '#757575' }
+const COLOURS = { top: '#141414' }
 const colourOf = role => COLOURS[role]
 const area = points => points.reduce((sum, p, i) => { const q = points[(i + 1) % points.length]; return sum + (p.x * q.y - q.x * p.y) / 2 }, 0)
 const scene3d = () => ({ three: THREE, scene: new THREE.Scene() })
@@ -80,20 +81,21 @@ test('the three-quarter view frames the whole element from front left, above', (
   assert.ok(view.from.z > SLAB.size.z && view.from.x < 0 && view.from.y < 0, 'camera is above, at negative x and y')
 })
 
-test('a bordered element is two matte meshes, full thickness, coloured by role', () => {
+test('a bordered element is two meshes, full thickness, coloured and finished by its swatch\'s look', () => {
   const meshes = makeElement(scene3d(), SLAB, colourOf).object.children
   assert.deepEqual(meshes.map(m => m.name), ['slab', 'slab border'])
   for (const mesh of meshes) {
     mesh.geometry.computeBoundingBox()
     const b = mesh.geometry.boundingBox
     assert.deepEqual([b.min.z, b.max.z].map(round), [0, 0.2], `${mesh.name} spans z 0 to the thickness`)
-    assert.equal(mesh.material.roughness, 1)
     assert.equal(mesh.material.metalness, 0)
     assert.deepEqual(mesh.position.toArray(), [0, 0, 0], 'meshes sit at the origin')
   }
   const [face, band] = meshes
-  assert.equal(`#${face.material.color.getHexString()}`, COLOURS.top)
-  assert.equal(`#${band.material.color.getHexString()}`, COLOURS.edge)
+  const look = lookOf(COLOURS.top)
+  assert.equal(`#${face.material.color.getHexString()}`, look.face.colour, 'the face is the swatch')
+  assert.equal(`#${band.material.color.getHexString()}`, look.edge.colour, 'the border is the colour the look gives it')
+  assert.deepEqual([face.material.roughness, band.material.roughness], [look.face.roughness, look.edge.roughness])
   const extent = m => [m.geometry.boundingBox.min.x, m.geometry.boundingBox.max.x, m.geometry.boundingBox.min.y, m.geometry.boundingBox.max.y].map(round)
   assert.deepEqual(extent(face), [-4.9, 4.9, -4.9, 4.9], 'inner face')
   assert.deepEqual(extent(band), [-5, 5, -5, 5], 'border band')
@@ -124,4 +126,25 @@ test('dispose removes the object from the scene', () => {
     drawn.dispose()
     assert.equal(drawn.object.parent, null)
   }
+})
+
+test('any angle frames the whole element at the same distance; the tilt stops short of straight over or under', () => {
+  const base = threeQuarterView(SLAB, 50)
+  const span = v => Math.hypot(v.from.x - v.at.x, v.from.y - v.at.y, v.from.z - v.at.z)
+  for (const angle of [{ turn: 0, tilt: 0 }, { turn: 2, tilt: -1 }, { turn: -3, tilt: 1.2 }]) {
+    assert.ok(Math.abs(span(viewAt(SLAB, 50, angle)) - span(base)) < 1e-9)
+  }
+  const under = viewAt(SLAB, 50, { turn: 0, tilt: -Math.PI })
+  assert.ok(under.from.z < 0, 'it can be seen from underneath')
+  assert.ok(Math.abs(Math.asin((under.from.z - under.at.z) / span(under)) + MAX_TILT) < 1e-9, 'held at the most tilt')
+  assert.deepEqual(viewAt(SLAB, 50, THREE_QUARTER), base)
+})
+
+test('a border glows by its glow, in the look\'s glow colour; the face never glows', () => {
+  const [face, band] = makeElement(scene3d(), { ...SLAB, border: { width: 0.1, glow: 0.4 } }, colourOf).object.children
+  assert.equal(`#${band.material.emissive.getHexString()}`, lookOf(COLOURS.top).glow)
+  assert.equal(band.material.emissiveIntensity, 0.4)
+  assert.equal(face.material.emissive.getHex(), 0)
+  const [, plain] = makeElement(scene3d(), SLAB, colourOf).object.children
+  assert.equal(plain.material.emissiveIntensity, 0, 'no glow when not said')
 })

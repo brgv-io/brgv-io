@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { buildSphere, type SphereTiles, type SphereView as View } from '@brgv/cards'
-import { exposureFor, glideTo, light, makeSphere, metres, openStage, sphereOverview, sphereRide, sphereRoll, UNTURNED, type DrawnSphere, type Stage, type Turn } from '@brgv/loom'
+import { glideTo, light, makeSphere, metres, openStage, sphereOverview, sphereRide, sphereRoll, UNTURNED, type DrawnSphere, type Stage, type Turn } from '@brgv/loom'
 import { colourOf } from '@brgv/thread'
 
 const NO_3D = '3D can’t run in this browser.'
@@ -82,7 +82,7 @@ export function SphereView({ data }: { data: unknown }) {
     Object.assign(box.dataset, { laid: flat ? 'flat' : 'bent', gap: String(gap), drawnIn: (performance.now() - started).toFixed(1), tiles: String(drawn.count), triangles: String(drawn.triangles) })
     sphere.current = drawn
     stage.scene.add(drawn.object)
-    const removeLight = light(stage, exposureFor(stage, colourOf(built.skin.face)))
+    const removeLight = light(stage)
     return () => {
       removeLight()
       drawn.dispose()

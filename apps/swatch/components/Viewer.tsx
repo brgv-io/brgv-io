@@ -46,7 +46,7 @@ export function Viewer({ pkg, id, docs }: { pkg: string; id: string; docs?: Item
   const played = docs?.playground && Playground && {
     node: <Playground data={item.data} props={propsOf(playFields, values)} />,
     code: codeOf(docs.playground.code, playFields, values),
-    controls: <Controls label="Playground props" fields={playFields} values={values} onChange={change} onReset={() => setValues(v => ({ ...v, ...playDefaults }))} />,
+    controls: <Controls label="Playground props" fields={playFields} values={values} onChange={change} onReset={() => setValues(v => ({ ...v, ...playDefaults }))} copyAs={`${pkg}/${id} playground`} />,
   }
 
   return (
@@ -70,7 +70,7 @@ export function Viewer({ pkg, id, docs }: { pkg: string; id: string; docs?: Item
         {fields.length > 0 && (
           <section aria-labelledby="controls" className={`${COLUMN} flex flex-col gap-4 pt-8`}>
             <h2 id="controls" className="type-heading">Controls</h2>
-            <Controls label={`${item.name} controls`} fields={fields} values={values} limits={limits} onChange={change} onReset={() => { setBase(item.data); setValues(v => ({ ...v, ...itemDefaults })) }} />
+            <Controls label={`${item.name} controls`} fields={fields} values={values} limits={limits} onChange={change} onReset={() => { setBase(item.data); setValues(v => ({ ...v, ...itemDefaults })) }} copyAs={`${pkg}/${id}`} />
           </section>
         )}
         {docs && <Docs docs={docs} playground={played || undefined} />}

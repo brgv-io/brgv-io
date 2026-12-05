@@ -20,8 +20,8 @@ test('no colour values in loom or motifs: elements name roles only', () => {
 
 test('three.js is imported only by openStage, and the drawer uses the stage\'s copy', () => {
   const imports = Object.entries(loom).flatMap(([file, text]) =>
-    [...uncommented(text).matchAll(/^\s*import\s+(?!type\b)[^\n]*from\s+'(three[^']*)'|\bawait import\('(three[^']*)'\)/gm)].map(m => `${file} ${m[1] ?? m[2]}`))
-  assert.deepEqual(imports, ['loom/src/stage.ts three/webgpu'])
+    [...uncommented(text).matchAll(/^\s*import\s+(?!type\b)[^\n]*from\s+'(three[^']*)'|(?<!typeof )\bimport\('(three[^']*)'\)(?!\.)/gm)].map(m => `${file} ${m[1] ?? m[2]}`))
+  assert.deepEqual(imports, ['loom/src/stage.ts three/webgpu', 'loom/src/stage.ts three/addons/tsl/display/BloomNode.js'])
   assert.match(uncommented(loom['loom/src/make.ts']), /const THREE = scene\.three/)
   assert.match(uncommented(loom['loom/src/light.ts']), /const THREE = scene\.three/)
 })

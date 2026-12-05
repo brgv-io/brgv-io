@@ -3379,11 +3379,11 @@
         "props": [
           {
             "name": "align",
-            "type": "\"start\" | \"center\" | \"end\"",
+            "type": "\"start\" | \"end\" | \"center\"",
             "values": [
               "start",
-              "center",
-              "end"
+              "end",
+              "center"
             ],
             "default": "start",
             "required": false,
@@ -4302,11 +4302,11 @@
         "props": [
           {
             "name": "align",
-            "type": "\"center\" | \"start\" | \"end\"",
+            "type": "\"start\" | \"end\" | \"center\"",
             "values": [
-              "center",
               "start",
-              "end"
+              "end",
+              "center"
             ],
             "required": false,
             "says": "Which side it sits on."
@@ -5680,11 +5680,11 @@
         "props": [
           {
             "name": "align",
-            "type": "\"start\" | \"center\" | \"end\"",
+            "type": "\"start\" | \"end\" | \"center\"",
             "values": [
               "start",
-              "center",
-              "end"
+              "end",
+              "center"
             ],
             "default": "start",
             "required": false,
@@ -8212,10 +8212,10 @@
           },
           {
             "name": "defaultScrollPosition",
-            "type": "\"end\" | \"start\" | \"last-anchor\"",
+            "type": "\"start\" | \"end\" | \"last-anchor\"",
             "values": [
-              "end",
               "start",
+              "end",
               "last-anchor"
             ],
             "required": false
@@ -8316,10 +8316,10 @@
           },
           {
             "name": "direction",
-            "type": "\"end\" | \"start\"",
+            "type": "\"start\" | \"end\"",
             "values": [
-              "end",
-              "start"
+              "start",
+              "end"
             ],
             "default": "end",
             "required": false
@@ -10342,6 +10342,7 @@
     "tokens": [
       "--echo-step",
       "--ring",
+      "--time-arrive",
       "--time-quick",
       "--time-settle"
     ],

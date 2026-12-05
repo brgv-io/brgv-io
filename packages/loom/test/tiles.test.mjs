@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three/webgpu'
-import { BATCH_ROWS, FRAME_ROW, TILE_EFFECT, batchBounds, bend, bentNormal, makeTiles, packFrames, packedFrame, path, placeAt, ribbon, surfaceAlong, tileAt, tileBatches, tileCentre, tileGrid, tileShape, tileSize } from '../src/index.ts'
+import { BATCH_ROWS, FRAME_ROW, TILE_EFFECT, batchBounds, bend, bentNormal, flatPlate, makeTiles, packFrames, packedFrame, path, placeAt, ribbon, surfaceAlong, tileAt, tileBatches, tileCentre, tileGrid, tileShape, tileSize } from '../src/index.ts'
 
 // A winding strip that leans into its bend, and a circle with a half twist (a Möbius strip), as in the other tests.
 const R = 200 / Math.PI
@@ -15,7 +15,7 @@ const mobius = surfaceAlong(circle, undefined, s => (Math.PI * s) / LOOP)
 const oval = surfaceAlong(circle)
 const SIZE = { width: 30, thickness: 0.2 }
 // loom has no skins of its own, so the tests use segments like the tile: 10 m long, 1 m corners, a 0.1 m line.
-const SKIN = { kind: 'segments', length: 10, lanes: 3, cornerRadius: 1, line: 0.1, face: 'top', edge: 'edge' }
+const SKIN = { kind: 'segments', length: 10, lanes: 3, cornerRadius: 1, line: 0.1, swatch: 'top' }
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
 const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z
@@ -214,7 +214,7 @@ test('batches of ten rows, each with bounds that hold every point of its tiles, 
 
 test('makeTiles draws one shape many times, batched with their bounds; an effect runs on uniforms and settles', () => {
   const scene = new THREE.Scene()
-  const colours = { top: '#0a0a0a', edge: '#232323', 'world-ground': '#0a0a0a' }
+  const colours = { top: '#0a0a0a', 'world-ground': '#0a0a0a' }
   const drawn = makeTiles({ three: THREE, scene }, winding, { ...SIZE, skin: SKIN, ground: 'world-ground' }, role => colours[role])
   assert.equal(drawn.count, 60)
   assert.equal(drawn.batches, 2)
@@ -222,7 +222,8 @@ test('makeTiles draws one shape many times, batched with their bounds; an effect
   const [first] = drawn.object.children
   assert.equal(first.geometry.instanceCount, 30)
   assert.ok(first.geometry.boundingSphere.radius > 0, 'each batch has its bounds, for culling')
-  for (const name of ['segment', 'lane', 'lift', 'delay', 'scale']) assert.ok(first.geometry.getAttribute(name).isInstancedBufferAttribute, `${name} is per tile`)
+  for (const [name, size] of [['cell', 4], ['raise', 3]]) assert.ok(first.geometry.getAttribute(name).isInstancedBufferAttribute && first.geometry.getAttribute(name).itemSize === size, `${name} is per tile`)
+  assert.ok(Object.keys(first.geometry.attributes).length <= 8, 'a draw reads at most 8 buffers, as WebGPU allows')
   assert.equal(first.geometry.getAttribute('position'), drawn.object.children[1].geometry.getAttribute('position'), 'the shape is shared')
   assert.ok(first.material.positionNode && first.material.normalNode && first.material.outputNode)
   drawn.play('build')
@@ -239,4 +240,25 @@ test('makeTiles draws one shape many times, batched with their bounds; an effect
   scene.add(drawn.object)
   drawn.dispose()
   assert.equal(drawn.object.parent, null)
+})
+
+test('a flat tile is a plate on the chord between its ends: unbent, leaning with the surface, its middle a sagitta in from the arc', () => {
+  const banked = surfaceAlong(circle, () => 0.2)
+  const grid = tileGrid(banked, SIZE, { ...SKIN, gap: 0.5 })
+  const half = tileSize(grid).long / 2
+  for (const segment of [0, 7, grid.segments - 1]) {
+    const plate = flatPlate(banked, grid, segment, 1)
+    const centre = tileCentre(grid, segment, 1)
+    const [a, b] = [banked.frameAt(centre.s - half), banked.frameAt(centre.s + half)]
+    // Both ends' middles lie on the plate: in its plane, along its forward.
+    for (const end of [a, b]) {
+      const to = { x: end.at.x - plate.at.x, y: end.at.y - plate.at.y, z: end.at.z - plate.at.z }
+      assert.ok(Math.abs(dot(to, plate.up)) < 1e-6, 'the plate passes through both ends')
+    }
+    assert.ok(Math.abs(dot(plate.forward, plate.up)) < 1e-9 && Math.abs(dot(plate.left, plate.up)) < 1e-9, 'its axes are square')
+    const middle = banked.frameAt(centre.s)
+    assert.ok(dot(plate.up, middle.up) > Math.cos(0.01), 'it leans as the surface does there')
+    const sagitta = RADIUS - RADIUS * Math.cos(half / RADIUS)
+    assert.ok(Math.abs(gap(plate.at, middle.at) - sagitta) < 0.02, `its middle is ${sagitta.toFixed(3)} m in from the arc`)
+  }
 })

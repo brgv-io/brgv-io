@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { TWIST_PLACES, build, type Draw, type Effect, type TwistPlace, type View } from '@brgv/cards'
-import { AROUND_SCROLL, LIGHT, exposureFor, glideTo, light, makeRibbon, makeTiles, metres, openStage, orbitAt, orbitOf, overviewOf, rideAt, rideLength, segmentCount, type DrawnTiles, type Stage } from '@brgv/loom'
+import { TWIST_PLACES, build, type Built, type Draw, type Effect, type TwistPlace, type View } from '@brgv/cards'
+import { AROUND_SCROLL, LIGHT, glideTo, type Active, light, makeRibbon, makeTiles, metres, openStage, orbitAt, orbitOf, overviewOf, rideAt, rideLength, segmentCount, type DrawnTiles, type Shot, type Stage } from '@brgv/loom'
 import { colourOf } from '@brgv/thread'
 import { ScrollArea } from '@brgv/thread/ui/scroll-area'
 
@@ -20,10 +20,12 @@ const REDUCED = '(prefers-reduced-motion: reduce)'
  * `?3d=off` forces the no-3D message. `?twist=straights` builds with the other place for a twist, only to compare the
  * two in pictures until Bhargav chooses; where a twist happens is a rule, not a control. For pictures and measuring
  * only: `?gap=` leaves that many metres between tiles, `?card=` builds that card (JSON) in place of the page's, and
- * `?measure` keeps the stage on the canvas's box, as `stage`. */
-export function CardView({ data }: { data: unknown }) {
+ * `?measure` keeps the stage on the canvas's box, as `stage`. A platform drawn as a path (a ring) hands in what it built
+ * (`made`), with whether its tiles lie flat and its own camera for the ride. */
+export function CardView({ data, made: given, active = null }: { data: unknown; made?: Built & { readonly flat?: boolean; readonly shotAt?: ((s: number) => Shot) | null }; active?: Active | null }) {
   const [place, setPlace] = useState<TwistPlace>()
   const [gap, setGap] = useState(0)
+  const flat = given?.flat ?? false
   const [instead, setInstead] = useState<unknown>()
   useEffect(() => {
     const search = new URLSearchParams(window.location.search)
@@ -40,9 +42,9 @@ export function CardView({ data }: { data: unknown }) {
   // How the card is shown is swatch's, not the card's, so it is taken off before the card is built.
   const built = useMemo(() => {
     const { view: _, draw: __, effect: ___, ...card } = data as { view?: View; draw?: Draw; effect?: Effect }
-    const made = build(instead ?? card, place)
+    const made: Built & { readonly shotAt?: ((s: number) => Shot) | null } = given && !instead ? given : build(instead ?? card, place)
     return gap ? { ...made, skin: { ...made.skin, gap } } : made
-  }, [data, place, gap, instead])
+  }, [data, place, gap, instead, given])
   const shown = data as { view?: View; draw?: Draw; effect?: Effect }
   const view: View = shown.view === 'overview' || shown.view === 'around' ? shown.view : 'ride'
   const draw: Draw = shown.draw === 'strip' ? 'strip' : 'tiles'
@@ -90,20 +92,20 @@ export function CardView({ data }: { data: unknown }) {
     if (!stage || !box || !built.ribbon || !built.surface) return
     const started = performance.now()
     const made = draw === 'tiles'
-      ? makeTiles(stage, built.surface, { width: built.ribbon.width, thickness: built.ribbon.thickness, skin: built.skin, ground: 'world-ground' }, colourOf)
+      ? makeTiles(stage, built.surface, { width: built.ribbon.width, thickness: built.ribbon.thickness, skin: built.skin, ground: 'world-ground', flat }, colourOf)
       : null
     const drawn = made ?? makeRibbon(stage, built.ribbon, built.skin, colourOf)
-    Object.assign(box.dataset, { draw, drawnIn: (performance.now() - started).toFixed(1), tiles: String(made?.count ?? 0) })
+    Object.assign(box.dataset, { draw, flat: String(flat), drawnIn: (performance.now() - started).toFixed(1), tiles: String(made?.count ?? 0) })
     tiles.current = made
     stage.scene.add(drawn.object)
     // Lit from below too, so a surface that turns over can be seen from underneath.
-    const removeLight = light(stage, exposureFor(stage, colourOf(built.skin.face)), LIGHT.bounce)
+    const removeLight = light(stage, 1, LIGHT.bounce)
     return () => {
       removeLight()
       drawn.dispose()
       tiles.current = null
     }
-  }, [stage, built, draw])
+  }, [stage, built, draw, flat])
 
   useEffect(() => {
     const [box, layer, surface, ribbon] = [host.current, rider.current, built.surface, built.ribbon]
@@ -112,6 +114,7 @@ export function CardView({ data }: { data: unknown }) {
       const frame = () => {
         const shot = overviewOf(surface, ribbon.faces.positions, box.clientWidth / Math.max(1, box.clientHeight))
         tiles.current?.ride(0)
+        tiles.current?.watch(null)
         stage.look(shot.from, shot.at)
       }
       frame()
@@ -132,12 +135,14 @@ export function CardView({ data }: { data: unknown }) {
       if (orbit) {
         const shot = orbitAt(orbit, s / 360)
         tiles.current?.ride(0)
+        tiles.current?.watch(null)
         stage.look(shot.from, shot.at)
         layer.dataset.turn = s.toFixed(2)
         return
       }
-      const shot = rideAt(surface, s, ride)
+      const shot = built.shotAt?.(s) ?? rideAt(surface, s, ride)
       tiles.current?.ride(s)
+      tiles.current?.watch(s)
       stage.look(shot.from, shot.at, shot.up)
       layer.dataset.s = s.toFixed(2)
     }
@@ -188,9 +193,27 @@ export function CardView({ data }: { data: unknown }) {
     return () => cancelAnimationFrame(frame)
   }, [stage, built, view, draw, effect])
 
+  // A platform's active state: its tiles ease to it, and the stage draws each frame until they are there.
+  const activeKey = JSON.stringify(active)
+  useEffect(() => {
+    const [made, box] = [tiles.current, host.current]
+    if (!stage || !made || !box) return
+    made.activate(JSON.parse(activeKey) as Active | null, { reduced: window.matchMedia(REDUCED).matches })
+    box.dataset.active = activeKey === 'null' ? '' : activeKey
+    let frame = 0
+    const step = (now: number) => {
+      const moving = made.step(now / 1000)
+      stage.render()
+      box.dataset.activeSettled = String(!moving)
+      frame = moving ? requestAnimationFrame(step) : 0
+    }
+    frame = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(frame)
+  }, [stage, built, draw, flat, activeKey])
+
   const ribbon = built.ribbon
   const label = ribbon
-    ? `${draw === 'tiles' ? `${built.skin.lanes * segmentCount(ribbon, built.skin)} tiles on a path` : 'A ribbon'} ${metres(ribbon.length)} m long and ${metres(ribbon.width)} m wide, in ${built.skin.lanes} lanes of ${segmentCount(ribbon, built.skin)} segments`
+    ? `${draw === 'tiles' ? `${built.skin.lanes * segmentCount(ribbon, built.skin)} ${flat ? 'flat ' : ''}tiles on a path` : 'A ribbon'} ${metres(ribbon.length)} m long and ${metres(ribbon.width)} m wide, in ${built.skin.lanes} ${built.skin.lanes === 1 ? 'lane' : 'lanes'} of ${segmentCount(ribbon, built.skin)} segments`
     : 'Nothing is drawn: the card has problems.'
   const message = failed ? [NO_3D] : built.problems
   const scrolled = view !== 'overview' && !!ribbon && message.length === 0

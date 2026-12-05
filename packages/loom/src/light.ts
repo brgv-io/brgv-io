@@ -9,19 +9,9 @@ export const LIGHT = {
   sunDirection: { x: 6, y: -7, z: 18 },
   /** The small specular reflection three.js's standard material keeps even at roughness 1, as a fraction of full light. */
   specularFloor: 0.0093,
-  /** The darkest an element's top may appear when it is shown on its own, as a fraction of full light. */
-  minTopBrightness: 0.0252,
   /** For surfaces that turn over: the share of the light on an upward face that reaches one turned to the ground. */
   bounce: 0.7,
 } as const
-
-const luminance = (c: { r: number; g: number; b: number }) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
-
-/** The light strength that keeps a near-black element's faces readable when it is shown on its own; 1 for most colours. */
-export function exposureFor(scene: Scene3D, colour: string): number {
-  const c = new scene.three.Color(colour)
-  return Math.max(1, LIGHT.minTopBrightness / (luminance(c) + LIGHT.specularFloor))
-}
 
 /** Adds the sun and sky to the scene at `strength` (1 = neutral). `below` is the share of the light on an upward face
  * that also reaches a face turned to the ground, bounced back from opposite the sun, from 0 (none: such a face is

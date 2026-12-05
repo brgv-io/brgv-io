@@ -1,7 +1,6 @@
-import { colours, controlsFor, z, type Item } from '@brgv/thread'
+import { TILE_SWATCHES, controlsFor, z, type Item } from '@brgv/thread'
 import { TILE } from './tile/tile.ts'
 
-const roles = z.enum(Object.keys(colours))
 
 export const items: readonly Item[] = [
   {
@@ -13,9 +12,9 @@ export const items: readonly Item[] = [
     controls: controlsFor(TILE, {
       'shape.cornerRadius': z.number().min(0).max(5).multipleOf(0.05).meta({ title: 'Corner radius (m)', description: 'How round the tile’s corners are. At 0 they are square.' }),
       'border.width': z.number().min(0.01).max(1).multipleOf(0.01).meta({ title: 'Border width (m)', description: 'How wide the line round the tile’s edge is.' }),
+      'border.glow': z.number().min(0).max(1).multipleOf(0.05).meta({ title: 'Border glow', description: 'How much the border glows, in the swatch’s own hue made light. 0 is none.' }),
       'size.z': z.number().min(0.05).max(2).multipleOf(0.05).meta({ title: 'Thickness (m)', description: 'How thick the tile is, from its top face to its underside.' }),
-      'surface.colour': roles.meta({ title: 'Surface colour', description: 'The colour the tile’s top face is painted, one of the design system’s colours.' }),
-      'border.colour': roles.meta({ title: 'Border colour', description: 'The colour of the line round the tile’s edge.' }),
+      swatch: z.enum(TILE_SWATCHES).meta({ title: 'Swatch', description: 'The tile’s one colour. The border, its contrast and both finishes follow from it by rule.' }),
     }),
   },
 ]

@@ -1,5 +1,6 @@
 import type { BufferGeometry, Material, Object3D } from 'three/webgpu'
 import type { Element3D } from './element.ts'
+import { lookOf, type Finish } from './look.ts'
 import { insideBorder, outline } from './outline.ts'
 import type { ColourOf, Scene3D, Xyz } from './space.ts'
 
@@ -16,20 +17,27 @@ export interface Drawn {
   dispose(): void
 }
 
-/** One mesh part for a plain element; with a border, two: the inner face and the border band round it. */
+/** One mesh part for a plain element; with a border, two: the inner face and the border band round it, each with
+ * the finish the swatch's look gives it. */
 function parts(scene: Scene3D, element: Element3D, colourOf: ColourOf): Part[] {
   const THREE = scene.three
   const toShape = (e: Element3D) => new THREE.Shape(outline(e).map(p => new THREE.Vector2(p.x, p.y)))
   const extrude = (shape: InstanceType<typeof THREE.Shape>) => new THREE.ExtrudeGeometry(shape, { depth: element.size.z, bevelEnabled: false })
-  const matte = (role: string) => new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(colourOf(role)), roughness: 1, metalness: 0 })
+  const look = lookOf(colourOf(element.swatch))
+  const made = (f: Finish) => new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(f.colour), roughness: f.roughness, metalness: f.metalness })
+  const glowing = (material: InstanceType<typeof THREE.MeshStandardNodeMaterial>, colour: string, glow: number) => {
+    material.emissive.set(colour)
+    material.emissiveIntensity = Math.min(1, Math.max(0, glow))
+    return material
+  }
 
   const inner = insideBorder(element)
-  if (!element.border || !inner) return [{ name: element.id, geometry: extrude(toShape(element)), material: matte(element.surface.colour) }]
+  if (!element.border || !inner) return [{ name: element.id, geometry: extrude(toShape(element)), material: made(look.face) }]
   const band = toShape(element)
   band.holes.push(new THREE.Path(outline(inner).map(p => new THREE.Vector2(p.x, p.y))))
   return [
-    { name: element.id, geometry: extrude(toShape(inner)), material: matte(element.surface.colour) },
-    { name: `${element.id} border`, geometry: extrude(band), material: matte(element.border.colour) },
+    { name: element.id, geometry: extrude(toShape(inner)), material: made(look.face) },
+    { name: `${element.id} border`, geometry: extrude(band), material: glowing(made(look.edge), look.glow, element.border.glow ?? 0) },
   ]
 }
 

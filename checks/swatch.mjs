@@ -3,7 +3,7 @@
 // every component page shows its demo clear of the navigation's bar, the test S card's ribbon is drawn and rebuilt,
 // scrolling rides the camera along it, every example card is drawn or refused by the world's rules, every rule's page
 // shows its numbers, cards are drawn as tiles (or, by the draw control, as a strip) and each tile effect plays and
-// settles, a sphere card is drawn as tiles and rolls any way without end as it is pushed, and nothing scrolls sideways at phone width.
+// settles, the home page types brgv on its loading screen, then its ring builds in and rides between its package cards, which open their packages, the ring platform is drawn as bent tiles, a sphere card is drawn as tiles and rolls any way without end as it is pushed, and nothing scrolls sideways at phone width.
 // Serves the existing production build of swatch on port 3199 for the duration of the check.
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -694,6 +694,74 @@ try {
     check(changed > CHANGED && settled && (effect !== 'build' || after < CHANGED), `the ${effect} effect changes the picture (${(changed * 100).toFixed(1)}% of it) and settles${effect === 'build' ? `, back to the tiles at rest (${(after * 100).toFixed(1)}% differ)` : ''}`)
     await page.run(`${NAV}.style.visibility = ''`)
   }
+
+  // Swatch's home: one lane round the ring of packages, a card standing on every station's tile. The tiles build in
+  // and the first card faces the rider; the arrow keys, the wheel and a number ride to the stations and settle before
+  // a card, one station a scroll; a card's button opens its package; nothing scrolls sideways at phone width.
+  const fromHome = page.logs.length
+  const RING = `document.querySelector('[role=region][aria-label^="Ride the ring"]')`
+  const ringAt = `${RING}.dataset.s`
+  const nearCard = `document.querySelector('[data-slot=card][data-near=true]')`
+  const settledAt = (s, tries = 60) => until(`${ringAt} === ${JSON.stringify(s)} && !('riding' in ${RING}.dataset)`, tries)
+  const lowerShare = shot => {
+    let n = 0
+    for (let y = Math.floor(shot.height * 0.75); y < shot.height; y++) for (let x = 0; x < shot.width; x++) if (shot.at(x, y).some(v => v > 8)) n++
+    return n / (shot.width * Math.ceil(shot.height * 0.25))
+  }
+  await page.resize(LAPTOP.width, LAPTOP.height)
+  await page.goto(`${BASE}/`)
+  const LOADING = `document.querySelector('[role=status][aria-label="Opening the ring"]')`
+  check(await page.run(`!!${LOADING} && !${LOADING}.hasAttribute('data-typed') && ${LOADING}.querySelectorAll('svg use[data-l]').length === 4`), 'the home page opens on the loading screen, where brgv is typed a letter at a time')
+  check(await until(`!!document.querySelector('[role=img]')?.dataset.backend && !!${RING}`, 80), 'the home page opens the stage, with the ring to ride over it')
+  check(await until(`!${LOADING}`, 40), 'once brgv is typed and the stage is open, the loading screen leaves')
+  await wait(3500)
+  await page.run(`${NAV}.style.visibility = 'hidden'`)
+  const homeStart = await page.shot()
+  const ground = lowerShare(homeStart)
+  check(ground > 0.3 && await settledAt('5.00'), `the ring's tiles have built in under the rider (${(ground * 100).toFixed(0)}% of the lowest quarter is tiles), resting on the first card's tile`)
+  check(await page.run(`${nearCard}?.getAttribute('aria-label') === 'Station 1: thread' && ${nearCard}.dataset.hover === '0.50' && [...document.querySelectorAll('[data-slot=card]:not([data-near=true])')].every(c => c.dataset.hover === '0.00') && getComputedStyle(${nearCard}).visibility === 'visible' && ${nearCard}.getBoundingClientRect().width > 150`), 'once the tiles are in, thread’s card stands on its tile’s middle, square to the view, hovering 0.5 m over it, near enough to read')
+  page.save(picture('home-desktop.png'), homeStart.png)
+  await page.run(`${NAV}.style.visibility = ''`)
+  await page.run(`${RING}.focus()`)
+  await page.press('ArrowRight')
+  check(await settledAt('55.00') && await page.run(`${nearCard}?.getAttribute('aria-label') === 'Station 2: logo' && document.querySelector('main [aria-live]').textContent.startsWith('Station 2 of 4: logo')`), 'the right arrow rides to the next station, 50 m on, and logo’s card is the near one')
+  const [ringX, ringY] = [LAPTOP.width * 0.75, LAPTOP.height * 0.85]
+  await page.wheel(ringX, ringY, 0, 300)
+  check(await settledAt('105.00'), 'one scroll rides one station on, 50 m, and settles before motifs’ card')
+  await page.press('1')
+  check(await settledAt('5.00'), 'the 1 key rides back to thread’s card, the shorter way round')
+  await page.wheel(ringX, ringY, 0, -1000)
+  check(await settledAt('155.00'), 'one scroll back, however far, rides one station back, past the start, round the ring without end')
+  await page.wheel(ringX, ringY, 0, 300)
+  await settledAt('5.00')
+  await page.press('ArrowRight')
+  await settledAt('55.00')
+  const open = await page.run(`(r => [r.x + r.width / 2, r.y + r.height / 2])(${nearCard}.querySelector('a').getBoundingClientRect())`)
+  await page.click(...open)
+  check(await until(`location.pathname === '/logo/look/main'`), 'pressing Open on logo’s card goes to its first item')
+  await page.resize(PHONE.width, PHONE.height)
+  await page.goto(`${BASE}/`)
+  check(await page.run(`${LOADING}?.hasAttribute('data-typed')`) !== false, 'seen once this visit, the loading screen starts with brgv typed')
+  await until(`!!document.querySelector('[role=img]')?.dataset.backend && !!${RING}`, 80)
+  await until(`!${LOADING}`, 40)
+  await wait(3500)
+  check(!(await page.run('document.documentElement.scrollWidth > window.innerWidth')) && await page.run(`getComputedStyle(${nearCard}).visibility === 'visible'`), 'at phone width the first card shows and nothing scrolls sideways')
+  page.save(picture('home-375.png'), (await page.shot()).png)
+  const homeErrors = errorsSince(fromHome)
+  check(homeErrors.length === 0, `the home page makes no console errors${homeErrors.length ? `: ${homeErrors.join(' | ')}` : ''}`)
+  await page.resize(LAPTOP.width, LAPTOP.height)
+
+  // A ring: a platform drawn as the path it is, one lane closed round. Its tiles are bent along it by default, half a metre
+  // apart; one with too few tiles round is refused.
+  await page.goto(`${BASE}/cards/ring/ring`)
+  await until(`!!${BOX}?.dataset.backend && ${BOX}.dataset.settled === 'true'`, 80)
+  await page.run(`${NAV}.style.visibility = 'hidden', document.activeElement?.blur()`)
+  const ringShot = await ribbonShot()
+  check(drawn(ringShot) && (await page.run(ribbonLabel)) === '20 tiles on a path 200 m long and 10 m wide, in 1 lane of 20 segments' && (await page.run(`${BOX}.dataset.flat`)) === 'false', `/cards/ring/ring is drawn as bent tiles: ${await page.run(ribbonLabel)}`)
+  page.save(picture('ring-ride.png'), ringShot.png)
+  await page.run(`${NAV}.style.visibility = ''`)
+  await page.goto(`${BASE}/cards/ring/too-small`)
+  check(await until(`document.querySelector('main')?.innerText.includes('a ring is at least 13 tiles round')`), 'a ring 10 tiles round is refused in a sentence, with nothing drawn')
 
   // A sphere: a platform rather than a path. It is drawn as tiles, and a camera that stays sees it roll under it the
   // way it is pushed, any way and without end: by the wheel (a touchpad's two fingers), the arrow keys and a drag, in

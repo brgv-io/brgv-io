@@ -89,7 +89,7 @@ test('each rule is an item of kind rule, with no controls, worked out or enforce
 })
 
 test('the spheres are sphere cards under Platforms, with controls for the tiles round, the view and two trials: flat tiles and a gap', () => {
-  const spheres = cards.items.filter(i => i.kind === 'card' && i.group === 'Platforms')
+  const spheres = cards.items.filter(i => i.kind === 'card' && i.group === 'Platforms' && i.id.startsWith('sphere/'))
   assert.deepEqual(spheres.map(i => i.id), ['sphere/sphere', 'sphere/small', 'sphere/large', 'sphere/too-small'])
   assert.deepEqual(spheres.map(i => i.name), ['Sphere', 'Small sphere', 'Large sphere', 'Refused: too small'])
   assert.ok(spheres.every(i => i.data.kind === 'sphere' && i.data.view === 'ride' && i.data.tiles === 'bent' && i.data.gap === 0))
@@ -104,4 +104,32 @@ test('the spheres are sphere cards under Platforms, with controls for the tiles 
   assert.deepEqual(limitsOf(item, item.controls.parse({})).around, { min: 8, max: 120, allowed: true })
   const refused = spheres.at(-1)
   assert.deepEqual(limitsOf(refused, refused.controls.parse({})).around, { min: 8, max: 120, allowed: false })
+})
+
+test('the rings are ring cards under Platforms, after the spheres, with controls for the tiles round, the view and the trials: bent tiles, a gap, the banking, the camera and the active state', () => {
+  const platforms = cards.items.filter(i => i.kind === 'card' && i.group === 'Platforms')
+  assert.deepEqual(platforms.map(i => i.id).filter(id => id.startsWith('ring/')), ['ring/ring', 'ring/large', 'ring/too-small'])
+  const rings = platforms.filter(i => i.id.startsWith('ring/'))
+  assert.ok(rings.every(i => i.data.kind === 'ring' && i.data.view === 'ride' && i.data.tiles === 'bent' && i.data.gap === 0.5 && i.data.back === 28 && i.data.height === 3.6 && i.data.aim === 5))
+  assert.deepEqual(rings.map(i => i.data.bank), [16, 17, 45], 'the Ring leans the 16° picked for it; the others by the lean rule for their size, to the half degree')
+  const [item] = rings
+  assert.deepEqual(fieldsOf(item.controls).map(({ says: _, ...field }) => field), [
+    { path: 'around', title: 'Tiles round', type: 'number', min: 4, max: 80, step: 1, default: 20 },
+    { path: 'view', title: 'View', type: 'select', options: ['ride', 'overview', 'around'], default: 'ride' },
+    { path: 'tiles', title: 'Tiles', type: 'select', options: ['bent', 'flat'], default: 'bent' },
+    { path: 'gap', title: 'Gap (m)', type: 'number', min: 0, max: 2, step: 0.1, default: 0.5 },
+    { path: 'bank', title: 'Banking (°)', type: 'number', min: 0, max: 45, step: 0.5, default: 16 },
+    { path: 'back', title: 'Camera back (m)', type: 'number', min: 2, max: 60, step: 0.5, default: 28 },
+    { path: 'height', title: 'Camera height (m)', type: 'number', min: 0.5, max: 30, step: 0.1, default: 3.6 },
+    { path: 'aim', title: 'Camera aim (m)', type: 'number', min: 0, max: 15, step: 0.1, default: 5 },
+    { path: 'active', title: 'Active state', type: 'select', options: ['on', 'off'], default: 'on' },
+    { path: 'activeTile', title: 'Active tile', type: 'number', min: 0, max: 79, step: 1, default: 0 },
+    { path: 'range', title: 'Range (tiles)', type: 'number', min: 0, max: 10, step: 1, default: 1 },
+    { path: 'rise', title: 'Rise (m)', type: 'number', min: 0, max: 4, step: 0.1, default: 1.2 },
+    { path: 'activeSwatch', title: 'Active swatch', type: 'select', options: ['tile-black', 'tile-white', 'tile-blue', 'tile-red', 'tile-green', 'tile-violet'], default: 'tile-blue' },
+    { path: 'glow', title: 'Border glow', type: 'number', min: 0, max: 1, step: 0.05, default: 0.6 },
+  ])
+  assert.deepEqual(limitsOf(item, item.controls.parse({})).around, { min: 13, max: 80, allowed: true })
+  const refused = rings.at(-1)
+  assert.deepEqual(limitsOf(refused, refused.controls.parse({})).around, { min: 13, max: 80, allowed: false })
 })

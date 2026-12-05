@@ -1,8 +1,8 @@
 import type { Address } from './path.ts'
 
-/** Rounded cells touching, `lanes` across and a whole number along, each drawn like a tile: the face colour, with
- * an edge line `line` metres wide just inside a rounded rectangle with `cornerRadius` corners. Colours are role
- * names, never colour values. */
+/** Rounded cells touching, `lanes` across and a whole number along, each drawn like a tile: the face, with an edge
+ * line `line` metres wide just inside a rounded rectangle with `cornerRadius` corners. Face and edge follow from the
+ * one `swatch`, a role name, never a colour value (`lookOf`). */
 export interface Segments {
   readonly kind: 'segments'
   /** The length of a segment along the centre line, before it is stretched so a whole number fit. */
@@ -10,8 +10,7 @@ export interface Segments {
   readonly lanes: number
   readonly cornerRadius: number
   readonly line: number
-  readonly face: string
-  readonly edge: string
+  readonly swatch: string
   /** Drawn as tiles, the room left between neighbouring tiles, in metres: 0 (they touch) by default. The strip has
    * no gaps, so it does not read this. */
   readonly gap?: number
