@@ -1,14 +1,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as E from '../src/engine.ts'
-import { EASES, GROUPS, KEEP_ON_PRESET, QUICK, changed, keysOf } from '../src/controls.ts'
+import { EASES, GROUPS, KEEP_ON_PRESET, OFF, QUICK, changed, keysOf } from '../src/controls.ts'
 
 const controls = GROUPS.flatMap(g => g.sections.flatMap(s => s.controls))
 const keyed = controls.filter(c => 'key' in c)
 
-test('every setting has exactly one control, except the seed, which the top bar sets', () => {
+test('every setting has exactly one control, except the seed, which the top bar sets, and the ones the lab keeps off', () => {
   const keys = GROUPS.flatMap(g => g.sections.flatMap(keysOf)).sort()
-  assert.deepEqual(keys, Object.keys(E.DEFAULTS).filter(k => k !== 'seed').sort())
+  assert.deepEqual(keys, Object.keys(E.DEFAULTS).filter(k => k !== 'seed' && !(k in OFF)).sort())
+  for (const [k, v] of Object.entries(OFF)) assert.equal(E.DEFAULTS[k], v, k)
 })
 
 test('each kind of control sets the kind of setting it can', () => {

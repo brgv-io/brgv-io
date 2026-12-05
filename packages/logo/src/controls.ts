@@ -98,7 +98,6 @@ export const GROUPS: Group[] = [
         { kind: 'range', key: 'vpX', label: 'Point, left to right', step: 1, unit: '%', show: s => s.vanish, sub: true, hint: '100 is the right edge of the word, -100 the left.' },
         { kind: 'range', key: 'vpY', label: 'Point, top to bottom', step: 1, unit: '%', show: s => s.vanish, sub: true, hint: '-100 is the top of the word, 100 the bottom.' },
         { kind: 'range', key: 'shrink', label: 'Shrink per layer', step: .5, unit: '%', show: s => s.vanish, sub: true },
-        { kind: 'range', key: 'fan', label: 'Each letter its own way', step: 1, unit: '%', hint: '0: all echoes go the same way. 100: away from the centre.' },
         { kind: 'range', key: 'twist', label: 'Twist', step: .5, unit: '°' },
         { kind: 'range', key: 'bend', label: 'Bend', step: 1, unit: '%' }] },
       { title: 'Inside the letters', controls: [
@@ -192,3 +191,6 @@ export function keysOf(section: Section): (keyof Settings)[] {
 export function changed(section: Section, s: Settings) {
   return keysOf(section).filter(k => JSON.stringify(s[k]) !== JSON.stringify(DEFAULTS[k])).length;
 }
+
+/** Settings the lab keeps off: they have no control, and the lab holds them at these values. */
+export const OFF = { fan: 0 } as const
