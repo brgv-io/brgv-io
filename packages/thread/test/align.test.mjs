@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 
-// Reading text starts at the left (`src/rules.ts`, "reading-left"). Components copied from shadcn centre
+// Reading text starts at the left (`src/rules.ts`, "reading-left"). Components as the CLI adds them centre
 // their titles, descriptions and empty messages, and balance their lines as centred headings do; these catch them.
 const UI = new URL('../src/ui/', import.meta.url)
 const files = readdirSync(UI).filter(file => file.endsWith('.tsx')).map(file => [file, readFileSync(new URL(file, UI), 'utf8')])

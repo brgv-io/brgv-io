@@ -1,8 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { ICONS, LOGOS, colourOf, colours, name, toHex } from '../src/index.ts'
+import { ICONS, LOGOS, colourOf, colours, control, motion, name, row, toHex, typography } from '../src/index.ts'
 import { css } from '../src/css.ts'
+import { withColourTable } from '../src/readme.ts'
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8')
 
@@ -13,8 +14,8 @@ const BRAND = {
   text: '#ffffff', 'text-muted': '#c4c4c4', 'text-blue': '#8fb0ff', 'text-red': '#ff7a63', 'on-bright': '#000000',
 }
 
-// shadcn/ui's theme colour variables (CLI 4.23.1).
-const SHADCN = [
+// The interface roles the components read, by the names the CLI's components use.
+const INTERFACE_ROLES = [
   'background', 'foreground', 'card', 'card-foreground', 'popover', 'popover-foreground',
   'primary', 'primary-foreground', 'secondary', 'secondary-foreground', 'muted', 'muted-foreground',
   'accent', 'accent-foreground', 'destructive', 'border', 'input', 'ring',
@@ -50,9 +51,9 @@ test('controls read the control size and rows the row size', () => {
   for (const file of ROWS) assert.ok(read(`../src/ui/${file}.tsx`).includes('--row-'), file)
 })
 
-test('every shadcn theme colour is defined, then brgv\'s own, then the 3D roles', () => {
+test('every interface role is defined, then the brand\'s own colours, then the 3D roles', () => {
   assert.deepEqual(Object.keys(colours), [
-    ...SHADCN,
+    ...INTERFACE_ROLES,
     'blue', 'red', 'green', 'violet', 'overlap', 'line', 'text-blue', 'text-red', 'on-bright', 'selected', 'selected-foreground',
     'world-ground', 'tile-surface', 'tile-edge',
   ])
@@ -73,9 +74,9 @@ test('brgv fills the roles it has values for', () => {
   )
 })
 
-test('colours brgv has no value for are shadcn\'s dark neutral defaults', () => {
-  const shadcn = Object.fromEntries(Object.entries(colours).filter(([, c]) => c.source === 'shadcn default').map(([r, c]) => [r, c.value]))
-  assert.deepEqual(shadcn, {
+test('colours brgv has no value for yet are interim neutrals', () => {
+  const interim = Object.fromEntries(Object.entries(colours).filter(([, c]) => c.source === 'interim').map(([r, c]) => [r, c.value]))
+  assert.deepEqual(interim, {
     primary: 'oklch(0.922 0 0)',
     'primary-foreground': 'oklch(0.205 0 0)',
     secondary: 'oklch(0.269 0 0)',
@@ -116,9 +117,42 @@ test('colourOf refuses roles it does not have', () => {
   for (const role of ['ground', 'raised', 'toString', '']) assert.throws(() => colourOf(role), /No colour for the role/)
 })
 
-test('the README lists every colour with its exact value and source', () => {
-  const rows = [...read('../README.md').matchAll(/^\| `([a-z0-9-]+)` \| `([^`]+)` \| (brgv|shadcn default) \|/gm)].map(m => m.slice(1, 4))
-  assert.deepEqual(rows, Object.entries(colours).map(([role, c]) => [role, c.value, c.source]))
+test('the README\'s colour table is exactly what tokens.ts makes (run `pnpm --filter @brgv/thread build`)', () => {
+  const readme = read('../README.md')
+  assert.equal(readme, withColourTable(readme))
+})
+
+test('the README\'s control, row, type and motion tables give each token its value', () => {
+  const readme = read('../README.md')
+  const family = { display: 'display', title: 'title', text: 'text', label: 'label' }
+  const want = {
+    ...Object.fromEntries(Object.entries(control).map(([k, v]) => [`--control-${k}`, v])),
+    ...Object.fromEntries(Object.entries(row).map(([k, v]) => [`--row-${k}`, v])),
+    ...Object.fromEntries(Object.entries(typography.styles).map(([k, s]) => [`--type-${k}`, `${s.weight} ${s.size}/${s.lineHeight} ${family[s.family]}`])),
+    ...Object.fromEntries(Object.entries(motion.time).map(([k, v]) => [`--time-${k}`, v])),
+    ...Object.fromEntries(Object.entries(motion.ease).map(([k, v]) => [`--ease-${k}`, v])),
+    ...Object.fromEntries(Object.entries(motion.distance).map(([k, v]) => [`--${k}`, v])),
+  }
+  for (const [token, value] of Object.entries(want)) {
+    const line = readme.split('\n').find(l => l.startsWith(`| \`${token}\` |`))
+    assert.ok(line, `${token} has a row`)
+    assert.ok(line.slice(token.length + 6).trimStart().startsWith(value), `${token} is ${value}: ${line}`)
+  }
+})
+
+// ui.css brings what the components' classes need, so an app needs only tokens.css and ui.css. It never defines
+// colours: those are tokens.css's alone, and the CLI must not slip a theme of its own in here.
+test('ui.css brings the animations and variants, and defines no theme of its own', () => {
+  const ui = read('../src/ui.css')
+  for (const need of ['@import "tw-animate-css";', '@import "shadcn/tailwind.css";']) assert.ok(ui.includes(need), need)
+  assert.doesNotMatch(ui, /--[a-z0-9-]+\s*:/, 'ui.css declares a CSS variable')
+  assert.doesNotMatch(ui, /:root|\.dark|@theme/, 'ui.css has a theme block')
+})
+
+test('thread\'s CSS comes from the same version of the CLI that adds the components', () => {
+  const thread = JSON.parse(read('../package.json'))
+  const swatch = JSON.parse(read('../../../apps/swatch/package.json'))
+  assert.equal(thread.dependencies.shadcn, swatch.devDependencies.shadcn)
 })
 
 test('the logo and icon files are all in assets/, and nothing else is', () => {

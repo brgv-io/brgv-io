@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 
 // The brand's motion (`src/rules.ts`, "arrival"): a layer that takes over part of the screen arrives with echoes through
-// `useArrive`; quick answers to a press only fade. Components copied from shadcn come zooming and sliding in. The
+// `useArrive`; quick answers to a press only fade. Components as the CLI adds them come zooming and sliding in. The
 // motion components hand that motion to anything: `Arrive` and `Stagger` the arrival, `Trail` the echoes of a shape
 // that is moved about.
 const UI = new URL('../src/ui/', import.meta.url)

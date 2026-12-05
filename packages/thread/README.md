@@ -1,24 +1,22 @@
 # @brgv/thread
 
-brgv's design system basics: colours, typefaces, motion, logo and icon. Built on shadcn/ui's theme variables (CLI 4.23.1), filled with brgv's approved brand values where brgv has them and with shadcn's dark neutral defaults where it does not. Dark only: brgv never has a light theme.
+brgv's design system basics: colours, typefaces, motion, logo and icon, from the approved brand kit, and the components built on them. Where the brand kit has no value for a role yet, the role holds an interim neutral until it does. Dark only: brgv never has a light theme.
 
 ## What it gives
 
-- `src/tokens.ts`: every token with its value, the one source of truth. Exported as `tokens`, `colours`, `radius`, `control`, `typography` and `motion`.
+- `src/tokens.ts`: every token with its value, the one source of truth. Exported as `tokens`, `colours`, `colourGroups`, `radius`, `control`, `row`, `typography` and `motion`.
 - `@brgv/thread/tokens.css`: the same tokens as CSS variables in `:root`, mapped into Tailwind v4 with `@theme inline` (so `bg-background`, `text-muted-foreground`, `border-line`, `bg-blue`, `font-display` and so on work). Import it after `tailwindcss`.
 - `colourOf(role)`: a role's colour as an opaque `#rrggbb` for the 3D engine. Translucent colours come back as they look on the background. Throws on an unknown role.
 - `@brgv/thread/assets/<file>`: the logo and icon SVGs, listed with their uses and bundled addresses in `LOGOS` and `ICONS`.
-- `items`: the package's items for the viewer, one per colour, type style, motion token set, logo file and component.
-- `@brgv/thread/ui/<name>`: the shadcn/ui components (see Components below).
+- `items`: the package's items for the viewer, one per colour, type style, motion token set, logo file, component and rule.
+- `@brgv/thread/ui/<name>`: the components (see Components below).
 - `@brgv/thread/demos`: `DEMOS`, one React demo per component, by file name, each loaded when first shown. A demo is a specimen sheet: every variant side by side, then the states.
 
 ## Components
 
-Every shadcn/ui component, added with the CLI into `src/ui` (with `src/hooks` and `src/lib`), so the viewer and the site share one set. Import each from `@brgv/thread/ui/<name>`, and import `@brgv/thread/ui.css` after `tokens.css` so Tailwind finds their classes. React is a peer dependency. The main entry, `@brgv/thread`, never imports them, so packages and tools that run in Node without React can use it; a test keeps it that way.
+Every component is in `src/ui` (with `src/hooks` and `src/lib`), so the viewer and the site share one set. Import each from `@brgv/thread/ui/<name>`, and import `@brgv/thread/ui.css` after `tokens.css`: it tells Tailwind where the components' classes are and brings the animations and variants they use. An app needs nothing else. React is a peer dependency. The main entry, `@brgv/thread`, never imports them, so packages and tools that run in Node without React can use it; a test keeps it that way.
 
-Each component has a row in `src/components.ts` (its name, its group in the viewer, one line on what it is, and what its demo lets a viewer change) and a demo of the same file name in `src/demos`; a test fails if either is missing. A component item's data is `{ component: '<file>' }` plus those choices.
-
-To add or update one, run the CLI from `apps/swatch`, whose `components.json` points `ui`, `lib`, `hooks` and `utils` here: `pnpm exec shadcn add <name>`. Changes made after adding, to redo if the CLI overwrites a file: the button has one size, read from the control tokens (no `lg`; `xs`, `sm`, `icon-xs` and `icon-sm` stay only for buttons inside other components, and every size has round ends); toggle and toggle group have only `default` and `icon`, select and native select no `size`; the components listed under Controls and Rows below read those tokens in place of shadcn's fixed heights, paddings and corners (button group, menubar, command, navigation menu, sidebar, pagination, questionnaire and calendar included); carousel arrows are full-size icon buttons; input, textarea, input group, input OTP, select, native select, combobox, toggle, toggle group and tabs take their height, side padding and corners from the control tokens; the items of dropdown menu, context menu and menubar are set in the title typeface (`font-title`), their shortcuts in the text typeface; the toaster is always dark (no `next-themes`); the slider hands its `aria-label` to its thumbs; overlays and the slider thumb use tokens (`bg-background/10`, `bg-foreground`) instead of black and white.
+Each component has a row in `src/components.ts` (its name, its group in the viewer, one line on what it is, and what its demo lets a viewer change) and a demo of the same file name in `src/demos`; a test fails if either is missing. A component item's data is `{ component: '<file>' }` plus those choices. Adding or updating one is under Upkeep below.
 
 ## The item contract
 
@@ -59,7 +57,13 @@ A package may also export `docs`: a function that loads the docs of its items, b
 
 ## Colours
 
-Source: **brgv** is a value from the approved brand kit (the brand token it comes from is named); **shadcn default** is shadcn's own dark neutral value, used where brgv has none. The last column is what `colourOf` gives the 3D engine.
+Grouped as the viewer lists them: **Interface**, the roles the components read; **Brand**, the brand kit's own colours by name; **3D world**, the roles of the 3D world, named by their job. The tile is black on black and shows only by its edge.
+
+Source: **brgv** is a value from the approved brand kit (the brand token it comes from is named); **interim** is a neutral stand-in where the brand kit has no value yet. The last column is what `colourOf` gives the 3D engine.
+
+<!-- colours: made from tokens.ts by `pnpm --filter @brgv/thread build`; do not edit by hand -->
+
+### Interface
 
 | Name | Value | Source | Brand token | colourOf |
 |---|---|---|---|---|
@@ -69,17 +73,17 @@ Source: **brgv** is a value from the approved brand kit (the brand token it come
 | `card-foreground` | `#ffffff` | brgv | `text` | `#ffffff` |
 | `popover` | `#141414` | brgv | `raised` | `#141414` |
 | `popover-foreground` | `#ffffff` | brgv | `text` | `#ffffff` |
-| `primary` | `oklch(0.922 0 0)` | shadcn default |  | `#e5e5e5` |
-| `primary-foreground` | `oklch(0.205 0 0)` | shadcn default |  | `#171717` |
-| `secondary` | `oklch(0.269 0 0)` | shadcn default |  | `#262626` |
+| `primary` | `oklch(0.922 0 0)` | interim |  | `#e5e5e5` |
+| `primary-foreground` | `oklch(0.205 0 0)` | interim |  | `#171717` |
+| `secondary` | `oklch(0.269 0 0)` | interim |  | `#262626` |
 | `secondary-foreground` | `#ffffff` | brgv | `text` | `#ffffff` |
-| `muted` | `oklch(0.269 0 0)` | shadcn default |  | `#262626` |
+| `muted` | `oklch(0.269 0 0)` | interim |  | `#262626` |
 | `muted-foreground` | `#c4c4c4` | brgv | `text-muted` | `#c4c4c4` |
-| `accent` | `oklch(0.269 0 0)` | shadcn default |  | `#262626` |
+| `accent` | `oklch(0.269 0 0)` | interim |  | `#262626` |
 | `accent-foreground` | `#ffffff` | brgv | `text` | `#ffffff` |
 | `destructive` | `#ff3b1f` | brgv | `red` | `#ff3b1f` |
-| `border` | `oklch(1 0 0 / 10%)` | shadcn default |  | `#191919` |
-| `input` | `oklch(1 0 0 / 15%)` | shadcn default |  | `#262626` |
+| `border` | `oklch(1 0 0 / 10%)` | interim |  | `#191919` |
+| `input` | `oklch(1 0 0 / 15%)` | interim |  | `#262626` |
 | `ring` | `#3d70ff` | brgv | `blue` | `#3d70ff` |
 | `chart-1` | `#3d70ff` | brgv | `blue` | `#3d70ff` |
 | `chart-2` | `#ff3b1f` | brgv | `red` | `#ff3b1f` |
@@ -90,10 +94,15 @@ Source: **brgv** is a value from the approved brand kit (the brand token it come
 | `sidebar-foreground` | `#ffffff` | brgv | `text` | `#ffffff` |
 | `sidebar-primary` | `#3d70ff` | brgv | `blue` | `#3d70ff` |
 | `sidebar-primary-foreground` | `#000000` | brgv | `on-bright` | `#000000` |
-| `sidebar-accent` | `oklch(0.269 0 0)` | shadcn default |  | `#262626` |
+| `sidebar-accent` | `oklch(0.269 0 0)` | interim |  | `#262626` |
 | `sidebar-accent-foreground` | `#ffffff` | brgv | `text` | `#ffffff` |
-| `sidebar-border` | `oklch(1 0 0 / 10%)` | shadcn default |  | `#191919` |
+| `sidebar-border` | `oklch(1 0 0 / 10%)` | interim |  | `#191919` |
 | `sidebar-ring` | `#3d70ff` | brgv | `blue` | `#3d70ff` |
+
+### Brand
+
+| Name | Value | Source | Brand token | colourOf |
+|---|---|---|---|---|
 | `blue` | `#3d70ff` | brgv | `blue` | `#3d70ff` |
 | `red` | `#ff3b1f` | brgv | `red` | `#ff3b1f` |
 | `green` | `#4df590` | brgv | `green` | `#4df590` |
@@ -105,30 +114,35 @@ Source: **brgv** is a value from the approved brand kit (the brand token it come
 | `on-bright` | `#000000` | brgv | `on-bright` | `#000000` |
 | `selected` | `#3d70ff` | brgv | `blue` | `#3d70ff` |
 | `selected-foreground` | `#000000` | brgv | `on-bright` | `#000000` |
+
+### 3D world
+
+| Name | Value | Source | Brand token | colourOf |
+|---|---|---|---|---|
 | `world-ground` | `#000000` | brgv | `ground` | `#000000` |
 | `tile-surface` | `#000000` | brgv | `ground` | `#000000` |
-| `tile-edge` | `oklch(1 0 0 / 10%)` | shadcn default |  | `#191919` |
+| `tile-edge` | `oklch(1 0 0 / 10%)` | interim |  | `#191919` |
 
-The first 31 are shadcn's theme variables; then brgv's own colours; then the roles of the 3D world, named by their job. The tile is black on black and shows only by its edge.
+<!-- /colours -->
 
 ## How components take the brand
 
-The components are copied from shadcn, which brings its own habits. Four rules, decided by Bhargav on 2026-12-03 from the wheel menu study, turn them into brgv's. The rules are written once, in `src/rules.ts`, and shipped as items of kind `rule`, so swatch shows each at `/thread/rule/<name>` with why it holds, where it does not apply, the test that guards it, and shadcn's way beside brgv's.
+Four rules turn the components into brgv's. They are written once, in `src/rules.ts`, and shipped as items of kind `rule`, so swatch shows each at `/thread/rule/<name>` with why it holds, where it does not apply, the test that guards it, and the way before the rule beside brgv's.
 
 - **Blue is the one colour of state** (`rule/blue-is-state`), guarded by `test/state.test.mjs`.
 - **Arrival** (`rule/arrival`), with `useArrive` and `arrive` in `lib/arrive.ts`, or the `Arrive` component (see Motion below), guarded by `test/motion.test.mjs`. The echoes themselves, outlines that trail a shape and merge into it, are drawn and moved by `lib/echo.ts`, guarded by `test/echo.test.mjs`.
 - **One Muted** (`rule/one-muted`), guarded by `test/muted.test.mjs`.
 - **Reading text starts at the left** (`rule/reading-left`), guarded by `test/align.test.mjs`.
 
-A component copied in from shadcn is not done until those four tests pass. A new rule is a new entry in `src/rules.ts`, its demo in `src/demos/rules/`, and its guarding test.
+A component added or updated with the CLI is not done until those four tests pass. A new rule is a new entry in `src/rules.ts`, its demo in `src/demos/rules/`, and its guarding test.
 
 ## Radius
 
-`--radius`: 20px, the control's corner, with shadcn's scale `--radius-sm` to `--radius-4xl` worked out from it (sm 12, md 16, lg 20, xl 28, 2xl 36). Source: **brgv**. One base for both means boxes and the controls in them share one rhythm: a box is never less round than what it holds. Menus and popovers (`lg`, 20) hold rows (16) with 4px around them, so their corners are concentric; cards and dialogs (`xl`, 28) hold full-size buttons.
+`--radius`: 20px, the control's corner, with the corner scale `--radius-sm` to `--radius-4xl` worked out from it (sm 12, md 16, lg 20, xl 28, 2xl 36). Source: **brgv**. One base for both means boxes and the controls in them share one rhythm: a box is never less round than what it holds. Menus and popovers (`lg`, 20) hold rows (16) with 4px around them, so their corners are concentric; cards and dialogs (`xl`, 28) hold full-size buttons.
 
 ## Controls
 
-The one size of the things people press and fill in: buttons, button groups, toggles, toggle groups, tabs, the menubar, navigation menu triggers, pagination, inputs, text areas, input groups, one-time codes, selects, comboboxes, the command search and the questionnaire all read it. A button or toggle with only an icon takes `size="icon"`: a 40px square. Source: **brgv**, decided by Bhargav on 2026-12-03; none of the three is a shadcn default.
+The one size of the things people press and fill in: buttons, button groups, toggles, toggle groups, tabs, the menubar, navigation menu triggers, pagination, inputs, text areas, input groups, one-time codes, selects, comboboxes, the command search and the questionnaire all read it. A button or toggle with only an icon takes `size="icon"`: a 40px square. Source: **brgv**.
 
 | Token | Value | Source |
 |---|---|---|
@@ -138,7 +152,7 @@ The one size of the things people press and fill in: buttons, button groups, tog
 
 ## Rows
 
-The rows of menus and lists: pressed like controls, but stacked, so shorter. The items of dropdown menu, context menu, menubar, select, combobox and command, the menubar's triggers, the navigation menu's links, the sidebar's rows and the calendar's days all read it. Source: **brgv**, chosen by Claude on 2026-12-03 when Bhargav handed over the system's upkeep; change freely.
+The rows of menus and lists: pressed like controls, but stacked, so shorter. The items of dropdown menu, context menu, menubar, select, combobox and command, the menubar's triggers, the navigation menu's links, the sidebar's rows and the calendar's days all read it. Source: **brgv**.
 
 | Token | Value | Source |
 |---|---|---|
@@ -154,7 +168,7 @@ Small buttons (`xs`, `sm`, `icon-xs`, `icon-sm`) are only for secondary actions 
 |---|---|
 | `--font-display` | Yatra One: hero and display headlines only |
 | `--font-title` | Tenor Sans: titles and subtitles |
-| `--font-text` | Geist: everything people read or press. Also shadcn's `font-sans` and `font-heading` |
+| `--font-text` | Geist: everything people read or press. Also `font-sans` and `font-heading` |
 | `--font-label` | Geist Mono: small print, labels, numbers. Also Tailwind's `font-mono` |
 | `--type-hero` | 400 48px/60px display |
 | `--type-display` | 400 36px/48px display |
@@ -196,3 +210,17 @@ Each one's motion can be given its own values as props, to try another out; left
 To look at motion closely, `--slow` set on a box slows the design system's motion inside it that many times (`slowAt` in `lib/echo.ts`): arrivals, and echoes stepped by hand. Swatch's frame sets it from its speed control, and slows every other animation and transition in the frame with it.
 
 Under reduced motion all three show their contents at rest.
+
+## Upkeep
+
+To add or update a component, run the CLI from `apps/swatch`, whose `components.json` (the only one) points `ui`, `lib`, `hooks` and `utils` here: `pnpm exec shadcn add <name>`. The CLI is swatch's dev dependency; thread depends on the same package for `shadcn/tailwind.css`, and a test keeps the two at one version.
+
+Changes made after adding, to redo if the CLI overwrites a file: the button has one size, read from the control tokens (no `lg`; `xs`, `sm`, `icon-xs` and `icon-sm` stay only for buttons inside other components, and every size has round ends); toggle and toggle group have only `default` and `icon`, select and native select no `size`; the components listed under Controls and Rows below read those tokens in place of the CLI's fixed heights, paddings and corners (button group, menubar, command, navigation menu, sidebar, pagination, questionnaire and calendar included); carousel arrows are full-size icon buttons; input, textarea, input group, input OTP, select, native select, combobox, toggle, toggle group and tabs take their height, side padding and corners from the control tokens; the items of dropdown menu, context menu and menubar are set in the title typeface (`font-title`), their shortcuts in the text typeface; the toaster is always dark (no `next-themes`); the slider hands its `aria-label` to its thumbs; overlays and the slider thumb use tokens (`bg-background/10`, `bg-foreground`) instead of black and white.
+
+Then run the four rule tests, and `pnpm --filter @brgv/thread build` to remake `tokens.css`, the colour table above and `docs.json`. A test fails if `ui.css` ever gains a theme of its own: colours belong to `tokens.css` alone.
+
+## Decisions
+
+- 2026-12-03, Bhargav: the four rules, from the wheel menu study.
+- 2026-12-03, Bhargav: the one control size (`--control-height`, `--control-padding`, `--control-radius`).
+- 2026-12-03, Claude, when Bhargav handed over the system's upkeep: the row size. Change freely.

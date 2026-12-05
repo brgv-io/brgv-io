@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 
-// Blue is the one colour of state (`src/rules.ts`, "blue-is-state"). Components copied from shadcn come
+// Blue is the one colour of state (`src/rules.ts`, "blue-is-state"). Components as the CLI adds them come
 // with a faded grey halo for focus and white or grey for what is chosen; these catch them.
 const UI = new URL('../src/ui/', import.meta.url)
 const files = readdirSync(UI).filter(file => file.endsWith('.tsx')).map(file => [file, readFileSync(new URL(file, UI), 'utf8')])

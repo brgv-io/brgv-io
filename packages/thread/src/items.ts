@@ -11,7 +11,7 @@ const colours: Item[] = Object.entries(colourGroups).flatMap(([group, roles]) =>
     name: role,
     kind: 'colour',
     group,
-    says: c.source === 'brgv' ? `The brand kit's ${c.brand}.` : 'shadcn\'s dark neutral default: brgv has no value for it yet.',
+    says: c.source === 'brgv' ? `The brand kit's ${c.brand}.` : 'Interim: the brand kit has no value for it yet.',
     data: { role, ...c, colourOf: colourOf(role) },
     controls: NO_CONTROLS,
   })),
@@ -80,7 +80,7 @@ const components: Item[] = Object.entries<Component>(COMPONENTS).map(([file, { n
   }
 })
 
-/** The rules every component keeps; each item's demo, by its key, sets shadcn's way beside brgv's. */
+/** The rules every component keeps; each item's demo, by its key, sets the way before the rule beside brgv's. */
 const rules: Item[] = Object.entries(RULES).map(([key, rule]) => ({
   id: `rule/${key}`,
   name: rule.name,

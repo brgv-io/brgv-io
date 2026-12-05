@@ -1,6 +1,5 @@
-/** How the components copied from shadcn take the brand: four rules every component keeps, decided by Bhargav on
- * 2026-12-03 from the wheel menu study. Each names the test that fails when a component breaks it, and its demo in
- * `demos/rules/` sets shadcn's way beside brgv's. */
+/** How the components take the brand: four rules every component keeps. Each names the test that fails when a
+ * component breaks it, and its demo in `demos/rules/` sets the way before the rule beside brgv's. */
 
 export interface DesignRule {
   readonly name: string
@@ -19,7 +18,7 @@ export const RULES = {
   'blue-is-state': {
     name: 'Blue is the one colour of state',
     says: 'Focus is a thin blue edge at full strength, and whatever is chosen is filled blue with black words.',
-    why: 'shadcn marks focus with a faded grey halo and a choice with white or grey, so state looked like any other surface. brgv has one colour for "this one": the blue of the wheel menu\'s lens. Focus is as thin as that lens, 1 px outside a control\'s own border, which also turns blue, or 2 px where there is no border. A choice that is a whole card is outlined in blue, not filled; inside a hierarchy the way to the chosen thing is blue words in semibold, unfilled.',
+    why: 'A faded grey halo for focus and a white or grey fill for a choice make state look like any other surface. brgv has one colour for "this one": the blue of the wheel menu\'s lens. Focus is as thin as that lens, 1 px outside a control\'s own border, which also turns blue, or 2 px where there is no border. A choice that is a whole card is outlined in blue, not filled; inside a hierarchy the way to the chosen thing is blue words in semibold, unfilled.',
     exceptions: [
       'Pointing stays grey: hover, and the highlighted row of a menu or command list.',
       'A value stays white: progress and a slider\'s range are amounts, not states.',
@@ -42,7 +41,7 @@ export const RULES = {
   'one-muted': {
     name: 'One Muted',
     says: 'Quiet words and icons take the brand\'s one quiet grey, never a faded copy of another colour.',
-    why: 'shadcn made quiet words by fading white, grey or red to 60, 70, 80 or 90 per cent, and on black each came out a different grey. With one Muted, quiet reads the same everywhere. Red words are red at full strength. The one fade is half strength, for what cannot be used yet: a disabled control, a step still waiting, a file still uploading.',
+    why: 'Quiet words made by fading white, grey or red to 60, 70, 80 or 90 per cent each come out a different grey on black. With one Muted, quiet reads the same everywhere. Red words are red at full strength. The one fade is half strength, for what cannot be used yet: a disabled control, a step still waiting, a file still uploading.',
     exceptions: [
       'On a blue fill, quiet words are black, since grey on blue cannot be read.',
       'Surfaces and lines may still be tints: a hover wash, an input\'s ground, a chart\'s grid.',

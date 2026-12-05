@@ -1,6 +1,4 @@
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
 @import "@brgv/thread/tokens.css";
 @import "@brgv/thread/ui.css";
 

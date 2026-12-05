@@ -1,3 +1,7 @@
+/* What the components' classes need beyond Tailwind: the enter and exit animations, the open and closed variants and
+   the accordion's keyframes. Here, so any app gets them by importing this file. */
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 @import "./wheel-menu.css";
 @import "./scroll-area.css";
 

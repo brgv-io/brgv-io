@@ -38,9 +38,9 @@ test('every file in ui/ has a component item, and every item a demo of the same 
 
 test('colours are grouped as the README lists them', () => {
   const groups = [...new Set(items.filter(i => i.kind === 'colour').map(i => i.group))]
-  assert.deepEqual(groups, ["shadcn's theme", "brgv's own", '3D roles'])
+  assert.deepEqual(groups, ['Interface', 'Brand', '3D world'])
   const edge = items.find(i => i.id === 'colour/tile-edge')
-  assert.deepEqual(edge.data, { role: 'tile-edge', value: 'oklch(1 0 0 / 10%)', source: 'shadcn default', colourOf: '#191919' })
+  assert.deepEqual(edge.data, { role: 'tile-edge', value: 'oklch(1 0 0 / 10%)', source: 'interim', colourOf: '#191919' })
 })
 
 test('the logo items point at their files', () => {

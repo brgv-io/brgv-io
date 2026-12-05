@@ -1,4 +1,6 @@
-export type Source = 'brgv' | 'shadcn default'
+/** `brgv`: a value from the approved brand kit. `interim`: a neutral stand-in for a role the brand kit has no value
+ * for yet; it goes once the kit gives one. */
+export type Source = 'brgv' | 'interim'
 
 export interface Colour {
   /** A CSS colour, written as its source writes it. */
@@ -9,26 +11,26 @@ export interface Colour {
 }
 
 const brgv = (value: string, brand: string): Colour => ({ value, source: 'brgv', brand })
-const shadcn = (value: string): Colour => ({ value, source: 'shadcn default' })
+const interim = (value: string): Colour => ({ value, source: 'interim' })
 
 const ground = brgv('#000000', 'ground')
 const raised = brgv('#141414', 'raised')
 const text = brgv('#ffffff', 'text')
-const border = shadcn('oklch(1 0 0 / 10%)')
+const border = interim('oklch(1 0 0 / 10%)')
 // Blue is the one colour of state: focus is a blue edge, and what is chosen is filled with blue.
 const ring = brgv('#3d70ff', 'blue')
-const quiet = shadcn('oklch(0.269 0 0)')
+const quiet = interim('oklch(0.269 0 0)')
 
-/** shadcn's theme variables. */
-const theme = {
+/** The interface roles: what the components read, as surfaces, words on them, lines and state. */
+const interfaceRoles = {
   background: ground,
   foreground: text,
   card: raised,
   'card-foreground': text,
   popover: raised,
   'popover-foreground': text,
-  primary: shadcn('oklch(0.922 0 0)'),
-  'primary-foreground': shadcn('oklch(0.205 0 0)'),
+  primary: interim('oklch(0.922 0 0)'),
+  'primary-foreground': interim('oklch(0.205 0 0)'),
   secondary: quiet,
   'secondary-foreground': text,
   muted: quiet,
@@ -37,7 +39,7 @@ const theme = {
   'accent-foreground': text,
   destructive: brgv('#ff3b1f', 'red'),
   border,
-  input: shadcn('oklch(1 0 0 / 15%)'),
+  input: interim('oklch(1 0 0 / 15%)'),
   ring,
   'chart-1': brgv('#3d70ff', 'blue'),
   'chart-2': brgv('#ff3b1f', 'red'),
@@ -54,8 +56,8 @@ const theme = {
   'sidebar-ring': ring,
 } as const satisfies Record<string, Colour>
 
-/** brgv's own colours. */
-const own = {
+/** The brand's own colours, by name. */
+const brandColours = {
   blue: brgv('#3d70ff', 'blue'),
   red: brgv('#ff3b1f', 'red'),
   green: brgv('#4df590', 'green'),
@@ -76,11 +78,11 @@ const world = {
   'tile-edge': border,
 } as const satisfies Record<string, Colour>
 
-/** Every colour, dark only. shadcn's theme variables first, then brgv's own, then the roles of the 3D world. */
-export const colours = { ...theme, ...own, ...world }
+/** Every colour, dark only: the interface roles, then the brand's own, then the roles of the 3D world. */
+export const colours = { ...interfaceRoles, ...brandColours, ...world }
 
 /** The colours in their three groups, by heading. */
-export const colourGroups = { "shadcn's theme": theme, "brgv's own": own, '3D roles': world } as const
+export const colourGroups = { Interface: interfaceRoles, Brand: brandColours, '3D world': world } as const
 
 export type ColourRole = keyof typeof colours
 
@@ -91,7 +93,7 @@ export const control = { height: '40px', padding: '16px', radius: '20px' } as co
 /** The rows of menus, lists and the calendar: pressed like controls but stacked, so shorter, still with round ends. */
 export const row = { height: '32px', padding: '12px', radius: '16px' } as const
 
-/** The base of shadcn's corner scale, set to the control's radius so boxes and the controls inside them share one
+/** The base of the corner scale (`--radius-sm` to `--radius-4xl`), set to the control's radius so boxes and the controls inside them share one
  * rhythm: menus (lg) hold rows (md) concentrically, cards and dialogs (xl) are rounder than the buttons they hold. */
 export const radius = { value: control.radius, source: 'brgv' } as const satisfies { value: string; source: Source }
 

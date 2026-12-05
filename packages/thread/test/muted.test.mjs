@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 
 // One Muted (`src/rules.ts`, "one-muted"): quiet words and icons take `muted-foreground`, never a faded copy of another
-// colour, and the one fade is half strength, for what cannot be used yet. Components copied from shadcn come with
+// colour, and the one fade is half strength, for what cannot be used yet. Components as the CLI adds them come with
 // grey at 60, 70 and 90 per cent; these catch them.
 const UI = new URL('../src/ui/', import.meta.url)
 const files = readdirSync(UI).filter(file => file.endsWith('.tsx')).map(file => [file, readFileSync(new URL(file, UI), 'utf8')])

@@ -4,7 +4,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@brgv/thread/ui/dropdown-menu'
 import { Compare, Sheet } from './compare.tsx'
 
-/** A press shows a fixed panel with shadcn's entrance; each press plays it again. */
+/** A press shows a fixed panel with the entrance it had before the rule; each press plays it again. */
 function Replay({ label, entrance, children }: { label: string; entrance: string; children: React.ReactNode }) {
   const [plays, setPlays] = useState(0)
   return (

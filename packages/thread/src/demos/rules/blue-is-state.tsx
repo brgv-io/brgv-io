@@ -1,7 +1,7 @@
 import { CheckIcon } from 'lucide-react'
 import { Checkbox } from '@brgv/thread/ui/checkbox'
 import { Tabs, TabsList, TabsTrigger } from '@brgv/thread/ui/tabs'
-import { Compare, SHADCN, Sheet } from './compare.tsx'
+import { Compare, BEFORE, Sheet } from './compare.tsx'
 
 const field = 'flex h-(--control-height) w-full max-w-60 items-center rounded-(--control-radius) border px-(--control-padding) text-sm'
 
@@ -11,7 +11,7 @@ export default function BlueIsState() {
       <Compare
         label="Focus"
         before={
-          <div data-sample="focus" className={field} style={{ borderColor: SHADCN.ring, boxShadow: `0 0 0 3px color-mix(in oklch, ${SHADCN.ring} 50%, transparent)` }}>
+          <div data-sample="focus" className={field} style={{ borderColor: BEFORE.ring, boxShadow: `0 0 0 3px color-mix(in oklch, ${BEFORE.ring} 50%, transparent)` }}>
             Focused field
           </div>
         }
@@ -25,11 +25,11 @@ export default function BlueIsState() {
         label="Chosen"
         before={
           <>
-            <span className="grid size-4 place-items-center rounded-[4px]" style={{ background: SHADCN.primary, color: SHADCN.primaryForeground }}>
+            <span className="grid size-4 place-items-center rounded-[4px]" style={{ background: BEFORE.primary, color: BEFORE.primaryForeground }}>
               <CheckIcon className="size-3.5" />
             </span>
             <span className="inline-flex h-(--control-height) items-center rounded-(--control-radius) bg-muted p-[3px] text-sm font-medium">
-              <span className="rounded-[calc(var(--control-radius)_-_3px)] border px-3 py-1.5" style={{ background: SHADCN.input, borderColor: SHADCN.input }}>
+              <span className="rounded-[calc(var(--control-radius)_-_3px)] border px-3 py-1.5" style={{ background: BEFORE.input, borderColor: BEFORE.input }}>
                 Preview
               </span>
               <span className="px-3 text-foreground/60">Code</span>

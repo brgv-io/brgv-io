@@ -93,7 +93,7 @@ export const PLAYGROUNDS: { readonly [Name in ComponentName]?: LazyExoticCompone
   separator: playground(() => import('./separator.tsx')),
 }
 
-/** Each rule's demo, shadcn's way beside brgv's, loaded when first shown. */
+/** Each rule's demo, the way before it beside brgv's, loaded when first shown. */
 export const RULE_DEMOS: { readonly [Name in RuleName]: LazyExoticComponent<ComponentType> } = {
   'blue-is-state': lazy(() => import('./rules/blue-is-state.tsx')),
   arrival: lazy(() => import('./rules/arrival.tsx')),
