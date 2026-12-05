@@ -1,6 +1,6 @@
 import { useCallback, useRef, type Ref, type RefCallback } from 'react'
 import { calm, ms } from '@brgv/thread/lib/arrive'
-import { feel, follow, outline, strength, type Look } from '@brgv/thread/lib/echo'
+import { feel, follow, outline, slowAt, strength, type Look } from '@brgv/thread/lib/echo'
 
 /** Echoes behind a shape that is moved about where it stands: dragged, moved by a key, or sent across by a
  * transition. Echoes mark motion (`lib/echo.ts`), so there are none until it moves: then outlines of it trail on the
@@ -162,7 +162,7 @@ export function trailBehind(shape: HTMLElement, how: Trailing | (() => Trailing)
       last = at
       still = 0
     } else still++
-    const dt = (then ? Math.min(Math.max(now - then, 0), FRAME) : 1000 / 60) / feel.slow
+    const dt = (then ? Math.min(Math.max(now - then, 0), FRAME) : 1000 / 60) / slowAt(shape)
     if (drawn && !drawn.step(last, dt) && !moved) clear()
     then = now
     if (drawn || still < PATIENCE) frame = requestAnimationFrame(look)

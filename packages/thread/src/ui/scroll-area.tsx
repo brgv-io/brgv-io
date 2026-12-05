@@ -4,7 +4,7 @@ import * as React from "react"
 import { cn } from "cn"
 import { ScrollArea as ScrollAreaPrimitive } from "radix-ui"
 import { calm, ms } from "@brgv/thread/lib/arrive"
-import { feel, follow, strength } from "@brgv/thread/lib/echo"
+import { feel, follow, slowAt, strength } from "@brgv/thread/lib/echo"
 
 /** How a scroll area's bar looks. Each one left out is taken from the scroll area around it, or else the design
  * system's own, the first value given. */
@@ -136,7 +136,7 @@ function ScrollBar({
     let before = NaN
     let follower = follow({ count: 0, rope: 1, settle: 1 })
     const draw = (now: number) => {
-      const dt = (last ? Math.min(64, now - last) : 1000 / 60) / feel.slow
+      const dt = (last ? Math.min(64, now - last) : 1000 / 60) / slowAt(track)
       last = now
       const [lead, over] = place()
       shape.style.setProperty("--at", `${lead}px`)

@@ -1,5 +1,5 @@
 import { useCallback, useRef, type Ref, type RefCallback } from 'react'
-import { echo, feel, trail, type Look, type Side } from '@brgv/thread/lib/echo'
+import { echo, feel, slowAt, trail, type Look, type Side } from '@brgv/thread/lib/echo'
 
 /** The brand's arrival (Echo, `documentation/08-motion.md`): a layer travels into place from the side it comes from,
  * trailing echoes that catch up and merge into it. Echoes mark motion, so they show only while it arrives. It is for
@@ -89,7 +89,8 @@ export function arrive(layer: HTMLElement, { from, distance, time: own, ease, de
   }
 
   const all = [lead, ...timed]
-  for (const animation of all) animation.playbackRate = 1 / feel.slow
+  const slow = slowAt(layer)
+  for (const animation of all) animation.playbackRate = 1 / slow
   // Everything starts in the same frame as the layer.
   // An arrival that another takes the place of before it starts never becomes ready.
   lead.ready.then(

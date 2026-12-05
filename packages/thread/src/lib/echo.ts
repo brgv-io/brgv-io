@@ -30,6 +30,12 @@ export const feel = {
   slow: 1,
 }
 
+/** How many times slower the motion of `el` plays: `feel.slow`, and `--slow` where a box around it sets one, as a
+ * viewer's frame does to slow only what is in it. */
+export function slowAt(el: Element) {
+  return feel.slow * (parseFloat(getComputedStyle(el).getPropertyValue('--slow')) || 1)
+}
+
 /** How one shape's echoes differ from the design system's. Each one left out is as `feel` has it. */
 export type Look = {
   /** How many outlines trail it; 0 for none. The design system's three if left out. */

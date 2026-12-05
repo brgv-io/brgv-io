@@ -34,12 +34,10 @@ test('the motion components play the brand\'s motion and keep none of their own'
 test('each knob of the motion components is a prop and a control on its page', async () => {
   const { COMPONENTS } = await import('../src/components.ts')
   const { default: docs } = await import('../src/docs.json', { with: { type: 'json' } })
-  // What a page offers that is not a prop: the speed slows the whole page.
-  const PAGE = ['speed']
   for (const file of ['arrive', 'trail']) {
     const props = docs[`component/${file}`].parts.flatMap(part => part.props.map(prop => prop.name))
     const choices = Object.keys(COMPONENTS[file].choices)
-    for (const choice of choices) assert.ok(PAGE.includes(choice) || props.includes(choice), `${file}: ${choice} is not a prop`)
+    for (const choice of choices) assert.ok(props.includes(choice), `${file}: ${choice} is not a prop`)
     for (const knob of ['echoes', 'spacing', 'taper', 'blur', 'line', 'colour', 'settle']) assert.ok(choices.includes(knob), `${file}: no control for ${knob}`)
   }
 })

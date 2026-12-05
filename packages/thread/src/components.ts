@@ -21,8 +21,6 @@ const echoes = {
   line: range('Outline (px)', "How wide the outlines are. Without it they are as wide as the thing's own border, or 2 if it has none.", 2, 0.5, 6, 0.5),
   colour: pick('Colour', "Its own is its border's colour, or the quiet grey if it has none.", 'its own', 'grey', 'white', 'blue'),
 }
-/** Not a prop: slows the whole page's motion (`feel.slow`), to look at it closely. */
-const speed = pick('Speed', "Slows everything down, for looking closely. The page's own, not a prop.", 'full', 'a quarter', 'a tenth')
 /** A time token as a number of ms. */
 const time = (name: keyof typeof motion.time) => parseFloat(motion.time[name])
 
@@ -137,7 +135,6 @@ export const COMPONENTS = {
       gap: range('Stagger (ms)', 'In a Stagger, how long after the one before each takes its turn.', time('stagger'), 0, 600, 10),
       settle: range('Merged by (ms)', 'When its last echo has merged into it, from its start; never before it has arrived.', time('settle'), 200, 3000, 10),
       ...echoes,
-      speed,
     },
   },
   trail: {
@@ -147,7 +144,6 @@ export const COMPONENTS = {
     choices: {
       ...echoes,
       settle: range('Merged by (ms)', 'How long after it stops its last echo has merged into it.', time('settle'), 200, 3000, 10),
-      speed,
     },
   },
 } as const satisfies Record<string, Component>

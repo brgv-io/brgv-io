@@ -4,11 +4,11 @@ import { Button } from '@brgv/thread/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@brgv/thread/ui/toggle-group'
 import { Trail } from '@brgv/thread/ui/trail'
 import type { ChoicesOf } from '../components.ts'
-import { COLOURS, SLOWER, Slowed } from './echoes.tsx'
+import { COLOURS } from './echoes.tsx'
 import { Row, Specimen } from './specimen.tsx'
 
 /** The echoes as chosen: each choice is a prop of `Trail`. */
-type Echoes = Omit<ChoicesOf<'trail'>, 'colour' | 'speed'> & { colour?: string }
+type Echoes = Omit<ChoicesOf<'trail'>, 'colour'> & { colour?: string }
 
 // Where the marker can be sent: how far along its track, from 0 to 1.
 const PLACES = [
@@ -61,9 +61,8 @@ function Dragged({ echoes }: { echoes: Echoes }) {
   )
 }
 
-/** A marker sent to one of three places along a track, travelling there as anything arriving does, `slow` times
- * slower. */
-function Sent({ echoes, slow }: { echoes: Echoes; slow: number }) {
+/** A marker sent to one of three places along a track, travelling there as anything arriving does. */
+function Sent({ echoes }: { echoes: Echoes }) {
   const [place, setPlace] = useState('0')
   return (
     <div className="flex w-full flex-col items-start gap-4">
@@ -77,28 +76,25 @@ function Sent({ echoes, slow }: { echoes: Echoes; slow: number }) {
       <div className="relative h-16 w-full rounded-(--control-radius) border">
         <Trail
           {...echoes}
-          className="absolute top-3 left-[calc((100%-4.5rem)*var(--at)+0.75rem)] size-10 rounded-(--control-radius) border-2 border-selected transition-[left] duration-[calc(var(--time-arrive)*var(--slow))] ease-(--ease-out) motion-reduce:transition-none"
-          style={{ '--at': place, '--slow': slow } as CSSProperties}
+          className="absolute top-3 left-[calc((100%-4.5rem)*var(--at)+0.75rem)] size-10 rounded-(--control-radius) border-2 border-selected transition-[left] duration-(--time-arrive) ease-(--ease-out) motion-reduce:transition-none"
+          style={{ '--at': place } as CSSProperties}
         />
       </div>
     </div>
   )
 }
 
-/** Every choice is a prop of `Trail`, but the speed, which is the page's. A change shows the next time a thing moves. */
-export default function TrailDemo({ colour, speed, ...choices }: ChoicesOf<'trail'>) {
+/** Every choice is a prop of `Trail`. A change shows the next time a thing moves. */
+export default function TrailDemo({ colour, ...choices }: ChoicesOf<'trail'>) {
   const echoes = { ...choices, colour: COLOURS[colour] }
   return (
-    <>
-      <Slowed by={SLOWER[speed]} />
-      <Specimen>
-        <Row label="Drag it, or move it with the arrow keys">
-          <Dragged echoes={echoes} />
-        </Row>
-        <Row label="Sent across by a press">
-          <Sent echoes={echoes} slow={SLOWER[speed]} />
-        </Row>
-      </Specimen>
-    </>
+    <Specimen>
+      <Row label="Drag it, or move it with the arrow keys">
+        <Dragged echoes={echoes} />
+      </Row>
+      <Row label="Sent across by a press">
+        <Sent echoes={echoes} />
+      </Row>
+    </Specimen>
   )
 }

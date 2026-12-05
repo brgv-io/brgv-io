@@ -1,5 +1,5 @@
 'use client'
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { fieldsOf, limitsOf, valueAt, withValues, type Docs as ItemDocs, type Field } from '@brgv/thread'
 import { ToggleGroup, ToggleGroupItem } from '@brgv/thread/ui/toggle-group'
 import { Controls } from '@/components/Controls'
@@ -11,8 +11,9 @@ import { findItem } from '@/lib/items'
 /** An item's page, one column that scrolls: the item drawn first in a bordered frame, then its name, its controls, and its docs when its package
  * gives them. The column widens on larger screens and the frame grows with it; the text under it keeps a reading
  * width, and the controls fill the column in as many columns as fit. The page keeps clear of the navigation's bar
- * (`--bar`). The frame can be zoomed, to look at the item up close (`Zoom`). Control values and the zoom live here only;
- * nothing is saved. */
+ * (`--bar`). The frame can be zoomed, to look at the item up close (`Zoom`), and slowed, to watch its motion (`useSlow`).
+ * They are the frame's, not the item's: they change nothing but what the frame shows. Control values, the zoom and the
+ * speed live here only; nothing is saved. */
 export function Viewer({ pkg, id, docs }: { pkg: string; id: string; docs?: ItemDocs }) {
   const { item } = findItem(pkg, id)!
   const fields = useMemo(() => fieldsOf(item.controls), [item])
@@ -23,6 +24,9 @@ export function Viewer({ pkg, id, docs }: { pkg: string; id: string; docs?: Item
   // What the item is drawn from: its own data, or what its frame has made of it since.
   const [base, setBase] = useState<unknown>(item.data)
   const [zoom, setZoom] = useState(1)
+  const [slow, setSlow] = useState(1)
+  const frame = useRef<HTMLElement>(null)
+  useSlow(frame, slow)
   const data = useMemo(() => withValues(base, item.controls.parse(values)), [base, item, values])
   // A change also brings every value the item works out from the others up to date, so each control shows what is drawn.
   const change = (path: string, value: unknown) => setValues(v => (item.follow ? item.follow({ ...v, [path]: value }) : { ...v, [path]: value }))
@@ -47,25 +51,15 @@ export function Viewer({ pkg, id, docs }: { pkg: string; id: string; docs?: Item
     <main id="main" tabIndex={-1} className="h-full overflow-y-auto bg-background pl-(--bar) outline-none">
       <div className="flex min-h-full flex-col">
         <div className={`${COLUMN} pt-4 sm:pt-8`}>
-          <section aria-label="Preview" className="relative grid h-[clamp(16rem,60svh,24rem)] grid-rows-[minmax(0,1fr)] overflow-clip rounded-xl border sm:h-[clamp(20rem,60svh,28rem)] lg:h-[clamp(24rem,60svh,40rem)] 2xl:h-[clamp(28rem,65svh,60rem)]">
+          <section ref={frame} aria-label="Preview" style={{ '--slow': slow } as CSSProperties} className="relative grid h-[clamp(16rem,60svh,24rem)] grid-rows-[minmax(0,1fr)] overflow-clip rounded-xl border sm:h-[clamp(20rem,60svh,28rem)] lg:h-[clamp(24rem,60svh,40rem)] 2xl:h-[clamp(28rem,65svh,60rem)]">
             <Zoom zoom={zoom}>
               {Renderer ? <Renderer data={data} set={adopt} /> : <p className="grid place-items-center p-4 type-body">No renderer for this kind yet.</p>}
             </Zoom>
           </section>
-          <ToggleGroup
-            type="single"
-            variant="outline"
-            aria-label="Zoom"
-            value={String(zoom)}
-            onValueChange={value => value && setZoom(Number(value))}
-            className="mt-2 ml-auto"
-          >
-            {ZOOMS.map(z => (
-              <ToggleGroupItem key={z} value={String(z)} aria-label={`${z * 100}%`} className="type-mono">
-                {z}×
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
+          <div className="mt-2 flex flex-wrap items-center justify-end gap-x-6 gap-y-2">
+            <FrameSetting name="Speed" value={slow} onChange={setSlow} options={SPEEDS} />
+            <FrameSetting name="Zoom" value={zoom} onChange={setZoom} options={ZOOMS} />
+          </div>
         </div>
         <header className={`${COLUMN} ${TEXT} pt-8`}>
           <h1 className="type-heading">{item.name}</h1>
@@ -83,8 +77,53 @@ export function Viewer({ pkg, id, docs }: { pkg: string; id: string; docs?: Item
   )
 }
 
+type Option = { value: number; name: string; says: string }
+
 // How much the frame can be zoomed.
-const ZOOMS = [1, 2, 4, 8]
+const ZOOMS: Option[] = [1, 2, 4, 8].map(z => ({ value: z, name: `${z}×`, says: `${z * 100}%` }))
+
+// How much the frame's motion can be slowed: how many times slower it plays.
+const SPEEDS: Option[] = [
+  { value: 1, name: '1×', says: 'Full speed' },
+  { value: 4, name: '¼×', says: 'A quarter of the speed' },
+  { value: 10, name: '⅒×', says: 'A tenth of the speed' },
+]
+
+/** One of the frame's own settings, under its name, beside the frame. */
+function FrameSetting({ name, value, onChange, options }: { name: string; value: number; onChange: (value: number) => void; options: Option[] }) {
+  return (
+    <div className="flex items-center gap-2">
+      <span aria-hidden="true" className="type-caption text-muted-foreground">{name}</span>
+      <ToggleGroup type="single" variant="outline" aria-label={name} value={String(value)} onValueChange={next => next && onChange(Number(next))}>
+        {options.map(option => (
+          <ToggleGroupItem key={option.value} value={String(option.value)} aria-label={option.says} className="type-mono">
+            {option.name}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+    </div>
+  )
+}
+
+/** Plays everything in `frame` `slow` times slower, and nothing outside it. The design system's own motion reads the
+ * frame's `--slow` as it starts (`slowAt` in thread's `lib/echo.ts`), echoes stepped by hand included; every other
+ * animation and transition in the frame is slowed here, each frame, as it appears. What opens over the page instead
+ * of in the frame, such as a menu, plays at full speed. */
+function useSlow(frame: RefObject<HTMLElement | null>, slow: number) {
+  useEffect(() => {
+    const box = frame.current
+    if (!box) return
+    const rate = 1 / slow
+    let tick = 0
+    const pace = () => {
+      for (const animation of box.getAnimations({ subtree: true })) if (animation.playbackRate !== rate) animation.playbackRate = rate
+      // Back at full speed, once is enough.
+      if (slow !== 1) tick = requestAnimationFrame(pace)
+    }
+    pace()
+    return () => cancelAnimationFrame(tick)
+  }, [frame, slow])
+}
 
 /** The frame's contents as a magnifier: laid out at the frame's size, as at 1×, and drawn `zoom` times larger, to be
  * scrolled around. Changing the zoom keeps the middle of the view where it is. A canvas is drawn larger as a picture,
