@@ -1,0 +1,92 @@
+/* The scroll area's bar (`ui/scroll-area.tsx`), its thumb drawn as the main logo draws its letters
+   (`documentation/04-logo-and-icon.md`): an outline in the logo's blend of the four colours, hatched inside at 45°
+   in the same blend, with a soft glow of it. The blend runs the length of the bar, blue at the start and violet at the
+   end in the logo's proportions, so the thumb shows the colours of where it is. Its echoes are outlines in the blend
+   too, each further one thinner (`--thin`, set as they move).
+
+   Its other looks, set by the scroll area's props on the bar: `data-thumb` filled or outlined, `data-blend` fixed on
+   the thumb, `data-glow` off.
+
+   Its measures, on the bar:
+   `--scroll-bar`: the bar's thickness.
+   `--scroll-inset`: the room between the bar's edge and the thumb.
+   `--scroll-line`: the thumb's outline.
+   `--scroll-hatch`: how far apart the hatch lines are; each is one px.
+   `--scroll-ground`: what the thumb is painted on, which hides the echoes behind it. The page's black. */
+[data-slot='scroll-area-scrollbar'] {
+  --scroll-bar: 12px;
+  --scroll-inset: 2px;
+  --scroll-line: 1.5px;
+  --scroll-hatch: 3px;
+  --scroll-ground: var(--background);
+  --blend-way: to bottom;
+  --blend: linear-gradient(var(--blend-way), var(--blue), var(--red) 29.2%, var(--green) 66.9%, var(--violet));
+  &[data-orientation='horizontal'] {
+    --blend-way: to right;
+  }
+}
+
+[data-slot='scroll-area-thumb'] {
+  background: var(--scroll-ground);
+}
+
+[data-slot='scroll-area-thumb'] > [data-part],
+[data-slot='scroll-area-echo'] {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background-image: var(--blend);
+  background-size: 100% var(--track, 100%);
+  background-position: 0 calc(-1 * var(--at, 0px));
+  pointer-events: none;
+  [data-orientation='horizontal'] > &,
+  [data-orientation='horizontal'] > * > & {
+    background-size: var(--track, 100%) 100%;
+    background-position: calc(-1 * var(--at, 0px)) 0;
+  }
+}
+
+/* An outline: the blend, kept only in a ring as wide as the line. */
+[data-slot='scroll-area-thumb'] > [data-part='line'],
+[data-slot='scroll-area-thumb'] > [data-part='glow'],
+[data-slot='scroll-area-echo'] {
+  padding: calc(var(--scroll-line) * var(--thin, 1));
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+[data-slot='scroll-area-thumb'] > [data-part='glow'] {
+  filter: blur(3px);
+  opacity: 0.6;
+}
+
+[data-slot='scroll-area-thumb'] > [data-part='hatch'] {
+  inset: var(--scroll-line);
+  mask: repeating-linear-gradient(45deg, #000 0 1px, transparent 1px var(--scroll-hatch));
+}
+
+[data-slot='scroll-area-echo'] {
+  inset: auto;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* The other looks. */
+[data-slot='scroll-area-scrollbar'][data-thumb='filled'] > [data-slot='scroll-area-thumb'] > [data-part='hatch'] {
+  mask: none;
+}
+
+[data-slot='scroll-area-scrollbar'][data-thumb='outlined'] > [data-slot='scroll-area-thumb'] > [data-part='hatch'],
+[data-slot='scroll-area-scrollbar'][data-glow='off'] > [data-slot='scroll-area-thumb'] > [data-part='glow'] {
+  display: none;
+}
+
+/* Fixed on the thumb: each part and each echo has the whole blend over its own length. */
+[data-slot='scroll-area-scrollbar'][data-blend='fixed'] > [data-slot='scroll-area-thumb'] > [data-part],
+[data-slot='scroll-area-scrollbar'][data-blend='fixed'] > [data-slot='scroll-area-echo'] {
+  background-size: 100% 100%;
+  background-position: 0 0;
+}

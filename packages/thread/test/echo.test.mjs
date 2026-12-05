@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { easing, strength, trail } from '../src/lib/echo.ts'
+import { easing, follow, strength, trail } from '../src/lib/echo.ts'
 
 // The echoes' motion (`src/lib/echo.ts`): they trail the shape while it travels and close up into it, with nothing
 // overshooting and nothing left over, whatever the journey.
@@ -70,4 +70,42 @@ test('echoes show at the brand\'s strengths, however many there are', () => {
   assert.equal(strength(0, 5), 0.62)
   assert.equal(strength(4, 5), 0.18)
   assert.equal(strength(0, 1), 0.62)
+})
+
+// A shape moved by hand (`follow`): a scroll bar's thumb dragged one way, then the other, then let go.
+const FRAME = 1000 / 60
+const run = (follower, places) => places.map(lead => follower.step(lead, FRAME))
+
+test('echoes that follow a shape by hand trail on the side it comes from, a rope apart at most', () => {
+  for (const feel of feels) {
+    const follower = follow(feel)
+    const down = run(follower, Array.from({ length: 30 }, (_, k) => k * 20))
+    const gaps = down.at(-1)
+    assert.equal(gaps.length, feel.count)
+    gaps.forEach((gap, i) => {
+      const apart = gap - (gaps[i - 1] ?? 0)
+      assert.ok(apart > 0 && apart <= feel.rope + 1e-9, `echo ${i} is ${apart}px behind going down`)
+    })
+    const up = run(follower, Array.from({ length: 30 }, (_, k) => 580 - k * 20)).at(-1)
+    assert.ok(up.every(gap => gap < 0), 'going back, they trail on the other side')
+    // Moving, they are well apart, most of a rope each.
+    assert.ok(gaps.at(-1) > feel.rope * feel.count * 0.6, `${gaps.at(-1)}px behind going down`)
+  }
+})
+
+test('echoes that follow a shape by hand have merged by the settling time once it stops', () => {
+  for (const feel of feels) {
+    const follower = follow(feel)
+    run(follower, Array.from({ length: 30 }, (_, k) => k * 40))
+    const still = Array.from({ length: Math.ceil(feel.settle / FRAME) }, () => 1160)
+    const after = run(follower, still)
+    assert.ok(Math.abs(after.at(-1).at(-1)) <= 0.25, `${after.at(-1).at(-1)}px left after ${feel.settle} ms`)
+    // Not all at once at the start: a fifth of the way through they are still apart.
+    assert.ok(Math.abs(after[Math.floor(after.length * 0.2)].at(-1)) > 1)
+    // Once it has stopped they only close up until they have merged, and never pass it by more than that.
+    for (let k = 1; k < after.length; k++) {
+      const [gap, before] = [after[k].at(-1), after[k - 1].at(-1)]
+      assert.ok((before <= 0.25 || gap <= before + 1e-9) && gap > -0.25, `${before} then ${gap}px`)
+    }
+  }
 })

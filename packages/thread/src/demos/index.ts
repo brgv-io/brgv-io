@@ -69,6 +69,8 @@ export const DEMOS: { readonly [Name in ComponentName]: LazyExoticComponent<Comp
   trace: lazy(() => import('./trace.tsx')),
   questionnaire: lazy(() => import('./questionnaire.tsx')),
   'code-block': lazy(() => import('./code-block.tsx')),
+  arrive: lazy(() => import('./arrive.tsx')),
+  trail: lazy(() => import('./trail.tsx')),
 }
 
 type Playground = ComponentType<Record<string, unknown>>

@@ -583,6 +583,177 @@
     ],
     "source": "packages/thread/src/ui/alert-dialog.tsx"
   },
+  "component/arrive": {
+    "import": "import { Arrive, Stagger } from \"@brgv/thread/ui/arrive\"",
+    "parts": [
+      {
+        "name": "Arrive",
+        "renders": "<div>",
+        "passes": "<div>",
+        "slot": "arrive",
+        "attributes": [],
+        "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "default": "false",
+            "required": false,
+            "says": "Draws your child element instead of its own, keeping its look and behaviour."
+          },
+          {
+            "name": "blur",
+            "type": "number",
+            "required": false,
+            "says": "How far out of focus the last echo is, in px. 1 if left out."
+          },
+          {
+            "name": "colour",
+            "type": "string",
+            "required": false,
+            "says": "The echoes’ colour, as CSS. Its own border’s if left out, or the quiet grey if it has none."
+          },
+          {
+            "name": "contours",
+            "type": "string",
+            "required": false,
+            "says": "A selector for the shapes inside it that get the echoes, instead of the whole of it."
+          },
+          {
+            "name": "delay",
+            "type": "number",
+            "required": false,
+            "says": "How long it waits before it starts, in ms."
+          },
+          {
+            "name": "distance",
+            "type": "number | \"edge\"",
+            "required": false,
+            "says": "How far it travels, in px; \"edge\" brings it from just past the edge of the screen. The brand’s travel if left out."
+          },
+          {
+            "name": "ease",
+            "type": "string",
+            "required": false,
+            "says": "How it travels: a CSS easing, or the name of one of the brand’s, such as \"--ease-in-out\". The brand’s ease out if left out."
+          },
+          {
+            "name": "echoes",
+            "type": "number",
+            "required": false,
+            "says": "How many echoes trail it; 0 for none. Three if left out."
+          },
+          {
+            "name": "fade",
+            "type": "boolean",
+            "required": false,
+            "says": "Whether it fades in as it travels."
+          },
+          {
+            "name": "from",
+            "type": "\"left\" | \"right\" | \"top\" | \"bottom\"",
+            "values": [
+              "left",
+              "right",
+              "top",
+              "bottom"
+            ],
+            "default": "bottom",
+            "required": false,
+            "says": "The side it comes from, which is the side its echoes trail on."
+          },
+          {
+            "name": "line",
+            "type": "number",
+            "required": false,
+            "says": "How wide the echoes’ outlines are, in px. As wide as its own border if left out, or 2 if it has none."
+          },
+          {
+            "name": "settle",
+            "type": "number",
+            "required": false,
+            "says": "When its last echo has merged into it, in ms from its start; never before it has arrived. The brand’s settle time if left out."
+          },
+          {
+            "name": "spacing",
+            "type": "number",
+            "required": false,
+            "says": "How far apart the echoes trail while it travels, in echo steps. 1.6 if left out."
+          },
+          {
+            "name": "taper",
+            "type": "number",
+            "required": false,
+            "says": "How much thinner the last echo is than the first: 0 the same, 1 down to nothing. 0.5 if left out."
+          },
+          {
+            "name": "time",
+            "type": "number",
+            "required": false,
+            "says": "How long it travels, in ms. The brand’s arrival time if left out."
+          },
+          {
+            "name": "when",
+            "type": "\"shown\" | \"seen\"",
+            "values": [
+              "shown",
+              "seen"
+            ],
+            "default": "shown",
+            "required": false,
+            "says": "When it plays: as soon as it is shown, or when it first scrolls into view. In a Stagger, the Stagger says when."
+          }
+        ]
+      },
+      {
+        "name": "Stagger",
+        "renders": "StaggerContext",
+        "attributes": [],
+        "props": [
+          {
+            "name": "children",
+            "type": "React.ReactNode",
+            "required": false,
+            "says": "What arrives, one after another."
+          },
+          {
+            "name": "gap",
+            "type": "number",
+            "required": false,
+            "says": "How long after the one before each takes its turn, in ms. The brand’s stagger if left out."
+          },
+          {
+            "name": "when",
+            "type": "\"shown\" | \"seen\"",
+            "values": [
+              "shown",
+              "seen"
+            ],
+            "default": "shown",
+            "required": false,
+            "says": "When the first one plays: as soon as it is shown, or when it first scrolls into view."
+          }
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "label": "When it appears",
+        "code": "function Replay({ children }: { children: ReactNode }) {\n  const [plays, setPlays] = useState(0)\n  return (\n    <div className=\"flex w-full flex-col items-start gap-4\">\n      <Button variant=\"outline\" onClick={() => setPlays(plays + 1)}>\n        Play again\n      </Button>\n      <div key={plays} className=\"flex w-full flex-col gap-3\">\n        {children}\n      </div>\n    </div>\n  )\n}\n\n<Replay>\n  <Arrive {...arrival} asChild>\n    <Card size=\"sm\">\n      <CardHeader>\n        <CardTitle>It travels into place</CardTitle>\n        <CardDescription>Its echoes trail on the side it comes from and merge as it stops.</CardDescription>\n      </CardHeader>\n    </Card>\n  </Arrive>\n</Replay>"
+      },
+      {
+        "label": "One after another",
+        "code": "const STEPS = [\n  { name: 'Read', says: 'The brief, and what is already there.' },\n  { name: 'Build', says: 'The smallest thing that answers it.' },\n  { name: 'Check', says: 'On a real screen, by hand.' },\n]\n\nfunction Replay({ children }: { children: ReactNode }) {\n  const [plays, setPlays] = useState(0)\n  return (\n    <div className=\"flex w-full flex-col items-start gap-4\">\n      <Button variant=\"outline\" onClick={() => setPlays(plays + 1)}>\n        Play again\n      </Button>\n      <div key={plays} className=\"flex w-full flex-col gap-3\">\n        {children}\n      </div>\n    </div>\n  )\n}\n\n<Replay>\n  <Stagger gap={gap}>\n    {STEPS.map(step => (\n      <Arrive key={step.name} {...arrival} asChild>\n        <Card size=\"sm\">\n          <CardHeader>\n            <CardTitle>{step.name}</CardTitle>\n            <CardDescription>{step.says}</CardDescription>\n          </CardHeader>\n        </Card>\n      </Arrive>\n    ))}\n  </Stagger>\n</Replay>"
+      },
+      {
+        "label": "When it first scrolls into view",
+        "code": "function Replay({ children }: { children: ReactNode }) {\n  const [plays, setPlays] = useState(0)\n  return (\n    <div className=\"flex w-full flex-col items-start gap-4\">\n      <Button variant=\"outline\" onClick={() => setPlays(plays + 1)}>\n        Play again\n      </Button>\n      <div key={plays} className=\"flex w-full flex-col gap-3\">\n        {children}\n      </div>\n    </div>\n  )\n}\n\n<Replay>\n  <div role=\"group\" aria-label=\"A box that scrolls\" tabIndex={0} className=\"h-56 w-full overflow-y-auto rounded-(--control-radius) border p-4\">\n    <p className=\"h-64 text-sm text-muted-foreground\">Scroll down. The card below arrives when it first comes into view.</p>\n    <Arrive {...arrival} when=\"seen\" asChild>\n      <Card size=\"sm\">\n        <CardHeader>\n          <CardTitle>It waited for you</CardTitle>\n          <CardDescription>It arrives once. Scroll away and back, and it is simply there.</CardDescription>\n        </CardHeader>\n      </Card>\n    </Arrive>\n  </div>\n</Replay>"
+      }
+    ],
+    "tokens": [
+      "--time-stagger"
+    ],
+    "source": "packages/thread/src/ui/arrive.tsx"
+  },
   "component/aspect-ratio": {
     "import": "import { AspectRatio } from \"@brgv/thread/ui/aspect-ratio\"",
     "parts": [
@@ -3261,14 +3432,14 @@
           },
           {
             "name": "side",
-            "type": "\"bottom\" | \"inline-start\" | \"inline-end\" | \"top\" | \"left\" | \"right\"",
+            "type": "\"bottom\" | \"inline-start\" | \"inline-end\" | \"left\" | \"right\" | \"top\"",
             "values": [
               "bottom",
               "inline-start",
               "inline-end",
-              "top",
               "left",
-              "right"
+              "right",
+              "top"
             ],
             "default": "bottom",
             "required": false,
@@ -4172,7 +4343,7 @@
           },
           {
             "name": "collisionPadding",
-            "type": "number | Partial<Record<\"top\" | \"bottom\" | \"left\" | \"right\", number>>",
+            "type": "number | Partial<Record<\"left\" | \"right\" | \"top\" | \"bottom\", number>>",
             "required": false
           },
           {
@@ -4556,7 +4727,7 @@
           },
           {
             "name": "collisionPadding",
-            "type": "number | Partial<Record<\"top\" | \"bottom\" | \"left\" | \"right\", number>>",
+            "type": "number | Partial<Record<\"left\" | \"right\" | \"top\" | \"bottom\", number>>",
             "required": false
           },
           {
@@ -5070,12 +5241,12 @@
           },
           {
             "name": "direction",
-            "type": "\"top\" | \"bottom\" | \"left\" | \"right\"",
+            "type": "\"left\" | \"right\" | \"top\" | \"bottom\"",
             "values": [
-              "top",
-              "bottom",
               "left",
-              "right"
+              "right",
+              "top",
+              "bottom"
             ],
             "required": false,
             "says": "Direction of the drawer. Can be `top` or `bottom`, `left`, `right`."
@@ -5551,7 +5722,7 @@
           },
           {
             "name": "collisionPadding",
-            "type": "number | Partial<Record<\"top\" | \"bottom\" | \"left\" | \"right\", number>>",
+            "type": "number | Partial<Record<\"left\" | \"right\" | \"top\" | \"bottom\", number>>",
             "required": false
           },
           {
@@ -5599,12 +5770,12 @@
           },
           {
             "name": "side",
-            "type": "\"top\" | \"bottom\" | \"left\" | \"right\"",
+            "type": "\"left\" | \"right\" | \"top\" | \"bottom\"",
             "values": [
-              "top",
-              "bottom",
               "left",
-              "right"
+              "right",
+              "top",
+              "bottom"
             ],
             "required": false
           },
@@ -5968,7 +6139,7 @@
           },
           {
             "name": "collisionPadding",
-            "type": "number | Partial<Record<\"top\" | \"bottom\" | \"left\" | \"right\", number>>",
+            "type": "number | Partial<Record<\"left\" | \"right\" | \"top\" | \"bottom\", number>>",
             "required": false
           },
           {
@@ -6432,7 +6603,7 @@
           },
           {
             "name": "collisionPadding",
-            "type": "number | Partial<Record<\"top\" | \"bottom\" | \"left\" | \"right\", number>>",
+            "type": "number | Partial<Record<\"left\" | \"right\" | \"top\" | \"bottom\", number>>",
             "required": false
           },
           {
@@ -6472,12 +6643,12 @@
           },
           {
             "name": "side",
-            "type": "\"top\" | \"bottom\" | \"left\" | \"right\"",
+            "type": "\"left\" | \"right\" | \"top\" | \"bottom\"",
             "values": [
-              "top",
-              "bottom",
               "left",
-              "right"
+              "right",
+              "top",
+              "bottom"
             ],
             "required": false
           },
@@ -7419,7 +7590,7 @@
           },
           {
             "name": "collisionPadding",
-            "type": "number | Partial<Record<\"top\" | \"bottom\" | \"left\" | \"right\", number>>",
+            "type": "number | Partial<Record<\"left\" | \"right\" | \"top\" | \"bottom\", number>>",
             "required": false
           },
           {
@@ -7467,12 +7638,12 @@
           },
           {
             "name": "side",
-            "type": "\"top\" | \"bottom\" | \"left\" | \"right\"",
+            "type": "\"left\" | \"right\" | \"top\" | \"bottom\"",
             "values": [
-              "top",
-              "bottom",
               "left",
-              "right"
+              "right",
+              "top",
+              "bottom"
             ],
             "required": false
           },
@@ -7836,7 +8007,7 @@
           },
           {
             "name": "collisionPadding",
-            "type": "number | Partial<Record<\"top\" | \"bottom\" | \"left\" | \"right\", number>>",
+            "type": "number | Partial<Record<\"left\" | \"right\" | \"top\" | \"bottom\", number>>",
             "required": false
           },
           {
@@ -8828,7 +8999,7 @@
           },
           {
             "name": "collisionPadding",
-            "type": "number | Partial<Record<\"top\" | \"bottom\" | \"left\" | \"right\", number>>",
+            "type": "number | Partial<Record<\"left\" | \"right\" | \"top\" | \"bottom\", number>>",
             "required": false
           },
           {
@@ -8886,12 +9057,12 @@
           },
           {
             "name": "side",
-            "type": "\"top\" | \"bottom\" | \"left\" | \"right\"",
+            "type": "\"left\" | \"right\" | \"top\" | \"bottom\"",
             "values": [
-              "top",
-              "bottom",
               "left",
-              "right"
+              "right",
+              "top",
+              "bottom"
             ],
             "required": false
           },
@@ -9894,6 +10065,16 @@
             "says": "Draws your child element instead of its own, keeping its look and behaviour."
           },
           {
+            "name": "blend",
+            "type": "\"along\" | \"fixed\"",
+            "values": [
+              "along",
+              "fixed"
+            ],
+            "required": false,
+            "says": "Where the blend lies: along the bar, so the thumb shows the colours of where it is, or fixed on the thumb, which keeps the whole blend wherever it goes."
+          },
+          {
             "name": "dir",
             "type": "\"ltr\" | \"rtl\"",
             "values": [
@@ -9903,18 +10084,59 @@
             "required": false
           },
           {
+            "name": "echoes",
+            "type": "number",
+            "required": false,
+            "says": "How many echoes trail the thumb while it moves; 0 for none. The design system's count if left out."
+          },
+          {
+            "name": "glow",
+            "type": "boolean",
+            "required": false,
+            "says": "A soft glow of the outline, as the logo has. On if left out."
+          },
+          {
+            "name": "line",
+            "type": "number",
+            "required": false,
+            "says": "The thumb's outline, in px. 1.5 if left out."
+          },
+          {
             "name": "scrollHideDelay",
             "type": "number",
             "required": false
           },
           {
-            "name": "type",
-            "type": "\"auto\" | \"hover\" | \"always\" | \"scroll\"",
+            "name": "taper",
+            "type": "boolean",
+            "required": false,
+            "says": "Whether each echo further back is thinner and softer, as the menu's are; otherwise all have the thumb's line. On if left out."
+          },
+          {
+            "name": "thickness",
+            "type": "number",
+            "required": false,
+            "says": "The bar's thickness, in px. 12 if left out."
+          },
+          {
+            "name": "thumb",
+            "type": "\"hatched\" | \"filled\" | \"outlined\"",
             "values": [
+              "hatched",
+              "filled",
+              "outlined"
+            ],
+            "required": false,
+            "says": "What fills the thumb's outline: hatch lines as in the main logo, the whole blend, or nothing."
+          },
+          {
+            "name": "type",
+            "type": "\"scroll\" | \"auto\" | \"hover\" | \"always\"",
+            "values": [
+              "scroll",
               "auto",
               "hover",
-              "always",
-              "scroll"
+              "always"
             ],
             "required": false
           }
@@ -9926,7 +10148,10 @@
         "passes": "ScrollArea.ScrollAreaScrollbar (radix-ui)",
         "slot": "scroll-area-scrollbar",
         "attributes": [
-          "data-orientation"
+          "data-orientation",
+          "data-thumb",
+          "data-blend",
+          "data-glow"
         ],
         "props": [
           {
@@ -9936,9 +10161,37 @@
             "says": "Draws your child element instead of its own, keeping its look and behaviour."
           },
           {
+            "name": "blend",
+            "type": "\"along\" | \"fixed\"",
+            "values": [
+              "along",
+              "fixed"
+            ],
+            "required": false,
+            "says": "Where the blend lies: along the bar, so the thumb shows the colours of where it is, or fixed on the thumb, which keeps the whole blend wherever it goes."
+          },
+          {
+            "name": "echoes",
+            "type": "number",
+            "required": false,
+            "says": "How many echoes trail the thumb while it moves; 0 for none. The design system's count if left out."
+          },
+          {
             "name": "forceMount",
             "type": "true",
             "required": false
+          },
+          {
+            "name": "glow",
+            "type": "boolean",
+            "required": false,
+            "says": "A soft glow of the outline, as the logo has. On if left out."
+          },
+          {
+            "name": "line",
+            "type": "number",
+            "required": false,
+            "says": "The thumb's outline, in px. 1.5 if left out."
           },
           {
             "name": "orientation",
@@ -9950,6 +10203,29 @@
             "default": "vertical",
             "required": false,
             "says": "Whether it runs across or down."
+          },
+          {
+            "name": "taper",
+            "type": "boolean",
+            "required": false,
+            "says": "Whether each echo further back is thinner and softer, as the menu's are; otherwise all have the thumb's line. On if left out."
+          },
+          {
+            "name": "thickness",
+            "type": "number",
+            "required": false,
+            "says": "The bar's thickness, in px. 12 if left out."
+          },
+          {
+            "name": "thumb",
+            "type": "\"hatched\" | \"filled\" | \"outlined\"",
+            "values": [
+              "hatched",
+              "filled",
+              "outlined"
+            ],
+            "required": false,
+            "says": "What fills the thumb's outline: hatch lines as in the main logo, the whole blend, or nothing."
           }
         ]
       }
@@ -9957,28 +10233,33 @@
     "examples": [
       {
         "label": "Tall list",
-        "code": "const MESSAGES = Array.from({ length: 30 }, (_, index) => `Message ${index + 1}`)\n\nfunction List({ count }: { count: number }) {\n  return (\n    <div className=\"flex flex-col gap-2 p-3 text-sm\">\n      {MESSAGES.slice(0, count).map((message, index) => (\n        <Fragment key={message}>\n          {index > 0 && <Separator />}\n          <span>{message}</span>\n        </Fragment>\n      ))}\n    </div>\n  )\n}\n\n<div className=\"h-48 overflow-hidden rounded-lg border\">\n  <ScrollArea type=\"always\" className=\"h-full\">\n    <List count={30} />\n  </ScrollArea>\n</div>"
+        "code": "const MESSAGES = Array.from({ length: 30 }, (_, index) => `Message ${index + 1}`)\n\nfunction List({ count }: { count: number }) {\n  return (\n    <div className=\"flex flex-col gap-2 p-3 text-sm\">\n      {MESSAGES.slice(0, count).map((message, index) => (\n        <Fragment key={message}>\n          {index > 0 && <Separator />}\n          <span>{message}</span>\n        </Fragment>\n      ))}\n    </div>\n  )\n}\n\n<div className=\"h-48 overflow-hidden rounded-lg border\">\n  <ScrollArea type=\"always\" className=\"h-full\" {...look}>\n    <List count={30} />\n  </ScrollArea>\n</div>"
+      },
+      {
+        "label": "The blend along the bar, and fixed on the thumb, scrolling together",
+        "code": "const MESSAGES = Array.from({ length: 30 }, (_, index) => `Message ${index + 1}`)\n\nfunction List({ count }: { count: number }) {\n  return (\n    <div className=\"flex flex-col gap-2 p-3 text-sm\">\n      {MESSAGES.slice(0, count).map((message, index) => (\n        <Fragment key={message}>\n          {index > 0 && <Separator />}\n          <span>{message}</span>\n        </Fragment>\n      ))}\n    </div>\n  )\n}\n\nfunction Together({ look }: { look: object }) {\n  const boxes = useRef<HTMLDivElement>(null)\n  useEffect(() => {\n    const viewports = [...(boxes.current?.querySelectorAll<HTMLElement>('[data-slot=\"scroll-area-viewport\"]') ?? [])]\n    // The one a hand moved leads; the other follows, without answering back.\n    let leading: HTMLElement | null = null\n    const follow = (event: Event) => {\n      const moved = event.currentTarget as HTMLElement\n      if (leading && leading !== moved) return\n      leading = moved\n      for (const other of viewports) if (other !== moved) other.scrollTop = moved.scrollTop\n      requestAnimationFrame(() => requestAnimationFrame(() => (leading = null)))\n    }\n    for (const viewport of viewports) viewport.addEventListener('scroll', follow, { passive: true })\n    return () => viewports.forEach(viewport => viewport.removeEventListener('scroll', follow))\n  }, [])\n  return (\n    <div ref={boxes} className=\"grid grid-cols-2 gap-3\">\n      {(['along', 'fixed'] as const).map(blend => (\n        <div key={blend} className=\"h-48 overflow-hidden rounded-lg border\">\n          <ScrollArea type=\"always\" className=\"h-full\" {...look} blend={blend}>\n            <List count={30} />\n          </ScrollArea>\n        </div>\n      ))}\n    </div>\n  )\n}\n\n<Together look={look} />"
       },
       {
         "label": "Wide row, scrolling sideways",
-        "code": "const BOXES = Array.from({ length: 10 }, (_, index) => index + 1)\n\nfunction Boxes({ rows }: { rows: number }) {\n  return (\n    <div className=\"flex w-max flex-col gap-3 p-3\">\n      {Array.from({ length: rows }, (_, row) => (\n        <div key={row} className=\"flex gap-3\">\n          {BOXES.map(box => (\n            <div key={box} className=\"flex size-20 shrink-0 items-center justify-center rounded-lg bg-muted text-sm text-muted-foreground\">\n              {row * BOXES.length + box}\n            </div>\n          ))}\n        </div>\n      ))}\n    </div>\n  )\n}\n\n<div className=\"overflow-hidden rounded-lg border\">\n  <ScrollArea type=\"always\">\n    <Boxes rows={1} />\n    <ScrollBar orientation=\"horizontal\" />\n  </ScrollArea>\n</div>"
+        "code": "const BOXES = Array.from({ length: 10 }, (_, index) => index + 1)\n\nfunction Boxes({ rows }: { rows: number }) {\n  return (\n    <div className=\"flex w-max flex-col gap-3 p-3\">\n      {Array.from({ length: rows }, (_, row) => (\n        <div key={row} className=\"flex gap-3\">\n          {BOXES.map(box => (\n            <div key={box} className=\"flex size-20 shrink-0 items-center justify-center rounded-lg bg-muted text-sm text-muted-foreground\">\n              {row * BOXES.length + box}\n            </div>\n          ))}\n        </div>\n      ))}\n    </div>\n  )\n}\n\n<div className=\"overflow-hidden rounded-lg border\">\n  <ScrollArea type=\"always\" {...look}>\n    <Boxes rows={1} />\n    <ScrollBar orientation=\"horizontal\" />\n  </ScrollArea>\n</div>"
       },
       {
         "label": "Both ways",
-        "code": "const BOXES = Array.from({ length: 10 }, (_, index) => index + 1)\n\nfunction Boxes({ rows }: { rows: number }) {\n  return (\n    <div className=\"flex w-max flex-col gap-3 p-3\">\n      {Array.from({ length: rows }, (_, row) => (\n        <div key={row} className=\"flex gap-3\">\n          {BOXES.map(box => (\n            <div key={box} className=\"flex size-20 shrink-0 items-center justify-center rounded-lg bg-muted text-sm text-muted-foreground\">\n              {row * BOXES.length + box}\n            </div>\n          ))}\n        </div>\n      ))}\n    </div>\n  )\n}\n\n<div className=\"h-48 overflow-hidden rounded-lg border\">\n  <ScrollArea type=\"always\" className=\"h-full\">\n    <Boxes rows={4} />\n    <ScrollBar orientation=\"horizontal\" />\n  </ScrollArea>\n</div>"
+        "code": "const BOXES = Array.from({ length: 10 }, (_, index) => index + 1)\n\nfunction Boxes({ rows }: { rows: number }) {\n  return (\n    <div className=\"flex w-max flex-col gap-3 p-3\">\n      {Array.from({ length: rows }, (_, row) => (\n        <div key={row} className=\"flex gap-3\">\n          {BOXES.map(box => (\n            <div key={box} className=\"flex size-20 shrink-0 items-center justify-center rounded-lg bg-muted text-sm text-muted-foreground\">\n              {row * BOXES.length + box}\n            </div>\n          ))}\n        </div>\n      ))}\n    </div>\n  )\n}\n\n<div className=\"h-48 overflow-hidden rounded-lg border\">\n  <ScrollArea type=\"always\" className=\"h-full\" {...look}>\n    <Boxes rows={4} />\n    <ScrollBar orientation=\"horizontal\" />\n  </ScrollArea>\n</div>"
       },
       {
         "label": "Bar only while the pointer is over it",
-        "code": "const MESSAGES = Array.from({ length: 30 }, (_, index) => `Message ${index + 1}`)\n\nfunction List({ count }: { count: number }) {\n  return (\n    <div className=\"flex flex-col gap-2 p-3 text-sm\">\n      {MESSAGES.slice(0, count).map((message, index) => (\n        <Fragment key={message}>\n          {index > 0 && <Separator />}\n          <span>{message}</span>\n        </Fragment>\n      ))}\n    </div>\n  )\n}\n\n<div className=\"h-32 overflow-hidden rounded-lg border\">\n  <ScrollArea className=\"h-full\">\n    <List count={30} />\n  </ScrollArea>\n</div>"
+        "code": "const MESSAGES = Array.from({ length: 30 }, (_, index) => `Message ${index + 1}`)\n\nfunction List({ count }: { count: number }) {\n  return (\n    <div className=\"flex flex-col gap-2 p-3 text-sm\">\n      {MESSAGES.slice(0, count).map((message, index) => (\n        <Fragment key={message}>\n          {index > 0 && <Separator />}\n          <span>{message}</span>\n        </Fragment>\n      ))}\n    </div>\n  )\n}\n\n<div className=\"h-32 overflow-hidden rounded-lg border\">\n  <ScrollArea className=\"h-full\" {...look}>\n    <List count={30} />\n  </ScrollArea>\n</div>"
       },
       {
         "label": "Nothing to scroll",
-        "code": "const MESSAGES = Array.from({ length: 30 }, (_, index) => `Message ${index + 1}`)\n\nfunction List({ count }: { count: number }) {\n  return (\n    <div className=\"flex flex-col gap-2 p-3 text-sm\">\n      {MESSAGES.slice(0, count).map((message, index) => (\n        <Fragment key={message}>\n          {index > 0 && <Separator />}\n          <span>{message}</span>\n        </Fragment>\n      ))}\n    </div>\n  )\n}\n\n<div className=\"h-32 overflow-hidden rounded-lg border\">\n  <ScrollArea type=\"always\" className=\"h-full\">\n    <List count={3} />\n  </ScrollArea>\n</div>"
+        "code": "const MESSAGES = Array.from({ length: 30 }, (_, index) => `Message ${index + 1}`)\n\nfunction List({ count }: { count: number }) {\n  return (\n    <div className=\"flex flex-col gap-2 p-3 text-sm\">\n      {MESSAGES.slice(0, count).map((message, index) => (\n        <Fragment key={message}>\n          {index > 0 && <Separator />}\n          <span>{message}</span>\n        </Fragment>\n      ))}\n    </div>\n  )\n}\n\n<div className=\"h-32 overflow-hidden rounded-lg border\">\n  <ScrollArea type=\"always\" className=\"h-full\" {...look}>\n    <List count={3} />\n  </ScrollArea>\n</div>"
       }
     ],
     "tokens": [
-      "--border",
-      "--ring"
+      "--echo-step",
+      "--ring",
+      "--time-settle"
     ],
     "source": "packages/thread/src/ui/scroll-area.tsx"
   },
@@ -10112,7 +10393,7 @@
           },
           {
             "name": "collisionPadding",
-            "type": "number | Partial<Record<\"top\" | \"bottom\" | \"left\" | \"right\", number>>",
+            "type": "number | Partial<Record<\"left\" | \"right\" | \"top\" | \"bottom\", number>>",
             "required": false
           },
           {
@@ -10156,12 +10437,12 @@
           },
           {
             "name": "side",
-            "type": "\"top\" | \"bottom\" | \"left\" | \"right\"",
+            "type": "\"left\" | \"right\" | \"top\" | \"bottom\"",
             "values": [
-              "top",
-              "bottom",
               "left",
-              "right"
+              "right",
+              "top",
+              "bottom"
             ],
             "required": false
           },
@@ -12327,7 +12608,7 @@
           },
           {
             "name": "collisionPadding",
-            "type": "number | Partial<Record<\"top\" | \"bottom\" | \"left\" | \"right\", number>>",
+            "type": "number | Partial<Record<\"left\" | \"right\" | \"top\" | \"bottom\", number>>",
             "required": false
           },
           {
@@ -12355,12 +12636,12 @@
           },
           {
             "name": "side",
-            "type": "\"top\" | \"bottom\" | \"left\" | \"right\"",
+            "type": "\"left\" | \"right\" | \"top\" | \"bottom\"",
             "values": [
-              "top",
-              "bottom",
               "left",
-              "right"
+              "right",
+              "top",
+              "bottom"
             ],
             "required": false
           },
@@ -12615,6 +12896,81 @@
     ],
     "source": "packages/thread/src/ui/trace.tsx"
   },
+  "component/trail": {
+    "import": "import { Trail } from \"@brgv/thread/ui/trail\"",
+    "parts": [
+      {
+        "name": "Trail",
+        "renders": "<div>",
+        "passes": "<div>",
+        "slot": "trail",
+        "attributes": [],
+        "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "default": "false",
+            "required": false,
+            "says": "Draws your child element instead of its own, keeping its look and behaviour."
+          },
+          {
+            "name": "blur",
+            "type": "number",
+            "required": false,
+            "says": "How far out of focus the last echo is, in px. 1 if left out."
+          },
+          {
+            "name": "colour",
+            "type": "string",
+            "required": false,
+            "says": "The echoes’ colour, as CSS. Its own border’s if left out, or the quiet grey if it has none."
+          },
+          {
+            "name": "echoes",
+            "type": "number",
+            "required": false,
+            "says": "How many echoes trail it; 0 for none. Three if left out."
+          },
+          {
+            "name": "line",
+            "type": "number",
+            "required": false,
+            "says": "How wide the echoes’ outlines are, in px. As wide as its own border if left out, or 2 if it has none."
+          },
+          {
+            "name": "settle",
+            "type": "number",
+            "required": false,
+            "says": "How long after it stops its last echo has merged into it, in ms. The brand’s settle time if left out."
+          },
+          {
+            "name": "spacing",
+            "type": "number",
+            "required": false,
+            "says": "How far apart the echoes trail while it moves, in echo steps. 1.6 if left out."
+          },
+          {
+            "name": "taper",
+            "type": "number",
+            "required": false,
+            "says": "How much thinner the last echo is than the first: 0 the same, 1 down to nothing. 0.5 if left out."
+          }
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "label": "Drag it, or move it with the arrow keys",
+        "code": "const NUDGE = 24\n\nfunction Dragged({ echoes }: { echoes: Echoes }) {\n  const [at, setAt] = useState({ x: 16, y: 16 })\n  const grip = useRef<{ x: number; y: number } | null>(null)\n  const go = (button: HTMLElement, x: number, y: number) => {\n    const box = button.parentElement!\n    const within = (value: number, room: number) => Math.min(Math.max(value, 0), room)\n    setAt({ x: within(x, box.clientWidth - button.offsetWidth), y: within(y, box.clientHeight - button.offsetHeight) })\n  }\n  const press = (e: PointerEvent<HTMLButtonElement>) => {\n    e.currentTarget.setPointerCapture(e.pointerId)\n    grip.current = { x: e.clientX - at.x, y: e.clientY - at.y }\n  }\n  const drag = (e: PointerEvent<HTMLButtonElement>) => {\n    if (grip.current) go(e.currentTarget, e.clientX - grip.current.x, e.clientY - grip.current.y)\n  }\n  const key = (e: KeyboardEvent<HTMLButtonElement>) => {\n    const by = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]\n    if (!by) return\n    e.preventDefault()\n    go(e.currentTarget, at.x + by[0] * NUDGE, at.y + by[1] * NUDGE)\n  }\n  return (\n    <div className=\"relative h-56 w-full touch-none overflow-clip rounded-(--control-radius) border\">\n      <Trail {...echoes} asChild>\n        <Button\n          variant=\"secondary\"\n          className=\"absolute top-0 left-0 cursor-grab active:cursor-grabbing\"\n          style={{ translate: `${at.x}px ${at.y}px` }}\n          onPointerDown={press}\n          onPointerMove={drag}\n          onPointerUp={() => (grip.current = null)}\n          onPointerCancel={() => (grip.current = null)}\n          onKeyDown={key}\n        >\n          Drag me\n        </Button>\n      </Trail>\n    </div>\n  )\n}\n\n<Dragged echoes={echoes} />"
+      },
+      {
+        "label": "Sent across by a press",
+        "code": "const PLACES = [\n  { at: '0', name: 'Left' },\n  { at: '0.5', name: 'Middle' },\n  { at: '1', name: 'Right' },\n]\n\nfunction Sent({ echoes, slow }: { echoes: Echoes; slow: number }) {\n  const [place, setPlace] = useState('0')\n  return (\n    <div className=\"flex w-full flex-col items-start gap-4\">\n      <ToggleGroup type=\"single\" variant=\"outline\" value={place} onValueChange={value => value && setPlace(value)} aria-label=\"Where the marker goes\">\n        {PLACES.map(place => (\n          <ToggleGroupItem key={place.at} value={place.at}>\n            {place.name}\n          </ToggleGroupItem>\n        ))}\n      </ToggleGroup>\n      <div className=\"relative h-16 w-full rounded-(--control-radius) border\">\n        <Trail\n          {...echoes}\n          className=\"absolute top-3 left-[calc((100%-4.5rem)*var(--at)+0.75rem)] size-10 rounded-(--control-radius) border-2 border-selected transition-[left] duration-[calc(var(--time-arrive)*var(--slow))] ease-(--ease-out) motion-reduce:transition-none\"\n          style={{ '--at': place, '--slow': slow } as CSSProperties}\n        />\n      </div>\n    </div>\n  )\n}\n\n<Sent echoes={echoes} slow={SLOWER[speed]} />"
+      }
+    ],
+    "tokens": [],
+    "source": "packages/thread/src/ui/trail.tsx"
+  },
   "component/wheel-menu": {
     "import": "import { Wheel, WheelMenu, WheelNode, withCommand } from \"@brgv/thread/ui/wheel-menu\"",
     "parts": [
@@ -12719,6 +13075,13 @@
             "says": "Extra classes for its outer element."
           },
           {
+            "name": "hover",
+            "type": "boolean",
+            "default": "true",
+            "required": false,
+            "says": "Opens the menu, every level down to the item on screen, when a mouse points at it."
+          },
+          {
             "name": "keepFrom",
             "type": "string",
             "default": "KEEP_FROM",
@@ -12749,8 +13112,8 @@
     ],
     "examples": [
       {
-        "label": "Press an icon, then a level",
-        "code": "const item = (href: string, name: string): WheelNode => ({ id: name, name, href, children: [] })\n\nconst level = (name: string, children: WheelNode[]): WheelNode => ({ id: name, name, children })\n\nconst TREE: WheelNode[] = [\n  {\n    id: 'brand',\n    name: 'Brand',\n    says: 'The colours and typefaces of a small studio.',\n    icon: 'palette',\n    children: [\n      level('colour', [level('warm', [item('#red', 'red'), item('#orange', 'orange')]), level('cool', [item('#blue', 'blue'), item('#green', 'green'), item('#violet', 'violet')])]),\n      level('type', [level('display', [item('#title', 'title'), item('#heading', 'heading')]), level('text', [item('#body', 'body'), item('#caption', 'caption')])]),\n    ],\n  },\n  { id: 'shapes', name: 'Shapes', says: 'The studio’s 3D shapes.', icon: 'shapes', children: [item('#tile', 'tile'), item('#sphere', 'sphere')] },\n  { id: 'layouts', name: 'Layouts', says: 'Nothing here yet.', icon: 'layers', children: [] },\n]\n\n<div className=\"wheel-room relative h-[34rem] w-full overflow-clip rounded-(--control-radius) border\">\n<WheelMenu tree={TREE} selected={selected} onGo={setHref} anywhere={false} label=\"Studio\" />\n<p className=\"absolute right-6 bottom-5 type-caption text-muted-foreground\">\n  On screen: <span className=\"text-foreground\">{selected.map(node => node.name).join(' › ')}</span>\n  </p>\n</div>"
+        "label": "Point at the menu, or press an icon, then a level",
+        "code": "const item = (href: string, name: string): WheelNode => ({ id: name, name, href, children: [] })\n\nconst level = (name: string, children: WheelNode[]): WheelNode => ({ id: name, name, children })\n\nconst TREE: WheelNode[] = [\n  {\n    id: 'brand',\n    name: 'Brand',\n    says: 'The colours and typefaces of a small studio.',\n    icon: 'palette',\n    children: [\n      level('colour', [level('warm', [item('#red', 'red'), item('#orange', 'orange')]), level('cool', [item('#blue', 'blue'), item('#green', 'green'), item('#violet', 'violet')])]),\n      level('type', [level('display', [item('#title', 'title'), item('#heading', 'heading')]), level('text', [item('#body', 'body'), item('#caption', 'caption')])]),\n    ],\n  },\n  { id: 'shapes', name: 'Shapes', says: 'The studio’s 3D shapes.', icon: 'shapes', children: [item('#tile', 'tile'), item('#sphere', 'sphere')] },\n  { id: 'layouts', name: 'Layouts', says: 'Nothing here yet.', icon: 'layers', children: [] },\n]\n\n<div className=\"wheel-room relative h-[34rem] w-full overflow-clip rounded-(--control-radius) border\">\n<WheelMenu tree={TREE} selected={selected} onGo={setHref} anywhere={false} hover={hover !== 'off'} label=\"Studio\" />\n<p className=\"absolute right-6 bottom-5 type-caption text-muted-foreground\">\n  On screen: <span className=\"text-foreground\">{selected.map(node => node.name).join(' › ')}</span>\n  </p>\n</div>"
       }
     ],
     "tokens": [

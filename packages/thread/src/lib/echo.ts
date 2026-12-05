@@ -7,7 +7,8 @@
  *
  * `trail` works the motion out as plain numbers; `echo` draws the outlines and plays it. Nothing here runs a frame
  * loop: the whole motion is worked out when it starts and handed to the browser, which plays it with the travel
- * itself, off the main thread. */
+ * itself, off the main thread. A shape moved by hand, whose journey is not known ahead, has `follow` instead: the same
+ * springs, stepped by whoever moves it. */
 
 export type Side = 'left' | 'right' | 'top' | 'bottom'
 
@@ -27,6 +28,22 @@ export const feel = {
   plain: 'var(--muted-foreground)',
   /** How many times slower everything plays, for looking closely. */
   slow: 1,
+}
+
+/** How one shape's echoes differ from the design system's. Each one left out is as `feel` has it. */
+export type Look = {
+  /** How many outlines trail it; 0 for none. The design system's three if left out. */
+  echoes?: number
+  /** How far apart they trail while it travels, in echo steps (`--echo-step`). 1.6 if left out. */
+  spacing?: number
+  /** How much thinner the last outline is than the first: 0 the same, 1 down to nothing. 0.5 if left out. */
+  taper?: number
+  /** How far out of focus the last outline is, in px. 1 if left out. */
+  blur?: number
+  /** How wide the outlines are, in px. As wide as its own border if left out, or 2 if it has none. */
+  line?: number
+  /** The outlines' colour, as CSS. Its own border's if left out, or the quiet grey if it has none. */
+  colour?: string
 }
 
 /** How strongly each echo shows, nearest first: the brand's 62, 36 and 18%, spread over however many there are. */
@@ -143,6 +160,87 @@ export function trail(journey: Journey, { count, rope, settle }: { count: number
   return worked
 }
 
+// How many ropes' length an echo that follows a shape by hand may really fall behind. Further than one, so that it is
+// drawn a whole rope behind while the shape moves fast; not much further, so that it can close up in time.
+const HOLD = 3
+
+/** How stiff the springs are, a second, for echoes that follow a shape moved by hand to close up into it by `settle`
+ * once it stops: from as far behind as they may fall, the last echo has merged at `settle`. */
+export function stiffness({ count, rope, settle }: { count: number; rope: number; settle: number }) {
+  const end = Math.max(Math.ceil(settle), 1)
+  const merged = (omega: number) => {
+    const pull = 1 - Math.exp(-omega / 1000)
+    const half = Array.from({ length: count }, (_, i) => -rope * HOLD * (i + 1))
+    const at = [...half]
+    for (let t = 1; t <= end; t++) {
+      let ahead = 0
+      for (let i = 0; i < count; i++) {
+        half[i] += (ahead - half[i]) * pull
+        at[i] += (half[i] - at[i]) * pull
+        ahead = at[i]
+      }
+    }
+    return -at[count - 1] <= MERGED
+  }
+  let soft = 0.5
+  let stiff = 2000
+  for (let i = 0; i < 24 && count; i++) {
+    const middle = Math.sqrt(soft * stiff)
+    if (merged(middle)) stiff = middle
+    else soft = middle
+  }
+  return stiff
+}
+
+export type Follower = {
+  /** Moves the echoes on by `dt` ms behind a shape now at `lead` px, and gives how far behind it each one is, nearest
+   * first: positive when the shape has come from smaller values, negative when from larger. */
+  step: (lead: number, dt: number) => number[]
+  /** Puts every echo on the shape at `lead`, merged. */
+  rest: (lead: number) => void
+}
+
+/** Echoes behind a shape that is moved by hand, such as a scroll bar's thumb, where the journey is not known ahead:
+ * the same springs and rope as `trail`, stepped as the shape moves. They trail on the side it comes from, whichever
+ * way it goes, and close up into it by `settle` once it stops. */
+export function follow({ count, rope, settle }: { count: number; rope: number; settle: number }): Follower {
+  const omega = stiffness({ count, rope, settle })
+  let half: number[] = []
+  let at: number[] = []
+  const rest = (lead: number) => {
+    half = Array.from({ length: count }, () => lead)
+    at = [...half]
+  }
+  rest(0)
+  return {
+    rest,
+    step(lead, dt) {
+      // Long frames are taken a millisecond at a time at most a hundred times, as `trail` takes them.
+      const parts = Math.min(100, Math.max(1, Math.ceil(dt)))
+      const pull = 1 - Math.exp(-omega * (dt / parts) / 1000)
+      for (let k = 0; k < parts; k++) {
+        let ahead = lead
+        for (let i = 0; i < count; i++) {
+          half[i] += (ahead - half[i]) * pull
+          at[i] += (half[i] - at[i]) * pull
+          // Held for real, a few ropes behind at most, so that however fast the shape went it closes up in time.
+          const held = ahead - rope * HOLD * Math.tanh((ahead - at[i]) / (rope * HOLD))
+          half[i] += held - at[i]
+          at[i] = held
+          ahead = at[i]
+        }
+      }
+      let ahead = lead
+      let gap = 0
+      return at.map(place => {
+        gap += rope * Math.tanh((ahead - place) / rope)
+        ahead = place
+        return gap
+      })
+    },
+  }
+}
+
 const AXIS = { left: ['X', -1], right: ['X', 1], top: ['Y', -1], bottom: ['Y', 1] } as const
 
 /** The room behind a box `width` by `height` with corners of radius `corner`, on the side `from`, as far out as
@@ -159,6 +257,17 @@ function behind(from: Side, width: number, height: number, corner: number, reach
   )
 }
 
+/** The line a shape's echoes are drawn with, from its computed style: as wide as its border and in its colour, or
+ * `feel.line` in the quiet grey if it has none. A border that is there but clear, kept only to hold its room, is
+ * none. A line or a colour given in `look` is taken instead. */
+export function outline(box: CSSStyleDeclaration, look: Look = {}) {
+  const own = /[,/]\s*0\)$/.test(box.borderTopColor) ? 0 : parseFloat(box.borderTopWidth)
+  return {
+    line: look.line ?? (own || feel.line),
+    colour: look.colour ?? (own ? box.borderTopColor : feel.plain === 'currentColor' ? box.color : feel.plain),
+  }
+}
+
 type Echo = {
   /** The side the shape comes from, which is the side its echoes trail on. */
   from: Side
@@ -167,6 +276,8 @@ type Echo = {
   step: number
   /** How long the echoes wait before they start, in ms. */
   delay?: number
+  /** How these echoes are drawn, where not as the design system's. Their number and spacing are the trail's. */
+  look?: Look
 }
 
 /** Draws the echoes of `shape` and plays `trail` on them: outlines of its box, with its corners, in its border's
@@ -175,17 +286,17 @@ type Echo = {
  * were solid. Each fades as it closes up on the one before, and the room is taken away when the last has merged; until
  * then it keeps to the shape's box if that changes. Returns the room, which keeps the shape's place and so must travel
  * as the shape does unless it is inside what travels, and the echoes' animations. */
-export function echo(shape: HTMLElement, { from, trail, step, delay = 0 }: Echo) {
+export function echo(shape: HTMLElement, { from, trail, step, delay = 0, look = {} }: Echo) {
   const holder = shape.parentElement
   const count = trail.gaps.length
   if (!holder || !count || !shape.offsetWidth || !shape.offsetHeight) return
   const box = getComputedStyle(shape)
   const fixed = box.position === 'fixed'
   if (!fixed && getComputedStyle(holder).position === 'static') holder.style.position = 'relative'
-  const own = parseFloat(box.borderTopWidth)
-  const line = own || feel.line
-  const colour = own ? box.borderTopColor : feel.plain === 'currentColor' ? box.color : feel.plain
-  const reach = Math.max(...trail.gaps[count - 1]) + line + 2 * feel.blur
+  const { line, colour } = outline(box, look)
+  const taper = look.taper ?? feel.taper
+  const blur = look.blur ?? feel.blur
+  const reach = Math.max(...trail.gaps[count - 1]) + line + 2 * blur
   const [axis, sign] = AXIS[from]
   const samples = trail.away.length - 1
 
@@ -212,9 +323,9 @@ export function echo(shape: HTMLElement, { from, trail, step, delay = 0 }: Echo)
       position: 'absolute',
       inset: '0',
       boxSizing: 'border-box',
-      border: `${line * (1 - feel.taper * depth)}px solid ${colour}`,
+      border: `${line * (1 - taper * depth)}px solid ${colour}`,
       borderRadius: box.borderRadius,
-      filter: feel.blur ? `blur(${feel.blur * depth}px)` : '',
+      filter: blur ? `blur(${blur * depth}px)` : '',
       opacity: '0',
       willChange: 'transform, opacity',
     })

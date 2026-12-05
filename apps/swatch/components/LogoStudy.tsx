@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import type { Settings } from '@brgv/logo'
+import type { Attached } from '@brgv/logo/attach'
 import type { Motion } from '@brgv/logo/live'
 import { Logo } from '@brgv/logo/react'
 import { Button } from '@brgv/thread/ui/button'
@@ -32,7 +33,7 @@ const ECHOES: Record<string, Partial<Settings>> = {
 export function LogoStudy() {
   const [chosen, setChosen] = useState(SAVED)
   const [round, setRound] = useState(0)
-  const controls = useRef<{ wiggle(): void } | null>(null)
+  const controls = useRef<Pick<Attached, 'wiggle'> | null>(null)
   const settings: Partial<Settings> = {
     ...ECHOES[chosen.echoes],
     ...(chosen.colour === 'no' && { colourReact: 'none' }),

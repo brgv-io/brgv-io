@@ -1,4 +1,5 @@
 @import "./wheel-menu.css";
+@import "./scroll-area.css";
 
 /* The design system's components, what they are built with and their demos, for Tailwind to find their classes. */
 @source "./ui";

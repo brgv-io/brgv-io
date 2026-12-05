@@ -116,7 +116,7 @@ The first 31 are shadcn's theme variables; then brgv's own colours; then the rol
 The components are copied from shadcn, which brings its own habits. Four rules, decided by Bhargav on 2026-12-03 from the wheel menu study, turn them into brgv's. The rules are written once, in `src/rules.ts`, and shipped as items of kind `rule`, so swatch shows each at `/thread/rule/<name>` with why it holds, where it does not apply, the test that guards it, and shadcn's way beside brgv's.
 
 - **Blue is the one colour of state** (`rule/blue-is-state`), guarded by `test/state.test.mjs`.
-- **Arrival** (`rule/arrival`), with `useArrive` and `arrive` in `lib/arrive.ts`, guarded by `test/motion.test.mjs`. The echoes themselves, outlines that trail a shape and merge into it, are drawn and moved by `lib/echo.ts`, guarded by `test/echo.test.mjs`.
+- **Arrival** (`rule/arrival`), with `useArrive` and `arrive` in `lib/arrive.ts`, or the `Arrive` component (see Motion below), guarded by `test/motion.test.mjs`. The echoes themselves, outlines that trail a shape and merge into it, are drawn and moved by `lib/echo.ts`, guarded by `test/echo.test.mjs`.
 - **One Muted** (`rule/one-muted`), guarded by `test/muted.test.mjs`.
 - **Reading text starts at the left** (`rule/reading-left`), guarded by `test/align.test.mjs`.
 
@@ -182,3 +182,15 @@ The CSS names the families; the app loads them (swatch uses `next/font/google`).
 | `--echo-step` | 7px: between one echo and the next, at rest |
 
 Nothing bounces or overshoots.
+
+### Motion components
+
+The viewer's Motion group. Each hands a piece of the brand's motion to anything, and adds none of its own: the times, the travel and the echoes are the tokens above and `lib/echo.ts`.
+
+- `Arrive` (`ui/arrive`): the arrival around anything that is not already a layer of thread's. It travels in from the side it comes from (`from`), trailing echoes that merge into it, once, when it is shown or when it first scrolls into view (`when="seen"`). The brand keeps one moment per page: use it when the page opens or a section first appears, not on every block.
+- `Stagger` (`ui/arrive`): gives each `Arrive` inside it its turn, in the order they stand on the page, `--time-stagger` apart. It draws nothing itself.
+- `Trail` (`ui/trail`, with `useTrail` and `trailBehind` in `lib/trail.ts`): echoes for a shape that is moved about where it stands, by a drag, a key or a transition of its own. None at rest; they trail on the side it comes from while it moves and merge into it by `--time-settle` once it stops. Scrolling trails nothing.
+
+Each one's motion can be given its own values as props, to try another out; left out, it is the brand's. `Arrive`: `distance`, `time`, `ease`, `delay`, `fade`, `settle`. `Stagger`: `gap`. `Arrive` and `Trail`, for their echoes: `echoes` (how many), `spacing`, `taper`, `blur`, `line`, `colour`, and `settle` (when the last has merged). In `lib/`, `arrive`, `trailBehind` and `useTrail` take the same. Every one of them is a control on the component's page in the viewer, with a speed to slow the page down; a value that proves better there belongs in the tokens or in `feel`, not on each use.
+
+Under reduced motion all three show their contents at rest.

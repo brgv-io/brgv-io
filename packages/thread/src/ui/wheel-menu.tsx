@@ -37,6 +37,8 @@ type Props = {
   /** The media query of screens wide enough for the closed menu to keep the level of the item on screen without
    * covering the page. Narrower, the closed menu shows only its bar, and pages keep clear of the bar. */
   keepFrom?: string
+  /** Whether pointing at the menu with a mouse opens it, every level down to the item on screen. */
+  hover?: boolean
   label?: string
   className?: string
 }
@@ -307,7 +309,8 @@ const middle = (nodes: readonly WheelNode[]): WheelNode | undefined => nodes[(no
  * Pressing an icon opens its first level, or closes the levels. Pressing an item goes to it. Closed on a screen wide enough (`keepFrom`), the menu keeps only the level of the item on
  * screen, which is where you are, and hides the bar; pointing at that level, touching it or moving the keyboard into
  * it brings the bar back. On a narrower screen, where that level would cover the page, the closed menu is only its
- * bar. It closes when the cursor leaves it.
+ * bar. Pointing at it with a mouse (`hover`) opens it, every level down to the item on screen. It closes when the
+ * cursor leaves it.
  *
  * From anywhere on the screen, scrolling with the command key held turns the current layer (the bar or one of the
  * wheels; its lens is the strong one), and with shift as well it moves to the next or the previous layer. Letting
@@ -315,7 +318,7 @@ const middle = (nodes: readonly WheelNode[]): WheelNode | undefined => nodes[(no
  *
  * It lies over the nearest positioned box, which takes the `wheel-room` class for the menu's measures; `--bar` is
  * the room the bar covers. */
-export function WheelMenu({ tree, selected, onGo, link, onSearch, anywhere = true, keepFrom = KEEP_FROM, label = 'Packages', className }: Props) {
+export function WheelMenu({ tree, selected, onGo, link, onSearch, anywhere = true, keepFrom = KEEP_FROM, hover = true, label = 'Packages', className }: Props) {
   const root = useRef<HTMLElement>(null)
   const levels = useRef<HTMLDivElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -461,6 +464,15 @@ export function WheelMenu({ tree, selected, onGo, link, onSearch, anywhere = tru
     setLayer(undefined)
     setDepth(1)
     cardChosen.current = false
+  }
+  /** Opens every level down to the item on screen, resting each wheel on the way to it. */
+  const expand = () => {
+    if (open || !selected.length) return
+    cardChosen.current = false
+    setTurned(undefined)
+    setLayer(undefined)
+    setDepth(Math.max(1, selected.filter(node => !node.href).length))
+    setOpen(true)
   }
   const toggle = (entry: WheelNode) => {
     if (open && entry === path[0]) return close()
@@ -646,6 +658,7 @@ export function WheelMenu({ tree, selected, onGo, link, onSearch, anywhere = tru
           inside.current = true
           clearTimeout(timer.current)
           setNear(true)
+          if (hover) expand()
         }}
         onPointerDown={() => setNear(true)}
         onFocus={() => setNear(true)}

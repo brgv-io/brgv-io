@@ -1,6 +1,7 @@
 'use client'
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { fieldsOf, limitsOf, valueAt, withValues, type Docs as ItemDocs, type Field } from '@brgv/thread'
+import { ToggleGroup, ToggleGroupItem } from '@brgv/thread/ui/toggle-group'
 import { Controls } from '@/components/Controls'
 import { Docs } from '@/components/Docs'
 import { PLAYGROUNDS, RENDERERS } from '@/components/renderers'
@@ -10,7 +11,8 @@ import { findItem } from '@/lib/items'
 /** An item's page, one column that scrolls: the item drawn first in a bordered frame, then its name, its controls, and its docs when its package
  * gives them. The column widens on larger screens and the frame grows with it; the text under it keeps a reading
  * width, and the controls fill the column in as many columns as fit. The page keeps clear of the navigation's bar
- * (`--bar`). Control values live here only; nothing is saved. */
+ * (`--bar`). The frame can be zoomed, to look at the item up close (`Zoom`). Control values and the zoom live here only;
+ * nothing is saved. */
 export function Viewer({ pkg, id, docs }: { pkg: string; id: string; docs?: ItemDocs }) {
   const { item } = findItem(pkg, id)!
   const fields = useMemo(() => fieldsOf(item.controls), [item])
@@ -20,6 +22,7 @@ export function Viewer({ pkg, id, docs }: { pkg: string; id: string; docs?: Item
   const [values, setValues] = useState<Record<string, unknown>>({ ...itemDefaults, ...playDefaults })
   // What the item is drawn from: its own data, or what its frame has made of it since.
   const [base, setBase] = useState<unknown>(item.data)
+  const [zoom, setZoom] = useState(1)
   const data = useMemo(() => withValues(base, item.controls.parse(values)), [base, item, values])
   // A change also brings every value the item works out from the others up to date, so each control shows what is drawn.
   const change = (path: string, value: unknown) => setValues(v => (item.follow ? item.follow({ ...v, [path]: value }) : { ...v, [path]: value }))
@@ -44,9 +47,25 @@ export function Viewer({ pkg, id, docs }: { pkg: string; id: string; docs?: Item
     <main id="main" tabIndex={-1} className="h-full overflow-y-auto bg-background pl-(--bar) outline-none">
       <div className="flex min-h-full flex-col">
         <div className={`${COLUMN} pt-4 sm:pt-8`}>
-          <section aria-label="Preview" className="relative grid h-[clamp(16rem,60svh,24rem)] grid-rows-[minmax(0,1fr)] overflow-hidden rounded-xl border sm:h-[clamp(20rem,60svh,28rem)] lg:h-[clamp(24rem,60svh,40rem)] 2xl:h-[clamp(28rem,65svh,60rem)]">
-            {Renderer ? <Renderer data={data} set={adopt} /> : <p className="grid place-items-center p-4 type-body">No renderer for this kind yet.</p>}
+          <section aria-label="Preview" className="relative grid h-[clamp(16rem,60svh,24rem)] grid-rows-[minmax(0,1fr)] overflow-clip rounded-xl border sm:h-[clamp(20rem,60svh,28rem)] lg:h-[clamp(24rem,60svh,40rem)] 2xl:h-[clamp(28rem,65svh,60rem)]">
+            <Zoom zoom={zoom}>
+              {Renderer ? <Renderer data={data} set={adopt} /> : <p className="grid place-items-center p-4 type-body">No renderer for this kind yet.</p>}
+            </Zoom>
           </section>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            aria-label="Zoom"
+            value={String(zoom)}
+            onValueChange={value => value && setZoom(Number(value))}
+            className="mt-2 ml-auto"
+          >
+            {ZOOMS.map(z => (
+              <ToggleGroupItem key={z} value={String(z)} aria-label={`${z * 100}%`} className="type-mono">
+                {z}×
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
         </div>
         <header className={`${COLUMN} ${TEXT} pt-8`}>
           <h1 className="type-heading">{item.name}</h1>
@@ -61,6 +80,34 @@ export function Viewer({ pkg, id, docs }: { pkg: string; id: string; docs?: Item
         {docs && <Docs docs={docs} playground={played || undefined} />}
       </div>
     </main>
+  )
+}
+
+// How much the frame can be zoomed.
+const ZOOMS = [1, 2, 4, 8]
+
+/** The frame's contents as a magnifier: laid out at the frame's size, as at 1×, and drawn `zoom` times larger, to be
+ * scrolled around. Changing the zoom keeps the middle of the view where it is. A canvas is drawn larger as a picture,
+ * so it blurs. */
+function Zoom({ zoom, children }: { zoom: number; children: ReactNode }) {
+  const pan = useRef<HTMLDivElement>(null)
+  const was = useRef(zoom)
+  useLayoutEffect(() => {
+    const box = pan.current
+    if (!box || was.current === zoom) return
+    const by = zoom / was.current
+    was.current = zoom
+    box.scrollLeft = (box.scrollLeft + box.clientWidth / 2) * by - box.clientWidth / 2
+    box.scrollTop = (box.scrollTop + box.clientHeight / 2) * by - box.clientHeight / 2
+  }, [zoom])
+  return (
+    <div ref={pan} data-zoom={zoom} className={zoom > 1 ? 'size-full overflow-auto overscroll-contain' : 'size-full'}>
+      <div style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}>
+        <div className="origin-top-left" style={{ width: `${100 / zoom}%`, height: `${100 / zoom}%`, transform: zoom > 1 ? `scale(${zoom})` : undefined }}>
+          {children}
+        </div>
+      </div>
+    </div>
   )
 }
 

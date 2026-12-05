@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { Control } from './item.ts'
+import { motion } from './tokens.ts'
 
 /** One of a list, under the title a viewer shows it by and what it does; the first is the default. */
 const pick = <const Options extends readonly [string, ...string[]]>(title: string, says: string, ...options: Options) => ({ value: options[0] as Options[number], control: z.enum(options).meta({ title, description: says }) })
@@ -10,11 +11,26 @@ const range = (title: string, says: string, value: number, min: number, max: num
 const orientation = pick('Orientation', 'Lays its parts out in a row or in a column.', 'horizontal', 'vertical')
 const align = pick('Align', 'Which side of the chat it sits on: the start for the other person, the end for you.', 'start', 'end')
 
+/** A motion demo's choices about the echoes, each a prop of `Arrive` and of `Trail`. They start at the design system's
+ * values (`feel` in `lib/echo.ts`, which this file must not reach: a test holds the two together). */
+const echoes = {
+  echoes: range('Echoes', 'How many outlines trail it; 0 for none.', 3, 0, 6, 1),
+  spacing: range('Apart (echo steps)', `How far apart they trail while it moves, in steps of ${motion.distance['echo-step']}.`, 1.6, 0.4, 4, 0.2),
+  taper: range('Taper', 'How much thinner the last outline is than the first: 0 the same, 1 down to nothing.', 0.5, 0, 1, 0.1),
+  blur: range('Blur (px)', 'How far out of focus the last outline is.', 1, 0, 4, 0.5),
+  line: range('Outline (px)', "How wide the outlines are. Without it they are as wide as the thing's own border, or 2 if it has none.", 2, 0.5, 6, 0.5),
+  colour: pick('Colour', "Its own is its border's colour, or the quiet grey if it has none.", 'its own', 'grey', 'white', 'blue'),
+}
+/** Not a prop: slows the whole page's motion (`feel.slow`), to look at it closely. */
+const speed = pick('Speed', "Slows everything down, for looking closely. The page's own, not a prop.", 'full', 'a quarter', 'a tenth')
+/** A time token as a number of ms. */
+const time = (name: keyof typeof motion.time) => parseFloat(motion.time[name])
+
 type Choice = { readonly value: string | number; readonly control: Control }
 
 export interface Component {
   readonly name: string
-  readonly group: 'Actions' | 'Inputs' | 'Layout' | 'Navigation' | 'Overlays' | 'Feedback' | 'Data' | 'Chat'
+  readonly group: 'Actions' | 'Inputs' | 'Layout' | 'Navigation' | 'Overlays' | 'Feedback' | 'Data' | 'Chat' | 'Motion'
   readonly says: string
   /** What its demo lets a viewer change, by the name the demo takes it under. */
   readonly choices?: Readonly<Record<string, Choice>>
@@ -46,7 +62,20 @@ export const COMPONENTS = {
   separator: { name: 'Separator', group: 'Layout', says: 'A thin line between things, across or upright.' },
   'aspect-ratio': { name: 'Aspect ratio', group: 'Layout', says: 'Holds a box at a fixed shape, whatever its width.' },
   resizable: { name: 'Resizable', group: 'Layout', says: 'Panels that share a space, resized by dragging a handle.', choices: { orientation } },
-  'scroll-area': { name: 'Scroll area', group: 'Layout', says: 'A box that scrolls its contents behind a thin bar.' },
+  'scroll-area': {
+    name: 'Scroll area',
+    group: 'Layout',
+    says: 'A box that scrolls its contents behind a thin bar, its thumb drawn as the logo is.',
+    choices: {
+      thumb: pick('Thumb', "What fills the thumb's outline: hatch lines as in the logo, the whole blend, or nothing.", 'hatched', 'filled', 'outlined'),
+      blend: pick('Blend', 'Along the bar, the thumb shows the colours of where it is; fixed, it keeps the whole blend wherever it goes.', 'along', 'fixed'),
+      glow: pick('Glow', 'A soft glow of the outline, as the logo has.', 'on', 'off'),
+      echoes: range('Echoes', 'How many outlines trail the thumb while it moves.', 3, 0, 5, 1),
+      taper: pick('Echoes further back', "Tapered: each is thinner and softer, as the menu's. Even: all keep the thumb's line.", 'tapered', 'even'),
+      thickness: range('Thickness (px)', "The bar's thickness.", 12, 6, 24, 2),
+      line: range('Outline (px)', "The thumb's outline.", 1.5, 0.5, 3, 0.5),
+    },
+  },
   collapsible: { name: 'Collapsible', group: 'Layout', says: 'A section that folds away behind a button.' },
   accordion: { name: 'Accordion', group: 'Layout', says: 'A stack of headings that each open a section below.' },
   item: { name: 'Item', group: 'Layout', says: 'A row with a picture, a title, a line and actions.', choices: { size: pick('Size', 'How tall the row is and how much room it leaves around its parts.', 'default', 'sm', 'xs') } },
@@ -59,7 +88,7 @@ export const COMPONENTS = {
   menubar: { name: 'Menubar', group: 'Navigation', says: 'A row of menus, like the one along the top of a desktop app.' },
   sidebar: { name: 'Sidebar', group: 'Navigation', says: 'A column of navigation down one side of the screen.' },
   command: { name: 'Command', group: 'Navigation', says: 'A search box over a list of commands, driven by the keyboard.' },
-  'wheel-menu': { name: 'Wheel menu', group: 'Navigation', says: 'A bar of icons whose levels open as turning wheels; closed, it keeps the level you are in.' },
+  'wheel-menu': { name: 'Wheel menu', group: 'Navigation', says: 'A bar of icons whose levels open as turning wheels; closed, it keeps the level you are in.', choices: { hover: pick('Open on hover', 'Pointing at the menu with a mouse opens every level down to the item on screen.', 'on', 'off') } },
 
   dialog: { name: 'Dialog', group: 'Overlays', says: 'A window over the page that waits for an answer.' },
   'alert-dialog': { name: 'Alert dialog', group: 'Overlays', says: 'A window that stops you until you answer yes or no.' },
@@ -93,6 +122,34 @@ export const COMPONENTS = {
   trace: { name: 'Trace', group: 'Chat', says: 'The steps an agent took, line by line, some opening for more.' },
   questionnaire: { name: 'Questionnaire', group: 'Chat', says: 'Questions asked one at a time, by choice or by typing.' },
   'code-block': { name: 'Code block', group: 'Chat', says: 'Code in a frame, coloured, with a title and a copy button.' },
+
+  arrive: {
+    name: 'Arrive',
+    group: 'Motion',
+    says: 'Brings a thing in from the side it comes from, trailing echoes that merge into it.',
+    choices: {
+      from: pick('From', 'The side it comes from, which is the side its echoes trail on.', 'bottom', 'left', 'top', 'right'),
+      distance: range('Travel (px)', 'How far it travels.', parseFloat(motion.distance.travel), 0, 240, 4),
+      time: range('Travel time (ms)', 'How long it travels.', time('arrive'), 100, 2000, 10),
+      ease: pick('Easing', "How it travels: easing out, the brand's arrival; easing in and out; or at an even pace.", 'out', 'in and out', 'even'),
+      delay: range('Wait (ms)', 'How long it waits before it starts.', 0, 0, 1000, 50),
+      fade: pick('Fade', 'Whether it fades in as it travels. As built, one by itself does not and those in a Stagger do.', 'as built', 'on', 'off'),
+      gap: range('Stagger (ms)', 'In a Stagger, how long after the one before each takes its turn.', time('stagger'), 0, 600, 10),
+      settle: range('Merged by (ms)', 'When its last echo has merged into it, from its start; never before it has arrived.', time('settle'), 200, 3000, 10),
+      ...echoes,
+      speed,
+    },
+  },
+  trail: {
+    name: 'Trail',
+    group: 'Motion',
+    says: 'Gives a thing echoes while it is moved about; they merge into it when it stops.',
+    choices: {
+      ...echoes,
+      settle: range('Merged by (ms)', 'How long after it stops its last echo has merged into it.', time('settle'), 200, 3000, 10),
+      speed,
+    },
+  },
 } as const satisfies Record<string, Component>
 
 export type ComponentName = keyof typeof COMPONENTS
