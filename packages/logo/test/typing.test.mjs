@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { render, pose, still, clean } from '../src/engine.ts'
 import { LOOKS } from '../src/kit.ts'
-import { KEYS, TYPED_MS, typing } from '../src/typing.ts'
+import { KEYS, MIN_MS, TYPED_MS, typing } from '../src/typing.ts'
 
 const MAIN = LOOKS['brgv-main'].settings
 
@@ -28,7 +28,7 @@ test('the cursor stands before b, then after each letter, always further right a
   assert.match(t.cursorFill, /^url\(#typedw\)$/)
 })
 
-test('letters are typed in order, and the typing ends before the wait is long', () => {
+test('letters are typed in order, and the typing ends well inside the least time a loading screen stays', () => {
   for (let i = 1; i < 4; i++) assert.ok(KEYS[i] > KEYS[i - 1])
-  assert.ok(TYPED_MS > KEYS[3] && TYPED_MS < 1600)
+  assert.ok(TYPED_MS > KEYS[3] && TYPED_MS + 1000 <= MIN_MS, 'the cursor blinks for a second or more after the typing')
 })

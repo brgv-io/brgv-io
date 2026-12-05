@@ -7,7 +7,7 @@ import { RINGS, RING_PICKED, activeOf, buildRing, shownRing, trialsOf } from '@b
 import { LIGHT, flatPlate, light, makeTiles, openStage, tileGrid, type DrawnTiles, type Stage, type Xyz } from '@brgv/loom'
 import { Loading } from '@brgv/logo/loading'
 import { Logo } from '@brgv/logo/react'
-import { TYPED_MS } from '@brgv/logo/typing'
+import { MIN_MS } from '@brgv/logo/typing'
 import { colourOf } from '@brgv/thread'
 import { Arrive } from '@brgv/thread/ui/arrive'
 import { Button } from '@brgv/thread/ui/button'
@@ -19,8 +19,7 @@ import { PACKAGES } from '@/packages'
 
 const NO_3D = '3D can’t run in this browser.'
 const REDUCED = '(prefers-reduced-motion: reduce)'
-/** The session key that says brgv has been typed on the loading screen, and how long the screen takes to fade out. */
-const SEEN = 'swatch:typed'
+/** How long the loading screen takes to fade out. */
 const LEAVE_MS = 420
 /** A wheel that counts in lines: pixels a line. */
 const LINE = 16
@@ -114,8 +113,13 @@ function cssOnto(width: number, height: number, corners: readonly { x: number; y
  * into the world by the camera, so they come into view, grow and pass as the tiles do. The ring is the cards
  * package's Ring platform as its page shows it by default (bent tiles half a metre apart, its banking and its camera);
  * the home adds only the cards, the camera and the ride. `?3d=off` forces the no-3D message, with the packages still
- * listed. */
+ * listed. With no package to ride to, it says so instead. */
 export function Home() {
+  if (STATIONS.length === 0) return <p className="p-4 type-body">No packages to show.</p>
+  return <Ride />
+}
+
+function Ride() {
   const router = useRouter()
   const built = useMemo(() => buildRing(RINGS.ring, trialsOf(shownRing(RINGS.ring, RING_PICKED))), [])
   /** The ring's active state as its page shows it; the home moves its tile to the card in view. */
@@ -136,22 +140,16 @@ export function Home() {
   const [ready, setReady] = useState(false)
   /** Draws the ride as it is now; set once the ride is running. */
   const redraw = useRef(() => {})
-  /** Whether brgv has been typed on the loading screen this visit: once it has, later visits start with it typed. */
-  const [seen, setSeen] = useState(false)
+  /** Whether the loading screen has had its least time: brgv typed whole, then the cursor blinking after it. */
   const [typed, setTyped] = useState(false)
   /** Whether the loading screen has faded out and left. */
   const [gone, setGone] = useState(false)
   const loading = !failed && !(stage && typed)
 
+  // Every visit types brgv and holds the screen its least time. Asked for less motion, the word is there at once, so
+  // there is nothing to wait for but the stage.
   useEffect(() => {
-    let before = false
-    try { before = sessionStorage.getItem(SEEN) === '1' } catch {}
-    const at = before || window.matchMedia(REDUCED).matches ? 0 : TYPED_MS
-    setSeen(before)
-    const timer = setTimeout(() => {
-      setTyped(true)
-      try { sessionStorage.setItem(SEEN, '1') } catch {}
-    }, at)
+    const timer = setTimeout(() => setTyped(true), window.matchMedia(REDUCED).matches ? 0 : MIN_MS)
     return () => clearTimeout(timer)
   }, [])
 
@@ -516,8 +514,9 @@ export function Home() {
 
       {failed && <p className="absolute inset-x-0 top-1/3 text-center type-body text-foreground">{NO_3D}</p>}
       {!gone && !failed && (
-        <div aria-hidden={!loading} className={cn('absolute inset-0 z-10 transition-opacity duration-(--time-arrive) ease-(--ease-out)', !loading && 'pointer-events-none opacity-0')}>
-          <Loading key={seen ? 'typed' : 'typing'} typed={seen} label="Opening the ring" style={{ paddingLeft: 'calc(var(--bar, 0px) + 16px)' }} />
+        // The whole window, over the wheel menu too: nothing to steer until the ring is here.
+        <div aria-hidden={!loading} className={cn('fixed inset-0 z-50 transition-opacity duration-(--time-arrive) ease-(--ease-out)', !loading && 'pointer-events-none opacity-0')}>
+          <Loading label="Opening the ring" />
         </div>
       )}
     </div>

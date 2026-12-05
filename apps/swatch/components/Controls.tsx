@@ -125,7 +125,11 @@ function CopySettings({ note }: { note: () => string }) {
       <Button
         variant="outline"
         data-copied={said === 'Copied' || undefined}
-        onClick={() => navigator.clipboard.writeText(note()).then(() => setSaid('Copied'), () => setSaid('Copying was blocked'))}
+        onClick={() => {
+          // Off a secure origin there is no clipboard at all, so writeText would throw before any promise.
+          const write = navigator.clipboard?.writeText(note()) ?? Promise.reject()
+          write.then(() => setSaid('Copied'), () => setSaid('Copying was blocked'))
+        }}
       >
         {said === 'Copied' ? 'Copied' : 'Copy settings'}
       </Button>

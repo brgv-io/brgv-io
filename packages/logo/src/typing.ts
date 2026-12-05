@@ -6,10 +6,12 @@ import { GLYPHS, clean, pose, render, still } from './engine.ts';
 import type { Settings } from './engine.ts';
 import { LOOKS } from './kit.ts';
 
-/** When each letter is typed, in ms from the start: a beat of blinking first, then an uneven hand. */
-export const KEYS = [560, 740, 880, 1080] as const;
+/** When each letter is typed, in ms from the start: a beat of blinking first, then a quick, uneven hand. */
+export const KEYS = [520, 660, 780, 940] as const;
 /** When the typing is over and only the cursor blinks. */
-export const TYPED_MS = KEYS[3] + 160;
+export const TYPED_MS = KEYS[3] + 180;
+/** The least time a loading screen stays, so the typing is seen whole and the cursor blinks after it. */
+export const MIN_MS = 3000;
 /** One blink of the cursor, on and off. */
 export const BLINK_MS = 1060;
 
