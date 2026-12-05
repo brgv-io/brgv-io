@@ -4,7 +4,7 @@ import type { Along } from './surface.ts'
 import { add, cross, dot, sub, times, unit, xyz } from './vector.ts'
 
 /** The room left round what an overview frames, as a share of the canvas. */
-const MARGIN = 1.05
+export const MARGIN = 1.05
 
 /** The overview's direction on an open path: north-east and down about 55°. */
 const DOWN_NORTH_EAST = unit(xyz(0.3, 0.5, -0.82))

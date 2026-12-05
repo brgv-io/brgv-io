@@ -50,3 +50,12 @@ export function cameraFor(width: number): RideSettings {
   const { behind, height, ahead, lean, glide, scroll } = RULES.camera.values
   return { behind: behind.value * width, height: height.value * width, ahead: ahead.value * width, lean: lean.value, glide: glide.value, scroll: scroll.value }
 }
+
+/** The fewest tiles round a sphere's equator. */
+export const SMALLEST_SPHERE = RULES.smallestSphere.values.around.value
+
+/** The one camera for a sphere of `radius` metres: that of the widest path that may bend as tightly as the sphere
+ * does, up to the sphere rule's lanes. So a big sphere is ridden like a three-lane path, and a small one is seen the
+ * same way whatever its size. */
+export const sphereCameraFor = (radius: number): RideSettings =>
+  cameraFor(Math.min(widthOf(RULES.sphereRide.values.lanes.value), radius / RULES.tightest.values.radius.value))

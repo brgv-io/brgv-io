@@ -46,7 +46,7 @@ test('a runs card’s run lengths follow the lanes, so each slider shows the pat
     assert.equal(followed.lanes, lanes)
   }
   // Each example, grown to five lanes, fits its controls and is drawn at the lengths they show.
-  for (const item of cards.items.filter(i => i.kind === 'card')) {
+  for (const item of cards.items.filter(i => i.kind === 'card' && i.data.kind === 'runs')) {
     const followed = item.follow({ ...item.controls.parse({}), lanes: 5 })
     assert.doesNotThrow(() => item.controls.parse(followed), item.id)
     const card = { ...item.data, lanes: 5, runs: item.data.runs.map((run, i) => ({ ...run, long: followed[`runs.${i}.long`] })) }
@@ -84,6 +84,24 @@ test('each rule is an item of kind rule, with no controls, worked out or enforce
   assert.equal(rules.length, Object.keys(cards.RULES).length)
   assert.deepEqual([...new Set(rules.map(r => r.group))], ['Worked out', 'Enforced'])
   assert.ok(rules.every(r => r.id.startsWith('rules/') && fieldsOf(r.controls).length === 0 && r.data.name === r.name && r.data.says === r.says))
-  assert.deepEqual(rules.filter(r => r.group === 'Worked out').map(r => r.name), ['Fit the grid', 'Smooth bends', 'The tighter the bend, the more it leans', 'The lean leads', 'Where the twist happens', 'One camera, sized from the width', 'Tightest bend'])
-  assert.deepEqual(rules.filter(r => r.group === 'Enforced').map(r => r.name), ['Smoothness', 'Room to ease', 'Clearance', 'Loops close', 'Whole tiles'])
+  assert.deepEqual(rules.filter(r => r.group === 'Worked out').map(r => r.name), ['Fit the grid', 'Smooth bends', 'The tighter the bend, the more it leans', 'The lean leads', 'Where the twist happens', 'One camera, sized from the width', 'Tightest bend', 'A sphere is rings of tiles', 'A sphere turns under the camera'])
+  assert.deepEqual(rules.filter(r => r.group === 'Enforced').map(r => r.name), ['Smoothness', 'Room to ease', 'Clearance', 'Loops close', 'Whole tiles', 'Smallest sphere'])
+})
+
+test('the spheres are sphere cards under Platforms, with controls for the tiles round, the view and two trials: flat tiles and a gap', () => {
+  const spheres = cards.items.filter(i => i.kind === 'card' && i.group === 'Platforms')
+  assert.deepEqual(spheres.map(i => i.id), ['sphere/sphere', 'sphere/small', 'sphere/large', 'sphere/too-small'])
+  assert.deepEqual(spheres.map(i => i.name), ['Sphere', 'Small sphere', 'Large sphere', 'Refused: too small'])
+  assert.ok(spheres.every(i => i.data.kind === 'sphere' && i.data.view === 'ride' && i.data.tiles === 'bent' && i.data.gap === 0))
+  const [item] = spheres
+  assert.deepEqual(fieldsOf(item.controls).map(({ says: _, ...field }) => field), [
+    { path: 'around', title: 'Tiles round', type: 'number', min: 4, max: 120, step: 1, default: 40 },
+    { path: 'view', title: 'View', type: 'select', options: ['ride', 'overview'], default: 'ride' },
+    { path: 'tiles', title: 'Tiles', type: 'select', options: ['bent', 'flat'], default: 'bent' },
+    { path: 'gap', title: 'Gap (m)', type: 'number', min: 0, max: 2, step: 0.1, default: 0 },
+  ])
+  // The control shows how small a sphere may be by the rules; the refused example's value is not allowed now.
+  assert.deepEqual(limitsOf(item, item.controls.parse({})).around, { min: 8, max: 120, allowed: true })
+  const refused = spheres.at(-1)
+  assert.deepEqual(limitsOf(refused, refused.controls.parse({})).around, { min: 8, max: 120, allowed: false })
 })

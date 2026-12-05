@@ -87,6 +87,19 @@ export const RULES = {
     says: 'No bend is tighter than the path’s width allows: when one would be, the whole path grows, keeping its shape, until it fits.',
     values: { radius: { value: 2, unit: '× width', of: 'the least radius' } },
   },
+  sphere: {
+    name: 'A sphere is rings of tiles',
+    group: 'Worked out',
+    says: 'A sphere is tiled in rings round its axis, each a tile wide and a whole number of tiles round, with a round tile closing each pole.',
+    values: { tile },
+  },
+  sphereRide: {
+    name: 'A sphere turns under the camera',
+    group: 'Worked out',
+    says: 'A sphere is ridden like the widest path that may bend as tightly as it does, but the camera stays and the sphere rolls under it, whichever way it is pushed, without end.',
+    values: { lanes: { value: 3, unit: 'lanes', of: 'the widest path it is ridden as' } },
+    uses: ['One camera, sized from the width', 'Tightest bend'],
+  },
   smoothness: {
     name: 'Smoothness',
     group: 'Enforced',
@@ -117,6 +130,12 @@ export const RULES = {
     group: 'Enforced',
     says: 'Every run is a whole number of tiles long.',
     values: { tile },
+  },
+  smallestSphere: {
+    name: 'Smallest sphere',
+    group: 'Enforced',
+    says: 'A sphere is big enough that no tile on it bends more than an eighth of a turn.',
+    values: { around: { value: 8, unit: 'tiles', of: 'the fewest round its equator' } },
   },
 } as const satisfies Record<string, Rule>
 

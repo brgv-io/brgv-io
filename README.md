@@ -32,11 +32,14 @@ pnpm check       # build, then check swatch in headless Chromium on port 3199: t
                  # keys, touch) rides the camera along it, every item page loads cleanly, every example card is
                  # drawn or refused by the world's rules (a Möbius strip's ride is two laps long), every rule's page
                  # shows its numbers, cards are drawn as tiles and the draw control switches to the strip, each tile
-                 # effect changes the picture and settles, nothing scrolls sideways
+                 # effect changes the picture and settles, a sphere card is drawn as tiles and rolls any way, without
+                 # end, as it is scrolled, dragged or pushed with the arrow keys, its tiles can be laid flat and
+                 # set apart, nothing scrolls sideways
                  # at 375 px; saves checks/tile-desktop.png, checks/tile-375.png, checks/ribbon-desktop.png,
                  # checks/ribbon-375.png, checks/ride-start.png, checks/ride-roll-strip.png (8 frames along the S),
-                 # checks/ride-bend.png, checks/ride-overview.png
-                 # and checks/colour-blue.png
+                 # checks/ride-bend.png, checks/ride-overview.png, checks/sphere-ride.png, checks/sphere-pole.png,
+                 # checks/sphere-gap.png, checks/sphere-flat.png, checks/sphere-overview.png and
+                 # checks/colour-blue.png
 node checks/rules-pictures.mjs [folder]  # after a build: an overview and two ride frames of each example card,
                  # the refused ones' sentences, and a contact sheet (default folder: the plan's swatch-pictures)
 node checks/mobius-pictures.mjs [folder] # after a build: the twisted loops with each place a twist may happen
@@ -53,6 +56,18 @@ A card's surface is drawn as tiles by default (`loom/src/make-tiles.ts`, the pla
 tile's shape, drawn once a cell and bent onto the surface on the GPU from the surface's frames, sampled every half metre
 into a float texture. Swatch's `draw` control switches to the strip; `effect` tries what tiles make possible (build,
 lift, fade). Both are viewer settings, not rules.
+
+## Platforms
+
+A card can also be a platform rather than a path. The first is a sphere (`{ kind: 'sphere', around: 40 }`, in
+`packages/cards/src/sphere/sphere.ts`): the card says only how many tiles go round its equator. The sphere is tiled in
+rings round an axis that runs left and right, each ring a tile wide and a whole number of tiles round, with a round tile
+closing each pole (`loom/src/sphere.ts`, the plain maths; `loom/src/make-sphere.ts` bends one tile's shape onto each cell
+on the GPU). The camera does not move: the sphere rolls under it the way it is pushed (`sphereRoll`), any way and without
+end. In swatch a touchpad's two fingers, a wheel, a drag or the arrow keys push it, up for ahead. Swatch
+lists the spheres under cards, Platforms; `view` rides on top of the sphere or sees all of it. Two more controls are
+trials, swatch's and not the card's: `tiles` bends each tile onto the sphere or lays it flat, a plate with its cell's
+corners on the sphere (`flatTile`), and `gap` leaves up to 2 m between the tiles.
 
 ## The world's rules
 

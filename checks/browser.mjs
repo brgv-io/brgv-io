@@ -91,6 +91,14 @@ export async function launch({ port = 9333, width = 1280, height = 800 } = {}) {
       await wait(120)
       await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 })
     },
+    /** Drags the mouse from one point of the page to another in `steps` moves, holds still, and lets go. */
+    async drag(x0, y0, x1, y1, steps = 10) {
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x0, y: y0 })
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: x0, y: y0, button: 'left', clickCount: 1 })
+      for (let i = 1; i <= steps; i++) await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x0 + ((x1 - x0) * i) / steps, y: y0 + ((y1 - y0) * i) / steps, button: 'left', buttons: 1 })
+      await wait(200)
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x1, y: y1, button: 'left', clickCount: 1 })
+    },
     /** Turns the mouse wheel over a point of the page, by CSS pixels, with the `MODIFIERS` held. */
     async wheel(x, y, deltaX, deltaY, modifiers = 0) {
       await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX, deltaY, modifiers })

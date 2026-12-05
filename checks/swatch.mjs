@@ -3,7 +3,7 @@
 // every component page shows its demo clear of the navigation's bar, the test S card's ribbon is drawn and rebuilt,
 // scrolling rides the camera along it, every example card is drawn or refused by the world's rules, every rule's page
 // shows its numbers, cards are drawn as tiles (or, by the draw control, as a strip) and each tile effect plays and
-// settles, and nothing scrolls sideways at phone width.
+// settles, a sphere card is drawn as tiles and rolls any way without end as it is pushed, and nothing scrolls sideways at phone width.
 // Serves the existing production build of swatch on port 3199 for the duration of the check.
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -688,12 +688,103 @@ try {
     await page.run(`${NAV}.style.visibility = ''`)
   }
 
+  // A sphere: a platform rather than a path. It is drawn as tiles, and a camera that stays sees it roll under it the
+  // way it is pushed, any way and without end: by the wheel (a touchpad's two fingers), the arrow keys and a drag, in
+  // the ride view and in the overview, which sees the whole of it. Nothing scrolls. One with too few tiles round is
+  // refused.
+  const TURNER = `document.querySelector('[role=region][aria-label="Turn the sphere"]')`
+  const turnedTo = `${TURNER}.dataset.turn`
+  const rolledTo = (turn, tries = 60) => until(`${turnedTo} === ${JSON.stringify(turn)} && !('rolling' in ${TURNER}.dataset)`, tries)
+  const FRAME_CORNER = 40
+  // Turns as the layer reports them: a quaternion's x, y, z and w. 125 m ahead is 112.5° about the left-right axis.
+  const [UNTURNED, AHEAD_125, QUARTER_AHEAD, ROUND, QUARTER_LEFT, AHEAD_40] = ['0.0000 0.0000 0.0000 1.0000', '0.0000 -0.8315 0.0000 0.5556', '0.0000 -0.7071 0.0000 0.7071', '0.0000 0.0000 0.0000 -1.0000', '0.7071 0.0000 0.0000 0.7071', '0.0000 -0.3090 0.0000 0.9511']
+  await page.goto(`${BASE}/cards/sphere/sphere`)
+  await until(`!!${BOX}?.dataset.backend && !!${TURNER}`, 80)
+  await page.run(`${NAV}.style.visibility = 'hidden', document.activeElement?.blur()`)
+  const sphereStart = await ribbonShot()
+  check(drawn(sphereStart) && (await page.run(ribbonLabel)).startsWith('510 tiles on a sphere 127.324 m across: 19 rings of tiles round its axis, 40 round its equator'), `/cards/sphere/sphere is drawn as tiles: ${await page.run(ribbonLabel)}`)
+  page.save(picture('sphere-ride.png'), sphereStart.png)
+  check(await page.run(`${TURNER}.tabIndex === 0 && ${TURNER}.scrollHeight === ${TURNER}.clientHeight && ${TURNER}.scrollWidth === ${TURNER}.clientWidth && ${turnedTo} === '${UNTURNED}'`), 'a focusable layer labelled "Turn the sphere" lies over the canvas, with nothing to scroll: no beginning and no end')
+  const [sphereX, sphereY] = await page.run(`(r => [r.x + r.width / 2, r.y + r.height / 2])(${TURNER}.getBoundingClientRect())`)
+  const pageAt = `(m => [scrollX, scrollY, m.scrollLeft, m.scrollTop].join())(document.querySelector('main').closest('[data-slot=scroll-area-viewport]') ?? document.scrollingElement)`
+  const pageBefore = await page.run(pageAt)
+  await page.wheel(sphereX, sphereY, 0, 1250)
+  const sphereAhead = await rolledTo(AHEAD_125)
+  const sphereTurned = differing(sphereStart, await ribbonShot())
+  check(sphereAhead && sphereTurned > CHANGED && (await page.run(pageAt)) === pageBefore, `scrolling 1250 px down over it rolls the sphere 125 m ahead, and the picture changes (${(sphereTurned * 100).toFixed(1)}% of the canvas's pixels differ); the page stays where it was`)
+  await page.wheel(sphereX, sphereY, 0, 2750)
+  const sphereRound = await rolledTo(ROUND)
+  const sphereHome = differing(sphereStart, await ribbonShot())
+  check(sphereRound && sphereHome < CHANGED, `2750 px more and it is once round, back to the picture it began with: ${(sphereHome * 100).toFixed(2)}% of the canvas's pixels differ`)
+  await page.wheel(sphereX, sphereY, 0, 20000)
+  const sphereOn = await rolledTo(UNTURNED)
+  await page.wheel(sphereX, sphereY, 0, -4000)
+  const sphereBack = await rolledTo(ROUND)
+  await page.wheel(sphereX, sphereY, 0, -4000)
+  check(sphereOn && sphereBack && (await rolledTo(UNTURNED)), 'it rolls on without end: five turns more, then two turns back past where it began')
+  await page.wheel(sphereX, sphereY, 1000, 0)
+  const sphereLeft = await rolledTo(QUARTER_LEFT)
+  const sphereSide = differing(sphereStart, await ribbonShot())
+  check(sphereLeft && sphereSide > CHANGED, `scrolling 1000 px sideways rolls it a quarter turn that way, bringing a pole's round tile under the camera: ${(sphereSide * 100).toFixed(1)}% of the canvas's pixels differ`)
+  page.save(picture('sphere-pole.png'), (await ribbonShot()).png)
+  await page.wheel(sphereX, sphereY, -1000, 0)
+  await rolledTo(UNTURNED)
+  await page.wheel(sphereX, sphereY, 300, 400)
+  const sphereSlant = await rolledTo('0.2296 -0.3061 0.0000 0.9239')
+  await page.wheel(sphereX, sphereY, -300, -400)
+  check(sphereSlant && (await rolledTo(UNTURNED)), 'scrolling on a slant rolls it on a slant, 50 m straight that way, and the same back undoes it')
+  await page.run(`${TURNER}.focus()`)
+  for (let i = 0; i < 10; i++) await page.press('ArrowUp')
+  const sphereKeyed = await rolledTo(QUARTER_AHEAD)
+  for (let i = 0; i < 10; i++) await page.press('ArrowDown')
+  const sphereKeyedBack = await rolledTo(UNTURNED)
+  for (let i = 0; i < 10; i++) await page.press('ArrowLeft')
+  const sphereKeyedLeft = await rolledTo(QUARTER_LEFT)
+  for (let i = 0; i < 10; i++) await page.press('ArrowRight')
+  check(sphereKeyed && sphereKeyedBack && sphereKeyedLeft && (await rolledTo(UNTURNED)), 'the arrow keys roll it a tile a press: ten up are a quarter turn ahead, ten down undo it, and left and right roll it sideways')
+  await page.run(`document.activeElement?.blur()`)
+  await page.drag(sphereX, sphereY + 200, sphereX, sphereY - 200)
+  const sphereDragged = await rolledTo(AHEAD_40)
+  await page.drag(sphereX, sphereY - 200, sphereX, sphereY + 200)
+  check(sphereDragged && (await rolledTo(UNTURNED)), 'a drag rolls it the way it goes: 400 px up is 40 m ahead, and held still before it is let go, it does not roll on')
+  // Two trials: a gap between the tiles, and the tiles laid flat, not bent. Both redraw the sphere as it was turned.
+  const sphereBent = await ribbonShot()
+  const bentTriangles = +(await page.run(`${BOX}.dataset.triangles`))
+  await page.run(`${NAV}.style.visibility = '', document.querySelector('[role=slider][aria-label^="Gap"]').focus()`)
+  for (let i = 0; i < 5; i++) await page.press('ArrowRight')
+  const gapSet = await until(`${BOX}.dataset.gap === '0.5' && ${ribbonLabel}.endsWith('a round tile at each pole, 0.5 m apart')`)
+  await page.run(`document.querySelector('main').closest('[data-slot=scroll-area-viewport]').scrollTop = 0, ${NAV}.style.visibility = 'hidden', document.activeElement?.blur()`)
+  const sphereApart = await ribbonShot()
+  const gapChanged = differing(sphereBent, sphereApart)
+  check(gapSet && gapChanged > CHANGED, `the gap control leaves 0.5 m between the tiles: ${(gapChanged * 100).toFixed(1)}% of the canvas's pixels differ`)
+  page.save(picture('sphere-gap.png'), sphereApart.png)
+  await chooseOption('tiles', 1, 'flat')
+  const flatLaid = await until(`${BOX}.dataset.laid === 'flat' && ${ribbonLabel}.endsWith('a round tile at each pole, laid flat, 0.5 m apart')`)
+  const sphereFlat = await ribbonShot()
+  const [flatChanged, flatTriangles] = [differing(sphereApart, sphereFlat), +(await page.run(`${BOX}.dataset.triangles`))]
+  check(flatLaid && drawn(sphereFlat) && flatChanged > 0 && flatTriangles < bentTriangles / 2 && (await page.run(turnedTo)) === UNTURNED, `the tiles control lays the tiles flat, the same gap apart: plates with straight sides, ${flatTriangles} triangles for the bent tiles' ${bentTriangles}, and ${(flatChanged * 100).toFixed(1)}% of the canvas's pixels differ`)
+  page.save(picture('sphere-flat.png'), sphereFlat.png)
+  await chooseOption('view', 1, 'overview')
+  await until(`${BOX}.dataset.view === 'overview'`)
+  const sphereWhole = await ribbonShot()
+  const sphereSeen = extent(sphereWhole, FRAME_CORNER)
+  check(sphereSeen.inside && sphereSeen.down > 0.7, `the overview shows the sphere on the canvas, flat tiles 0.5 m apart, its lit side filling it: ${(sphereSeen.across * 100).toFixed(0)}% across, ${(sphereSeen.down * 100).toFixed(0)}% down`)
+  page.save(picture('sphere-overview.png'), sphereWhole.png)
+  await page.wheel(sphereX, sphereY, 430, 550)
+  const overviewAt = await until(`${turnedTo} !== '${UNTURNED}' && !${TURNER}.dataset.rolling`, 60)
+  // The globe is plain but for its tiles' lines, so little of the picture changes as it rolls.
+  const overviewTurned = differing(sphereWhole, await ribbonShot())
+  check(overviewAt && overviewTurned > CHANGED / 4 && extent(await ribbonShot(), FRAME_CORNER).inside, `scrolling rolls the sphere in the overview too (${(overviewTurned * 100).toFixed(1)}% of the picture changes), and it stays on the canvas`)
+  await page.run(`${NAV}.style.visibility = ''`)
+  await page.goto(`${BASE}/cards/sphere/too-small`)
+  check(await until(`document.querySelector('main').innerText.includes('The sphere is 6 tiles round; a sphere is at least 8 tiles round') && document.querySelector('[role=img]').hidden`), '/cards/sphere/too-small is refused: a sphere is at least 8 tiles round')
+
   const REFUSED = { 'no-room': 'Run 3 is 10 m; going from a left turn to a right turn needs at least 50 m between them.', 'twist-too-short': 'A half twist needs at least 180 m of loop to turn at most 1° per metre; this loop is 150 m.' }
   for (const [id, sentence] of Object.entries(REFUSED)) {
     await page.goto(`${BASE}/cards/runs/${id}`)
     check(await until(`document.querySelector('main').innerText.includes(${JSON.stringify(sentence)}) && document.querySelector('[role=img]').hidden`), `/cards/runs/${id} is refused: "${sentence}"`)
   }
-  const RULE_VALUES = { bends: ['0.036°/m per m', '20 m'], lean: ['64 m', '20°', '45°'], 'lean-leads': ['2 ×'], camera: ['1 × width', '0.4 × width', '1.3 × width', '0.2 s', '10 px per m'], tightest: ['2 × width'], clearance: ['2 m'], 'room': ['Uses Smooth bends'], twist: ['Uses Smoothness'] }
+  const RULE_VALUES = { bends: ['0.036°/m per m', '20 m'], lean: ['64 m', '20°', '45°'], 'lean-leads': ['2 ×'], camera: ['1 × width', '0.4 × width', '1.3 × width', '0.2 s', '10 px per m'], tightest: ['2 × width'], clearance: ['2 m'], 'room': ['Uses Smooth bends'], twist: ['Uses Smoothness'], sphere: ['10 m'], 'sphere-ride': ['3 lanes', 'Uses One camera, sized from the width, Tightest bend'], 'smallest-sphere': ['8 tiles'] }
   const unshown = []
   for (const [id, values] of Object.entries(RULE_VALUES)) {
     await page.goto(`${BASE}/cards/rules/${id}`)
@@ -707,7 +798,7 @@ try {
 
   const errors = page.logs.filter(l => /^(error|exception)/.test(l))
   check(errors.length === 0, `no errors in the console${errors.length ? `: ${errors.join(' | ')}` : ''}`)
-  console.log(`        pictures: ${['tile-desktop.png', 'tile-375.png', 'ribbon-desktop.png', 'ribbon-375.png', 'ride-start.png', 'ride-roll-strip.png', 'ride-bend.png', 'ride-overview.png', 'wheel-375.png', 'wheel-closed-375.png', 'colour-blue.png'].map(picture).join(', ')}`)
+  console.log(`        pictures: ${['tile-desktop.png', 'tile-375.png', 'ribbon-desktop.png', 'ribbon-375.png', 'ride-start.png', 'ride-roll-strip.png', 'ride-bend.png', 'ride-overview.png', 'sphere-ride.png', 'sphere-pole.png', 'sphere-gap.png', 'sphere-flat.png', 'sphere-overview.png', 'wheel-375.png', 'wheel-closed-375.png', 'colour-blue.png'].map(picture).join(', ')}`)
 } catch (why) {
   check(false, String(why?.message ?? why))
 } finally {
