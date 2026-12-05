@@ -310,7 +310,8 @@ const middle = (nodes: readonly WheelNode[]): WheelNode | undefined => nodes[(no
  * screen, which is where you are, and hides the bar; pointing at that level, touching it or moving the keyboard into
  * it brings the bar back. On a narrower screen, where that level would cover the page, the closed menu is only its
  * bar. Pointing at it with a mouse (`hover`) opens it, every level down to the item on screen. It closes when the
- * cursor leaves it.
+ * cursor leaves it. Closed under a cursor that rests on it, by Escape or by its icon, it stays closed until the cursor
+ * comes to it again.
  *
  * From anywhere on the screen, scrolling with the command key held turns the current layer (the bar or one of the
  * wheels; its lens is the strong one), and with shift as well it moves to the next or the previous layer. Letting
@@ -323,6 +324,10 @@ export function WheelMenu({ tree, selected, onGo, link, onSearch, anywhere = tru
   const levels = useRef<HTMLDivElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const inside = useRef(false)
+  // Where the cursor was last seen on the menu. When what lies under a still cursor goes away, as it does when the
+  // levels close, the browser says the cursor has entered again, at the same spot; only a cursor that arrives opens
+  // the menu.
+  const seen = useRef<{ x: number; y: number }>(undefined)
   const [open, setOpen] = useState(false)
   // Whether the cursor, a finger or the keyboard is on the menu, which brings back a hidden bar.
   const [near, setNear] = useState(false)
@@ -655,16 +660,22 @@ export function WheelMenu({ tree, selected, onGo, link, onSearch, anywhere = tru
         className={cn('absolute inset-y-0 left-0 z-20 flex', className)}
         onPointerEnter={e => {
           if (e.pointerType !== 'mouse') return
+          const still = seen.current?.x === e.clientX && seen.current.y === e.clientY
+          seen.current = { x: e.clientX, y: e.clientY }
           inside.current = true
           clearTimeout(timer.current)
           setNear(true)
-          if (hover) expand()
+          if (hover && !still) expand()
+        }}
+        onPointerMove={e => {
+          if (e.pointerType === 'mouse') seen.current = { x: e.clientX, y: e.clientY }
         }}
         onPointerDown={() => setNear(true)}
         onFocus={() => setNear(true)}
         onPointerLeave={e => {
           if (e.pointerType !== 'mouse') return
           inside.current = false
+          seen.current = undefined
           timer.current = setTimeout(close, LEAVE)
         }}
         onBlur={e => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && close()}

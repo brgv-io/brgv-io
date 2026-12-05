@@ -48,6 +48,18 @@ const differing = (a, b) => {
   for (let y = 0; y < a.height; y++) for (let x = 0; x < a.width; x++) if (a.at(x, y).some((v, k) => Math.abs(v - b.at(x, y)[k]) > 8)) n++
   return n / (a.width * a.height)
 }
+// An item is drawn in a rounded frame, which shows the page at its corners: a square this many pixels a side is left
+// out there when a picture is measured.
+const FRAME_CORNER = 40
+/** How much of a picture is drawn: whether what is drawn keeps inside its edges, and the share of it across and down. */
+const extent = (shot, corner = 0) => {
+  let [west, east, north, south] = [shot.width, -1, shot.height, -1]
+  for (let y = 0; y < shot.height; y++) for (let x = 0; x < shot.width; x++) {
+    if (Math.min(x, shot.width - 1 - x) < corner && Math.min(y, shot.height - 1 - y) < corner) continue
+    if (shot.at(x, y).some(v => v > 2)) [west, east, north, south] = [Math.min(west, x), Math.max(east, x), Math.min(north, y), Math.max(south, y)]
+  }
+  return { inside: west > 1 && north > 1 && east < shot.width - 2 && south < shot.height - 2, across: (east - west + 1) / shot.width, down: (south - north + 1) / shot.height }
+}
 /** The canvas area, once the tile is drawn in it. */
 const canvasShot = async () => {
   const clip = await page.run(`(r => ({ x: r.x, y: r.y, width: r.width, height: r.height }))(document.querySelector('[role=img]').getBoundingClientRect())`)
@@ -61,6 +73,8 @@ const errorsSince = from => page.logs.slice(from).filter(l => /^(error|exception
 const NAV = `document.querySelector('nav[aria-label=Packages]')`
 const BAR = `document.querySelector('nav[aria-label=Packages] > div')`
 const closed = `!document.querySelector('nav[aria-label=Packages][data-open]')`
+// The packages on the bar, in its order.
+const PACKAGES = ['@brgv/thread', '@brgv/logo', '@brgv/motifs', '@brgv/cards']
 const barHidden = `!!document.querySelector('nav[aria-label=Packages] > [data-bare]')`
 const packageButton = name => `document.querySelector('nav ul[aria-label=Packages] button[aria-label=${JSON.stringify(name)}]')`
 const entry = name => `[...document.querySelectorAll('nav[aria-label=Packages] div ul[aria-label] li > *')].find(e => e.textContent === ${JSON.stringify(name)})`
@@ -145,7 +159,7 @@ try {
   const fromWheel = page.logs.length
   await page.goto(TILE)
   await until(`!!document.querySelector('[role=img]')?.dataset.backend`)
-  check(await page.run(`document.querySelectorAll('nav ul[aria-label=Packages] button').length === 3 && ${closed} && document.querySelectorAll('nav[aria-label=Packages] ul[aria-label]').length === 2 && document.querySelector('nav a[aria-current=page]')?.pathname === '/motifs/tile'`), 'the navigation starts as a bar of the three packages, and beside it only the level of the item on screen')
+  check(await page.run(`[...document.querySelectorAll('nav ul[aria-label=Packages] button')].map(b => b.getAttribute('aria-label')).join() === ${JSON.stringify(PACKAGES.join())} && ${closed} && document.querySelectorAll('nav[aria-label=Packages] ul[aria-label]').length === 2 && document.querySelector('nav a[aria-current=page]')?.pathname === '/motifs/tile'`), `the navigation starts as a bar of the ${PACKAGES.length} packages, and beside it only the level of the item on screen`)
   const icons = `[...document.querySelectorAll('nav ul[aria-label=Packages] button')].every(b => b.querySelector('svg:not([data-missing])'))`
   check(await until(icons), 'every package draws the icon it names')
   const wheelOf = name => `document.querySelector(${JSON.stringify(`nav ul[aria-label=${JSON.stringify(name)}]`)})`
@@ -156,11 +170,11 @@ try {
   const closedCurve = await page.run(curveWidth)
   check(closedCurve <= (await page.run(`${NAV}.getBoundingClientRect().width`)) + 1, `closed, the curve lies only behind the bar and the level it keeps: ${closedCurve} px wide`)
   check(await page.run(`${barHidden} && ${BAR}.inert && ${BAR}.getBoundingClientRect().width === 0`), 'closed with an item on screen, the bar hides and only that item\'s level shows')
-  await showBar()
-  check(await page.run(`!${barHidden} && !${BAR}.inert && ${closed}`), 'pointing at that level brings the bar back, still closed')
-  await press(packageButton('@brgv/thread'))
+  await moveTo(`${NAV}.lastElementChild`)
   const opening = await widths()
+  check(await until(`!${barHidden} && !${BAR}.inert && !${closed} && ${restsOn('Packages')} === 'motifs' && ${restsOn('@brgv/motifs')} === 'element' && ${restsOn('element')} === 'tile'`), 'pointing at that level brings the bar back and opens every level down to the item on screen')
   check(opening.some(w => w > closedCurve + 20 && w < opening.at(-1) - 20) && opening.at(-1) > closedCurve * 2, `the curve behind the navigation swells as it opens: ${closedCurve}, then ${opening.join(', ')} px wide`)
+  await press(packageButton('@brgv/thread'))
   check(await until(`['colour', 'type', 'motion', 'logo'].every(name => [...document.querySelectorAll('nav button')].some(b => b.textContent === name))`), 'pressing a package opens its first level')
   const grounds = `[...document.querySelectorAll('nav[aria-label=Packages], nav[aria-label=Packages] div, nav[aria-label=Packages] ul')].every(e => getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)')`
   const rings = `[...document.querySelectorAll('nav .glass > span')].map(ring => getComputedStyle(ring)).map(ring => ring.maskImage.includes('radial-gradient') ? parseFloat(ring.backdropFilter.match(/blur\\(([\\d.]+)px\\)/)?.[1]) : NaN)`
@@ -203,10 +217,11 @@ try {
   const [bx, by] = await page.run(`(r => [r.x + r.width / 2, r.y + r.height / 2])(${wheelOf('Packages')}.getBoundingClientRect())`)
   await page.move(bx, by)
   await page.wheel(bx, by, 0, await page.run(`${packageButton('@brgv/thread')}.parentElement.offsetHeight`))
-  check(await until(`${restsOn('Packages')} === 'motifs' && ${restsOn('@brgv/motifs')} === '#card'`), 'turning the bar to another package opens that package on its card')
+  const [, next] = PACKAGES
+  check(await until(`${restsOn('Packages')} === '${next.replace('@brgv/', '')}' && ${restsOn(next)} === '#card'`), 'turning the bar to another package opens that package on its card')
   // Left alone, the menu moves on by itself two seconds after the last thing done in it.
   const leftAlone = Date.now()
-  const movedOn = await until(`${restsOn('@brgv/motifs')} !== '#card' && !!${wheelOf('@brgv/motifs')}?.parentElement.parentElement.nextElementSibling?.querySelector('ul[aria-label]')`, 20)
+  const movedOn = await until(`${restsOn(next)} !== '#card' && !!${wheelOf(next)}?.parentElement.parentElement.nextElementSibling?.querySelector('ul[aria-label]')`, 20)
   const after = ((Date.now() - leftAlone) / 1000).toFixed(1)
   check(movedOn && after >= 1.5, `left alone, a wheel resting on its card turns to its first entry and opens that entry's level, ${after} s later`)
   await page.move(900, 450)
@@ -277,12 +292,9 @@ try {
   await page.move(900, 450)
   check(await until(`${closed} && document.querySelectorAll('nav[aria-label=Packages] ul[aria-label]').length === 2 && ${restsOn('Brand')} === 'colour/red'`), 'away from the navigation only the level of the item on screen stays, resting on it')
   check(await until(barHidden), 'and the bar hides again')
+  // Pointing at the kept level opens every level down to red, the item on screen.
   await showBar()
-  await click(packageButton('@brgv/thread'))
-  await until(`!!${entry('colour')}`)
-  await click(entry('colour'))
-  await until(`!!${entry('Brand')}`)
-  await click(entry('Brand'))
+  await until(`!${closed} && !!${wheelOf('Brand')}`)
   const marked = await until(`document.querySelector('nav a[aria-current=page]')?.pathname === '/thread/colour/red'`)
   const fillOf = el => `getComputedStyle(${el}, '::before').backgroundColor`
   const colourOf = el => `getComputedStyle(${el}).color`
@@ -292,10 +304,14 @@ try {
   const turning = `getComputedStyle(document.querySelector('nav[aria-label=Packages] .turn')).animationName`
   check(await page.run(turning) === 'turn', 'the wheel turns in depth')
   check(await page.run(`!document.querySelector('button[aria-label="Navigation settings"]') && ${BAR}.getBoundingClientRect().left === 0`), 'the menu is always the wheel, on the left, with no settings')
+  // The cursor still rests on the menu. What lies under it changes as the levels close, and again as the page does.
   await page.press('Escape')
+  await wait(400)
+  check(await page.run(closed), 'Escape closes the levels, and they stay closed while the cursor rests on the menu')
   // The wheel went straight from the tile to red, so one step back is the tile.
   await page.run(`history.go(-1)`)
-  const returned = await until(`location.pathname === '/motifs/tile' && !!document.querySelector('[role=img]')?.dataset.backend && ${closed}`)
+  const returned = await until(`location.pathname === '/motifs/tile' && !!document.querySelector('[role=img]')?.dataset.backend`) && (await wait(400), await page.run(closed))
+  await page.move(900, 450)
   await wait(300)
   const wheelErrors = errorsSince(fromWheel)
   check(reached && marked && returned && wheelErrors.length === 0, `through the wheel, moving from the tile to a colour and back works without errors${wheelErrors.length ? `: ${wheelErrors.join(' | ')}` : ''}`)
@@ -355,6 +371,9 @@ try {
   await page.press('Escape')
   await page.goto(`${BASE}/thread/component/dropdown-menu`)
   await until(`!!document.querySelector('main [data-slot=dropdown-menu-trigger]')`)
+  // Away from the navigation first: a press outside it while it is open only closes it.
+  await page.move(900, 450)
+  await until(closed)
   await press(`document.querySelector('main [data-slot=dropdown-menu-trigger]')`)
   check(await until(`!!document.querySelector('[data-slot=dropdown-menu-content]')`) && (await page.run(`!document.querySelector('[data-echo]') && !/zoom|slide/.test(document.querySelector('[data-slot=dropdown-menu-content]').className)`)), 'a menu only fades in, with no echoes, zoom or travel')
   await page.press('Escape')
@@ -443,7 +462,8 @@ try {
   page.save(picture('wheel-closed-375.png'), (await page.shot()).png)
 
   // A layout card: the test S's ribbon is drawn at desktop and phone width without console errors, a control
-  // rebuilds it on the same stage, and a card with problems shows its reasons instead of the world.
+  // rebuilds it on the same stage, and a card with problems shows its reasons instead of the world: a turn too tight
+  // for the path's width grows the path, but a straight too short to ease between two turns is refused.
   const fromRibbon = page.logs.length
   const ribbonShot = async () => {
     const clip = await page.run(`(r => ({ x: r.x, y: r.y, width: r.width, height: r.height }))(document.querySelector('[role=img]').getBoundingClientRect())`)
@@ -464,9 +484,9 @@ try {
   check(await until(`${ribbonLabel}.includes('20 m wide')`), 'moving the lanes slider rebuilds the ribbon, 20 m wide for 2 lanes')
   const ribbonWider = differing(ribbonBefore, await ribbonShot())
   check(ribbonWider > CHANGED && await page.run(`document.querySelector('[role=img] canvas') === window.firstCanvas`), `the picture changes on the same stage: ${(ribbonWider * 100).toFixed(1)}% of the canvas's pixels differ`)
-  await page.run(`document.querySelector('[role=slider][aria-label^="Run 2: long"]').focus()`)
+  await page.run(`document.querySelector('[role=slider][aria-label^="Run 3: long"]').focus()`)
   await page.press('Home')
-  check(await until(`document.querySelector('main').innerText.includes('Run 2 turns 90° in 10 m') && document.querySelector('[role=img]').hidden`), 'a card with problems shows its reasons instead of the world')
+  check(await until(`document.querySelector('main').innerText.includes('Run 3 is 10 m; going from a left turn to a right turn needs at least 50 m between them.') && document.querySelector('[role=img]').hidden`), 'a card with problems shows its reasons instead of the world')
   const ribbonErrors = errorsSince(fromRibbon)
   check(ribbonErrors.length === 0, `the card page makes no console errors${ribbonErrors.length ? `: ${ribbonErrors.join(' | ')}` : ''}`)
   await page.resize(PHONE.width, PHONE.height)
@@ -569,12 +589,8 @@ try {
   await wait(300)
   const whole = await ribbonShot()
   await page.run(`${NAV}.style.visibility = ''`)
-  let [west, east, north, south] = [whole.width, -1, whole.height, -1]
-  for (let y = 0; y < whole.height; y++) for (let x = 0; x < whole.width; x++) {
-    if (whole.at(x, y).some(v => v > 2)) [west, east, north, south] = [Math.min(west, x), Math.max(east, x), Math.min(north, y), Math.max(south, y)]
-  }
-  const filled = [(east - west + 1) / whole.width, (south - north + 1) / whole.height]
-  check(west > 1 && north > 1 && east < whole.width - 2 && south < whole.height - 2 && Math.max(...filled) > 0.85, `the overview shows the whole ribbon filling the canvas: ${filled.map(f => `${(f * 100).toFixed(0)}%`).join(' across, ')} down`)
+  const filled = extent(whole, FRAME_CORNER)
+  check(filled.inside && Math.max(filled.across, filled.down) > 0.85, `the overview shows the whole ribbon filling the canvas: ${(filled.across * 100).toFixed(0)}% across, ${(filled.down * 100).toFixed(0)}% down`)
   page.save(picture('ride-overview.png'), whole.png)
   const rideErrors = errorsSince(fromRide)
   check(rideErrors.length === 0, `the ride makes no console errors${rideErrors.length ? `: ${rideErrors.join(' | ')}` : ''}`)
@@ -609,21 +625,12 @@ try {
     await page.run(`document.querySelector('main').closest('[data-slot=scroll-area-viewport]').scrollTop = 0, ${NAV}.style.visibility = 'hidden', document.activeElement?.blur()`)
     await wait(300)
   }
-  // `corner`: a square this many pixels a side is left out at each corner, where a rounded frame shows the page.
-  const extent = (shot, corner = 0) => {
-    let [west, east, north, south] = [shot.width, -1, shot.height, -1]
-    for (let y = 0; y < shot.height; y++) for (let x = 0; x < shot.width; x++) {
-      if (Math.min(x, shot.width - 1 - x) < corner && Math.min(y, shot.height - 1 - y) < corner) continue
-      if (shot.at(x, y).some(v => v > 2)) [west, east, north, south] = [Math.min(west, x), Math.max(east, x), Math.min(north, y), Math.max(south, y)]
-    }
-    return { inside: west > 1 && north > 1 && east < shot.width - 2 && south < shot.height - 2, across: (east - west + 1) / shot.width, down: (south - north + 1) / shot.height }
-  }
   const AROUND = `document.querySelector('[role=region][aria-label="Turn around the path"]')`
   for (const ring of ['mobius-ring', 'small-mobius-ring']) {
     await page.goto(`${BASE}/cards/runs/${ring}`)
     await until(`!!document.querySelector('[role=img]')?.dataset.backend && !!document.querySelector('[aria-label="Ride along the path"]')`, 80)
     await chooseView(1, 'overview')
-    const seen = extent(await ribbonShot())
+    const seen = extent(await ribbonShot(), FRAME_CORNER)
     check(seen.inside && Math.max(seen.across, seen.down) > 0.7, `the ${ring}'s overview shows the whole ring filling the canvas: ${(seen.across * 100).toFixed(0)}% across, ${(seen.down * 100).toFixed(0)}% down`)
     await page.run(`${NAV}.style.visibility = ''`)
     await chooseView(2, 'around')
@@ -637,7 +644,7 @@ try {
     let changed = 0
     for (let y = 0; y < start.height; y += 2) for (let x = 0; x < start.width; x += 2) if (start.at(x, y).some((v, k) => Math.abs(v - quarter.at(x, y)[k]) > 8)) changed++
     const share = changed / ((start.width >> 1) * (start.height >> 1))
-    check(share > 0.05 && extent(quarter).inside, `turning a quarter round the ${ring} changes the picture (${(share * 100).toFixed(0)}% of it) and keeps the ring on the canvas`)
+    check(share > 0.05 && extent(quarter, FRAME_CORNER).inside, `turning a quarter round the ${ring} changes the picture (${(share * 100).toFixed(0)}% of it) and keeps the ring on the canvas`)
     await page.run(`${AROUND}.focus()`)
     await page.press('End')
     check(await until(`Math.abs(+${AROUND}.dataset.turn - 360) < 0.01`, 60), `End turns the ${ring}'s around view the whole way round`)
@@ -695,7 +702,6 @@ try {
   const TURNER = `document.querySelector('[role=region][aria-label="Turn the sphere"]')`
   const turnedTo = `${TURNER}.dataset.turn`
   const rolledTo = (turn, tries = 60) => until(`${turnedTo} === ${JSON.stringify(turn)} && !('rolling' in ${TURNER}.dataset)`, tries)
-  const FRAME_CORNER = 40
   // Turns as the layer reports them: a quaternion's x, y, z and w. 125 m ahead is 112.5° about the left-right axis.
   const [UNTURNED, AHEAD_125, QUARTER_AHEAD, ROUND, QUARTER_LEFT, AHEAD_40] = ['0.0000 0.0000 0.0000 1.0000', '0.0000 -0.8315 0.0000 0.5556', '0.0000 -0.7071 0.0000 0.7071', '0.0000 0.0000 0.0000 -1.0000', '0.7071 0.0000 0.0000 0.7071', '0.0000 -0.3090 0.0000 0.9511']
   await page.goto(`${BASE}/cards/sphere/sphere`)
