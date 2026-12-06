@@ -39,6 +39,9 @@ type Props = {
   keepFrom?: string
   /** Whether pointing at the menu with a mouse opens it, every level down to the item on screen. */
   hover?: boolean
+  /** While true, the menu is hidden and waits to arrive, for a screen that covers it, such as a loading screen. It
+   * arrives, from off the screen, once it is let go. */
+  held?: boolean
   label?: string
   className?: string
 }
@@ -319,7 +322,7 @@ const middle = (nodes: readonly WheelNode[]): WheelNode | undefined => nodes[(no
  *
  * It lies over the nearest positioned box, which takes the `wheel-room` class for the menu's measures; `--bar` is
  * the room the bar covers. */
-export function WheelMenu({ tree, selected, onGo, link, onSearch, anywhere = true, keepFrom = KEEP_FROM, hover = true, label = 'Packages', className }: Props) {
+export function WheelMenu({ tree, selected, onGo, link, onSearch, anywhere = true, keepFrom = KEEP_FROM, hover = true, held = false, label = 'Packages', className }: Props) {
   const root = useRef<HTMLElement>(null)
   const levels = useRef<HTMLDivElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -433,14 +436,15 @@ export function WheelMenu({ tree, selected, onGo, link, onSearch, anywhere = tru
   }, [open, path, opened])
 
   useEffect(() => () => clearTimeout(timer.current), [])
-  // Every layer arrives once when the menu first shows, and each level again as it opens.
+  // Every layer arrives once when the menu first shows, which is when it is first let go, and each level again as it
+  // opens. Laid out before the browser draws, so a menu let go is never seen at rest before it arrives.
   const arrived = useRef(false)
-  useEffect(() => {
-    const nav = root.current!
-    if (!arrived.current) arriveAll(nav)
+  useLayoutEffect(() => {
+    if (held || arrived.current) return
     arrived.current = true
-    return watchArrivals(nav)
-  }, [])
+    arriveAll(root.current!)
+  }, [held])
+  useEffect(() => watchArrivals(root.current!), [])
   // The softening behind the menu follows its size, which changes as levels open and close.
   useEffect(() => {
     const nav = root.current!
@@ -657,7 +661,8 @@ export function WheelMenu({ tree, selected, onGo, link, onSearch, anywhere = tru
         ref={root}
         aria-label={label}
         data-open={open || undefined}
-        className={cn('absolute inset-y-0 left-0 z-20 flex', className)}
+        inert={held || undefined}
+        className={cn('absolute inset-y-0 left-0 z-20 flex', held && 'invisible', className)}
         onPointerEnter={e => {
           if (e.pointerType !== 'mouse') return
           const still = seen.current?.x === e.clientX && seen.current.y === e.clientY

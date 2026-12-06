@@ -14,6 +14,7 @@ import { Button } from '@brgv/thread/ui/button'
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@brgv/thread/ui/card'
 import { Kbd } from '@brgv/thread/ui/kbd'
 import { cn } from '@brgv/thread/lib/utils'
+import { HOLDS_MENU } from '@/components/Shell'
 import { hrefOf, slugOf } from '@/lib/items'
 import { PACKAGES } from '@/packages'
 
@@ -514,8 +515,9 @@ function Ride() {
 
       {failed && <p className="absolute inset-x-0 top-1/3 text-center type-body text-foreground">{NO_3D}</p>}
       {!gone && !failed && (
-        // The whole window, over the wheel menu too: nothing to steer until the ring is here.
-        <div aria-hidden={!loading} className={cn('fixed inset-0 z-50 transition-opacity duration-(--time-arrive) ease-(--ease-out)', !loading && 'pointer-events-none opacity-0')}>
+        // The whole window, over the wheel menu too: nothing to steer until the ring is here. The menu arrives once it
+        // has faded out and gone, so its arrival is seen.
+        <div {...{ [HOLDS_MENU]: '' }} aria-hidden={!loading} className={cn('fixed inset-0 z-50 transition-opacity duration-(--time-arrive) ease-(--ease-out)', !loading && 'pointer-events-none opacity-0')}>
           <Loading label="Opening the ring" />
         </div>
       )}

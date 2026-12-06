@@ -13160,6 +13160,13 @@
             "says": "Extra classes for its outer element."
           },
           {
+            "name": "held",
+            "type": "boolean",
+            "default": "false",
+            "required": false,
+            "says": "Hides the menu and holds its arrival while a screen covers it; it arrives once let go."
+          },
+          {
             "name": "hover",
             "type": "boolean",
             "default": "true",
