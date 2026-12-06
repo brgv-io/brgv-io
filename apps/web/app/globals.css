@@ -1,0 +1,21 @@
+/* The page is the logo and nothing else, for now. It fits the screen whatever its shape, with room round it for
+   echoes that reach out while one look blends into the next. */
+html, body {
+  margin: 0;
+  height: 100%;
+}
+main {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  justify-items: center;
+  height: 100dvh;
+  padding: clamp(1.5rem, 8vmin, 6rem);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+main svg {
+  width: 100%;
+  max-width: 80rem;
+  height: 100%;
+  min-height: 0;
+}
