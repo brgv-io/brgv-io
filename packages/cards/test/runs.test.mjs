@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { eased, path, rideAt, roughness, segmentCount } from '@brgv/loom'
-import { withValues } from '@brgv/thread'
+import { withValues } from '@brgv/item'
 import { MAX_BEND_CHANGE_RULE, MAX_LEAN_CHANGE_RULE, TEST_S, bankOf, build, cameraFor, leanFor, pathOf, turnOf, windowsOf } from '../src/index.ts'
 
 const heading = f => Math.atan2(f.forward.y, f.forward.x)

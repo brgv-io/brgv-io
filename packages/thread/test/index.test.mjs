@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { ICONS, LOGOS, TILE_SWATCHES, colourOf, colours, control, motion, name, row, toHex, typography } from '../src/index.ts'
+import { ICONS, TILE_SWATCHES, colourOf, colours, control, motion, name, row, toHex, typography } from '../src/index.ts'
 import { css } from '../src/css.ts'
 import { withColourTable } from '../src/readme.ts'
 
@@ -154,9 +154,9 @@ test('thread\'s CSS comes from the same version of the CLI that adds the compone
   assert.equal(thread.dependencies.shadcn, swatch.devDependencies.shadcn)
 })
 
-test('the logo and icon files are all in assets/, and nothing else is', () => {
+test('the icon files are all in assets/, and nothing else is', () => {
   const files = readdirSync(new URL('../assets/', import.meta.url)).sort()
-  assert.deepEqual(files, [...Object.keys(LOGOS), ...Object.keys(ICONS)].sort())
+  assert.deepEqual(files, Object.keys(ICONS).sort())
   for (const f of files) assert.match(read(`../assets/${f}`), /^<svg[\s>]/, f)
-  for (const [f, { url }] of Object.entries({ ...LOGOS, ...ICONS })) assert.ok(url.endsWith(`/assets/${f}`), f)
+  for (const [f, { url }] of Object.entries(ICONS)) assert.ok(url.endsWith(`/assets/${f}`), f)
 })

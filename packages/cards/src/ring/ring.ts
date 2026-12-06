@@ -1,5 +1,6 @@
 import { ACTIVE, surfaceAlong, type Active, type Along, type Shot } from '@brgv/loom'
-import { TILE_SWATCHES, controlsFor, z, type Item } from '@brgv/thread'
+import { controlsFor, z, type Item } from '@brgv/item'
+import { TILE_SWATCHES } from '@brgv/thread'
 import { VIEWS, type View } from '../ride.ts'
 import { build, type Built, type Runs } from '../runs/runs.ts'
 import { SEGMENTS } from '@brgv/motifs'

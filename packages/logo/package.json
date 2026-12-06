@@ -2,23 +2,26 @@
   "name": "@brgv/logo",
   "version": "0.1.0",
   "private": true,
-  "description": "The logo engine: settings in, the brgv logo out as SVG text, still or at any moment of its motion, the springs for grab and wiggle, and the live logo that plays them. The engine has no dependencies and is TypeScript that Node and browsers run once its types are stripped, so the website, the logo lab and Node scripts all draw with this one copy; ./react needs React.",
+  "description": "The logo engine: settings in, the brgv logo out as SVG text, still or at any moment of its motion, the springs for grab and wiggle, and the live logo that plays them. The kit's logo files are drawn by it and kept in assets/. The engine has no dependencies and is TypeScript that Node and browsers run once its types are stripped, so the website, the logo lab and Node scripts all draw with this one copy; ./react needs React.",
   "type": "module",
   "exports": {
     ".": "./src/engine.ts",
+    "./assets/*": "./assets/*",
     "./attach": "./src/attach.ts",
     "./controls": "./src/controls.ts",
     "./engine": "./src/engine.ts",
+    "./files": "./src/files.ts",
     "./kit": "./src/kit.ts",
     "./live": "./src/live.ts",
     "./loading": "./src/loading.tsx",
+    "./looks/*": "./looks/*",
     "./package": "./src/package.ts",
     "./react": "./src/react.tsx",
     "./typing": "./src/typing.ts",
-    "./wiggle": "./src/wiggle.ts",
-    "./looks/*": "./looks/*"
+    "./wiggle": "./src/wiggle.ts"
   },
   "scripts": {
+    "files": "node scripts/files.mjs",
     "test": "node --test test/*.test.mjs",
     "typecheck": "tsc --noEmit"
   },
@@ -37,6 +40,6 @@
     }
   },
   "dependencies": {
-    "@brgv/thread": "workspace:*"
+    "@brgv/item": "workspace:*"
   }
 }

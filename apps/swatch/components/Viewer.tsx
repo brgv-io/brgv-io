@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
-import { fieldsOf, limitsOf, valueAt, withValues, type Docs as ItemDocs, type Field } from '@brgv/thread'
+import { fieldsOf, limitsOf, valueAt, withValues, type Docs as ItemDocs, type Field } from '@brgv/item'
 import { ScrollArea, ScrollBar } from '@brgv/thread/ui/scroll-area'
 import { ToggleGroup, ToggleGroupItem } from '@brgv/thread/ui/toggle-group'
 import { Controls } from '@/components/Controls'

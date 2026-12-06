@@ -1,20 +1,24 @@
-/* @brgv/logo as a package swatch shows: the kit's looks, drawn live by the engine, and the logo lab. The engine itself
-   (engine.ts and the rest) does not need the design system; only this file does, for its item contract. */
-import { controlsFor, z } from '@brgv/thread';
-import type { Docs, Item, Level } from '@brgv/thread';
+/* @brgv/logo as a package swatch shows: the kit's looks, drawn live by the engine, the logo files it draws from them,
+   the logo lab and the loading screen. Only this file needs the item contract (@brgv/item); the engine has no
+   dependencies. */
+import { controlsFor, z } from '@brgv/item';
+import type { Docs, Item, Level } from '@brgv/item';
 import { ENUMS, RANGES, clean } from './engine.ts';
 import type { NumKey, Settings } from './engine.ts';
 import { GROUPS } from './controls.ts';
+import { FILES } from './files.ts';
 import type { Range } from './controls.ts';
 import { LOOKS } from './kit.ts';
 
 export const name = '@brgv/logo';
-export const says = 'The logo engine: the brand kit’s looks drawn live, and the logo lab where looks are made.';
+export const says = 'The logo engine: the brand kit’s looks drawn live, the logo files it draws, and the logo lab where looks are made.';
 export const icon = 'pen-tool';
 export const levels: readonly Level[] = ['kind'];
 
 /** A look as an item draws it: which of the kit's looks it is, and every setting. */
 export interface LookData { look: string; settings: Settings }
+/** A logo file as an item draws it: its name and its address once bundled. */
+export interface FileData { file: string; url: string }
 /** Where the logo lab is. */
 export interface LabData { href: string }
 /** The loading screen as an item draws it: what it says, and whether it starts by typing or already typed. */
@@ -50,6 +54,21 @@ const looks: Item<LookData>[] = Object.entries(LOOKS).map(([look, saved]) => {
   const data = { look, settings: clean(saved.settings) }, [title, line] = NAMES[look];
   return { id: `look/${look.replace(/^brgv-/, '')}`, name: title, kind: 'look', says: line, data, controls: lookControls(data) };
 });
+const FILE_NAMES: Record<keyof typeof FILES, string> = {
+  'brgv-main.svg': 'Main',
+  'brgv-small.svg': 'Small',
+  'brgv-poster.svg': 'Poster',
+  'brgv-interactive.svg': 'Interactive',
+  'brgv-plain-white.svg': 'Plain white',
+  'brgv-main-tile.svg': 'Main on tile',
+  'brgv-small-tile.svg': 'Small on tile',
+};
+/** One per logo file of the kit, still, as it ships. */
+const files: Item<FileData>[] = Object.entries(FILES).map(([file, { use, url }]) => ({
+  id: `file/${file.replace(/^brgv-/, '').replace(/\.svg$/, '')}`, name: FILE_NAMES[file as keyof typeof FILES], kind: 'file',
+  says: `${use}.`, data: { file, url }, controls: z.object({}),
+}));
+
 const lab: Item<LabData> = {
   id: 'lab', name: 'Logo lab', kind: 'lab', data: { href: '/logo-lab' }, controls: z.object({}),
   says: 'Where looks are made and moved: every setting of the engine, starting points, Surprise me, playback, saving and export.',
@@ -63,7 +82,7 @@ const loading: Item<LoadingData> = {
   says: 'The loading screen: brgv typed a letter at a time in a bare terminal, in the main look, then the cursor blinks for as long as the wait lasts.',
 };
 
-export const items: readonly Item[] = [...looks, lab, loading];
+export const items: readonly Item[] = [...looks, ...files, lab, loading];
 
 const LOGO_PART = {
   name: 'Logo', renders: '<svg>', attributes: [],

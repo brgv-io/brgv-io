@@ -1,5 +1,5 @@
 import { colours } from './tokens.ts'
-import { fieldsOf, type Docs, type Example, type Item, type Prop } from './item.ts'
+import { fieldsOf, type Docs, type Example, type Item, type Prop } from '@brgv/item'
 
 /** Where an item made of data is exported from, and how it is used. */
 export interface DataSource {

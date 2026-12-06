@@ -1,6 +1,6 @@
 import { sphereGrid, type Segments, type SphereGrid } from '@brgv/loom'
 import { SEGMENTS, TILE_THICKNESS } from '@brgv/motifs'
-import { controlsFor, z, type Item } from '@brgv/thread'
+import { controlsFor, z, type Item } from '@brgv/item'
 import { SMALLEST_SPHERE, TILE, sphereCameraFor, type RideSettings } from '../world.ts'
 
 /** A sphere of tiles, a platform rather than a path: the card says only how big it is, as the number of tiles round

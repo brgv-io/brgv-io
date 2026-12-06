@@ -1,4 +1,5 @@
-import { TILE_SWATCHES, controlsFor, z, type Item } from '@brgv/thread'
+import { controlsFor, z, type Item } from '@brgv/item'
+import { TILE_SWATCHES } from '@brgv/thread'
 import { TILE } from './tile/tile.ts'
 
 

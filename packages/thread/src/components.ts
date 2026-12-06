@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Control } from './item.ts'
+import type { Control } from '@brgv/item'
 import { motion } from './tokens.ts'
 
 /** One of a list, under the title a viewer shows it by and what it does; the first is the default. */

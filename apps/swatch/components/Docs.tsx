@@ -1,6 +1,6 @@
 'use client'
 import type { ReactNode } from 'react'
-import type { Docs as ItemDocs, Part, Prop } from '@brgv/thread'
+import type { Docs as ItemDocs, Part, Prop } from '@brgv/item'
 import { useHighlightedCode } from '@brgv/thread/hooks/use-highlighted-code'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@brgv/thread/ui/accordion'
 import { Badge } from '@brgv/thread/ui/badge'

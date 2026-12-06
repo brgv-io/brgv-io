@@ -18,8 +18,8 @@ function graph(path, files = new Set(), packages = new Set()) {
 }
 
 // motifs, cards and tools run in Node import the main entry, so it must stay free of React and DOM code.
-test('the main entry reaches no components, no demos and no package but zod', () => {
+test('the main entry reaches no components, no demos and no package but the item contract and zod', () => {
   const { files, packages } = graph('index.ts')
-  assert.deepEqual([...packages], ['zod'])
+  assert.deepEqual([...packages].sort(), ['@brgv/item', 'zod'])
   assert.deepEqual([...files].filter(file => /^(ui|demos|hooks|lib)\//.test(file)), [])
 })

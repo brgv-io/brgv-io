@@ -1,7 +1,7 @@
-import { ICONS, LOGOS } from './assets.ts'
+import { ICONS } from './assets.ts'
 import { colourOf } from './colour.ts'
 import { COMPONENTS, type Component } from './components.ts'
-import { NO_CONTROLS, controlsFor, type Item } from './item.ts'
+import { NO_CONTROLS, controlsFor, type Item } from '@brgv/item'
 import { RULES } from './rules.ts'
 import { colourGroups, motion, typography } from './tokens.ts'
 
@@ -39,27 +39,17 @@ const motions: Item[] = [
   { id: 'motion/travel', name: 'Travel', varies: 'distance', tokens: motion.distance, says: 'How far: things arrive from this far down and right; echoes sit this far apart at rest.' },
 ].map(({ varies, tokens, ...item }) => ({ ...item, kind: 'motion', data: { varies, tokens }, controls: NO_CONTROLS }))
 
-const LOGO_NAMES: Record<keyof typeof LOGOS | keyof typeof ICONS, string> = {
-  'brgv-main.svg': 'Main',
-  'brgv-small.svg': 'Small',
-  'brgv-poster.svg': 'Poster',
-  'brgv-interactive.svg': 'Interactive',
-  'brgv-plain-white.svg': 'Plain white',
-  'brgv-main-tile.svg': 'Main on tile',
-  'brgv-small-tile.svg': 'Small on tile',
+const ICON_NAMES: Record<keyof typeof ICONS, string> = {
   'icon-large.svg': 'Large',
   'icon-small.svg': 'Small',
   'favicon.svg': 'Favicon',
 }
 
-const logos: Item[] = [
-  ...Object.entries(LOGOS).map(([file, asset]) => ({ file, ...asset, group: 'Logo' })),
-  ...Object.entries(ICONS).map(([file, asset]) => ({ file, ...asset, group: 'Icon' })),
-].map(({ file, use, url, group }) => ({
-  id: `logo/${file.replace(/\.svg$/, '')}`,
-  name: LOGO_NAMES[file as keyof typeof LOGO_NAMES],
-  kind: 'logo',
-  group,
+/** One per icon file; the logo files are @brgv/logo's. */
+const icons: Item[] = Object.entries(ICONS).map(([file, { use, url }]) => ({
+  id: `icon/${file.replace(/^icon-/, '').replace(/\.svg$/, '')}`,
+  name: ICON_NAMES[file as keyof typeof ICONS],
+  kind: 'icon',
   says: `${use}.`,
   data: { file, url },
   controls: NO_CONTROLS,
@@ -90,4 +80,4 @@ const rules: Item[] = Object.entries(RULES).map(([key, rule]) => ({
   controls: NO_CONTROLS,
 }))
 
-export const items: readonly Item[] = [...colours, ...type, ...motions, ...logos, ...components, ...rules]
+export const items: readonly Item[] = [...colours, ...type, ...motions, ...icons, ...components, ...rules]

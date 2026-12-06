@@ -1,6 +1,6 @@
 import { eased, path, problems, ribbon, roughness, surfaceAlong, windowBefore, type Along, type Path, type Rate, type RibbonData, type Segments } from '@brgv/loom'
 import { SEGMENTS, TILE_THICKNESS } from '@brgv/motifs'
-import { z } from '@brgv/thread'
+import { z } from '@brgv/item'
 import { RULES, TWIST_PLACE, type TwistPlace } from '../rules.ts'
 import { LEAN_FULL, LEAN_LEAD, MAX_BEND_CHANGE_RULE, MAX_LEAN_CHANGE_RULE, MAX_LEAN_RULE, TILE, cameraFor, easeFor, leanFor, tightestFor, widthOf, type RideSettings } from '../world.ts'
 

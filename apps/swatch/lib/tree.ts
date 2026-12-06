@@ -1,4 +1,4 @@
-import type { Item, Level, Package } from '@brgv/thread'
+import type { Item, Level, Package } from '@brgv/item'
 import { hrefOf, slugOf } from '@/lib/items'
 
 /** One entry of the hierarchy at any level: a package, a value of one of its levels, or an item, which has an `href`. */

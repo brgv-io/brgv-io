@@ -1,4 +1,4 @@
-import type { Item, Package } from '@brgv/thread'
+import type { Item, Package } from '@brgv/item'
 import { PACKAGES } from '@/packages'
 
 /** The package's address: `@brgv/motifs` is at `/motifs`. */

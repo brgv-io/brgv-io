@@ -1,4 +1,5 @@
-import { docsOfData, type Docs } from '@brgv/thread'
+import { type Docs } from '@brgv/item'
+import { docsOfData } from '@brgv/thread'
 import { items } from './items.ts'
 import { TILE } from './tile/tile.ts'
 

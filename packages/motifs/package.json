@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@brgv/item": "workspace:*",
     "@brgv/loom": "workspace:*",
     "@brgv/thread": "workspace:*"
   },

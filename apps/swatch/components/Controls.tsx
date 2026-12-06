@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { colourOf, colours, type Field, type Limits } from '@brgv/thread'
+import type { Field, Limits } from '@brgv/item'
+import { colourOf, colours } from '@brgv/thread'
 import { Button } from '@brgv/thread/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@brgv/thread/ui/card'
 import { Label } from '@brgv/thread/ui/label'

@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { TILE_SWATCHES, fieldsOf, problems, withValues } from '@brgv/thread'
+import { fieldsOf, problems, withValues } from '@brgv/item'
+import { TILE_SWATCHES } from '@brgv/thread'
 import * as motifs from '../src/index.ts'
 
 const tile = motifs.items.find(i => i.id === 'tile')

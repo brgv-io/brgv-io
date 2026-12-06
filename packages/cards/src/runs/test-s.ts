@@ -1,4 +1,4 @@
-import { controlsFor, z, type Item } from '@brgv/thread'
+import { controlsFor, z, type Item } from '@brgv/item'
 import { DRAWS, EFFECTS, VIEWS, type Draw, type Effect, type View } from '../ride.ts'
 import { grown, refusals, type Runs } from './runs.ts'
 

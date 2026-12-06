@@ -1,14 +1,14 @@
 # @brgv/thread
 
-brgv's design system basics: colours, typefaces, motion, logo and icon, from the approved brand kit, and the components built on them. Where the brand kit has no value for a role yet, the role holds an interim neutral until it does. Dark only: brgv never has a light theme.
+brgv's design system basics: colours, typefaces, motion and the icon, from the approved brand kit (the logo files are `@brgv/logo`'s), and the components built on them. Where the brand kit has no value for a role yet, the role holds an interim neutral until it does. Dark only: brgv never has a light theme.
 
 ## What it gives
 
 - `src/tokens.ts`: every token with its value, the one source of truth. Exported as `tokens`, `colours`, `colourGroups`, `radius`, `control`, `row`, `typography` and `motion`.
 - `@brgv/thread/tokens.css`: the same tokens as CSS variables in `:root`, mapped into Tailwind v4 with `@theme inline` (so `bg-background`, `text-muted-foreground`, `border-line`, `bg-blue`, `font-display` and so on work). Import it after `tailwindcss`.
 - `colourOf(role)`: a role's colour as an opaque `#rrggbb` for the 3D engine. Translucent colours come back as they look on the background. Throws on an unknown role.
-- `@brgv/thread/assets/<file>`: the logo and icon SVGs, listed with their uses and bundled addresses in `LOGOS` and `ICONS`.
-- `items`: the package's items for the viewer, one per colour, type style, motion token set, logo file, component and rule.
+- `@brgv/thread/assets/<file>`: the icon SVGs, listed with their uses and bundled addresses in `ICONS`. The logo files are `@brgv/logo/assets/<file>`, listed in `FILES`.
+- `items`: the package's items for the viewer, one per colour, type style, motion token set, icon file, component and rule.
 - `@brgv/thread/ui/<name>`: the components (see Components below).
 - `@brgv/thread/demos`: `DEMOS`, one React demo per component, by file name, each loaded when first shown. A demo is a specimen sheet: every variant side by side, then the states.
 
@@ -18,34 +18,10 @@ Every component is in `src/ui` (with `src/hooks` and `src/lib`), so the viewer a
 
 Each component has a row in `src/components.ts` (its name, its group in the viewer, one line on what it is, and what its demo lets a viewer change) and a demo of the same file name in `src/demos`; a test fails if either is missing. A component item's data is `{ component: '<file>' }` plus those choices. Adding or updating one is under Upkeep below.
 
-## The item contract
+## The item contract and docs
 
-Every design system package exports `name`, `says` (one line), `icon` (the name of a lucide icon), `levels` (the item fields it is organised by, outermost first: `kind`, `group`) and `items`. Each item has the same shape, `Item` in `src/item.ts`:
-
-| Field | What it is |
-|---|---|
-| `id` | Unique within the package: lower case words and dashes, in parts split by `/` (`colour/background`, `tile`) |
-| `name` | Its name |
-| `kind` | Which renderer draws it: `colour`, `type`, `motion`, `logo`, `component`, `element`, … |
-| `group` | Optional heading it is listed under within its kind |
-| `says` | One line on what it is |
-| `data` | The item itself, as plain values |
-| `controls` | A Zod object: one control per path into `data` (`shape.cornerRadius`), a number with a range and step or one of a list, defaulting to the value in `data` |
-
-`controlsFor(data, controls)` makes the controls with their defaults, `withValues(data, values)` puts changed values back, `fieldsOf(controls)` reads them as plain fields for a form, and `problems(pkg)` lists, in sentences, whatever breaks the contract. Each package's tests check `problems` is empty. thread re-exports `z` so every package uses the same Zod.
-
-## Docs
-
-A package may also export `docs`: a function that loads the docs of its items, by item id (`Docs` in `src/item.ts`). A viewer shows them under the item, and an agent can read them to learn what values a part takes.
-
-| Field | What it is |
-|---|---|
-| `import` | The line that imports it |
-| `parts` | Each exported part: what it draws, whose props it also passes on, its `data-slot` and other `data-` attributes, and its props (type, allowed values, default, required, one line on what it does) |
-| `examples` | Labelled examples and their code |
-| `tokens` | The design tokens it reads, as CSS variables |
-| `source` | Where its code is |
-| `playground` | Optional: one part drawn live, the props a viewer may set on it, and its code with `{...props}` where they go |
+thread's `items` and `docs` follow the item contract every package swatch shows follows: `Item`, `Package` and `Docs`
+in `@brgv/item` (`packages/item`), whose README describes them. thread fills them in two ways of its own:
 
 **Components** (`@brgv/thread/docs`, made into `src/docs.json` by `pnpm --filter @brgv/thread docs`, also part of `build`): `scripts/docs.mjs` reads every file in `src/ui` with ts-morph, which carries its own TypeScript, so it works while the repository is on TypeScript 7. Parts are the exported functions; props are the part's own, its variants and its primitive's (Radix, Base UI and so on), leaving out the plain HTML props it passes on. Variant values keep the order the code writes them in. Examples are the labelled rows of the component's demo, with the demo's own helpers they use. The one line on each prop thread adds is in `src/notes.ts`; a primitive's props bring their library's own line. A demo that exports `Playground` (and is listed in `PLAYGROUNDS` in `src/demos/index.ts`) gets a playground. Tests fail if `docs.json` is out of step with the code, if a prop thread adds has no line, if a component has no example, or if a playground's prop cannot be set from a control.
 

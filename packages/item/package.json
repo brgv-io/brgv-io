@@ -1,0 +1,20 @@
+{
+  "name": "@brgv/item",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The item contract: the shape a package gives its items in so swatch can list, draw and document them, and the helpers both sides use. Shipped as TypeScript source; apps compile it.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}

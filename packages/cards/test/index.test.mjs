@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { fieldsOf, limitsOf, problems } from '@brgv/thread'
+import { fieldsOf, limitsOf, problems } from '@brgv/item'
 import * as cards from '../src/index.ts'
 
 test('the package knows its name', () => {

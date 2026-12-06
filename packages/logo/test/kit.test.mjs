@@ -5,21 +5,24 @@ import { stripTypeScriptTypes } from 'node:module'
 import * as E from '../src/engine.ts'
 import * as W from '../src/wiggle.ts'
 import { kitFiles } from '../src/kit.ts'
+import { FILES } from '../src/files.ts'
 
-const looks = new URL('../looks/', import.meta.url), assets = new URL('../../thread/assets/', import.meta.url)
+const looks = new URL('../looks/', import.meta.url), assets = new URL('../assets/', import.meta.url)
 
-// looks/ holds the brand kit's settings (brand-kit/logo/settings/). Thread's logo files are written from kitFiles() by
-// `pnpm --filter @brgv/thread logos` and are the approved kit's files: the engine must draw every one byte for byte.
-// A change here is a change to the logo: only when it is meant, rebuild thread's files and look at them.
+// looks/ holds the brand kit's settings (brand-kit/logo/settings/). The logo files in assets/ are written from kitFiles()
+// by `pnpm --filter @brgv/logo files` and are the approved kit's files: the engine must draw every one byte for byte.
+// A change here is a change to the logo: only when it is meant, rewrite the files and look at them.
 const files = kitFiles()
 
-test('the kit has four looks, and makes every logo file thread ships', () => {
+test('the kit has four looks, and makes every logo file in assets/, each listed with its use', () => {
   assert.deepEqual(readdirSync(looks).filter(f => f.endsWith('.json')).sort(), ['brgv-interactive.json', 'brgv-main.json', 'brgv-poster.json', 'brgv-small.json'])
-  assert.deepEqual(Object.keys(files).sort(), readdirSync(assets).filter(f => f.startsWith('brgv-')).sort())
+  assert.deepEqual(Object.keys(files).sort(), readdirSync(assets).sort())
+  assert.deepEqual(Object.keys(FILES).sort(), readdirSync(assets).sort())
+  for (const [f, { url }] of Object.entries(FILES)) assert.ok(url.endsWith(`/assets/${f}`), f)
 })
 
 for (const [name, svg] of Object.entries(files)) {
-  test(`the engine draws thread's ${name} exactly`, () => {
+  test(`the engine draws ${name} exactly`, () => {
     assert.equal(svg, readFileSync(new URL(name, assets), 'utf8'))
   })
 }

@@ -13,6 +13,9 @@ importers:
       '@brgv/cards':
         specifier: workspace:*
         version: link:../../packages/cards
+      '@brgv/item':
+        specifier: workspace:*
+        version: link:../../packages/item
       '@brgv/logo':
         specifier: workspace:*
         version: link:../../packages/logo
@@ -62,6 +65,9 @@ importers:
 
   packages/cards:
     dependencies:
+      '@brgv/item':
+        specifier: workspace:*
+        version: link:../item
       '@brgv/loom':
         specifier: workspace:*
         version: link:../loom
@@ -76,11 +82,21 @@ importers:
         specifier: 7.0.2
         version: 7.0.2
 
+  packages/item:
+    dependencies:
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+
   packages/logo:
     dependencies:
-      '@brgv/thread':
+      '@brgv/item':
         specifier: workspace:*
-        version: link:../thread
+        version: link:../item
     devDependencies:
       '@types/node':
         specifier: 22.20.7
@@ -110,6 +126,9 @@ importers:
 
   packages/motifs:
     dependencies:
+      '@brgv/item':
+        specifier: workspace:*
+        version: link:../item
       '@brgv/loom':
         specifier: workspace:*
         version: link:../loom
@@ -126,6 +145,9 @@ importers:
       '@base-ui/react':
         specifier: 1.9.0
         version: 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@brgv/item':
+        specifier: workspace:*
+        version: link:../item
       '@shadcn/react':
         specifier: 0.3.1
         version: 0.3.1(@types/react@19.3.3)(react@19.3.1)

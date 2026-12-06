@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@brgv/cards": "workspace:*",
+    "@brgv/item": "workspace:*",
     "@brgv/logo": "workspace:*",
     "@brgv/loom": "workspace:*",
     "@brgv/motifs": "workspace:*",

@@ -1,4 +1,4 @@
-/* The brand kit's logo files, drawn by the engine: what brand-kit/logo/ holds and @brgv/thread ships in assets/.
+/* The brand kit's logo files, drawn by the engine: what brand-kit/logo/ holds and this package ships in assets/.
    looks/ holds the kit's settings (brand-kit/logo/settings/). */
 import { PRESETS, clean, pose, still, toSVG } from './engine.ts';
 import MAIN from '../looks/brgv-main.json' with { type: 'json' };

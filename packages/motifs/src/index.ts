@@ -1,4 +1,4 @@
-import type { Level } from '@brgv/thread'
+import type { Level } from '@brgv/item'
 
 export const name = '@brgv/motifs'
 export const says = '3D elements as data: tiles and other elements, each one data the engine draws.'

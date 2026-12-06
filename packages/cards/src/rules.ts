@@ -1,5 +1,5 @@
 import { TILE_SIZE } from '@brgv/motifs'
-import { NO_CONTROLS, type Item } from '@brgv/thread'
+import { NO_CONTROLS, type Item } from '@brgv/item'
 
 /** One number of a rule: its value, its unit, and what it is, when the rule has more than one. */
 export interface Measure {

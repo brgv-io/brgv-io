@@ -1,4 +1,4 @@
-import type { Item, Level } from '@brgv/thread'
+import type { Item, Level } from '@brgv/item'
 import { ruleItems } from './rules.ts'
 import { exampleItems } from './runs/examples.ts'
 import { ringItems } from './ring/ring.ts'
