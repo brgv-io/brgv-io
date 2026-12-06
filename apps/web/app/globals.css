@@ -1,5 +1,6 @@
 /* The page is the logo and nothing else, for now. It fits the screen whatever its shape, with room round it for
-   echoes that reach out while one look blends into the next. */
+   echoes that reach out while one look blends into the next. It is never wider than 33rem: about half what it filled
+   on a 13-inch laptop, and a quarter of the pixels to paint each frame, which Safari's blur filters pay for. */
 html, body {
   margin: 0;
   height: 100%;
@@ -15,7 +16,7 @@ main {
 }
 main svg {
   width: 100%;
-  max-width: 80rem;
+  max-width: 33rem;
   height: 100%;
   min-height: 0;
 }
