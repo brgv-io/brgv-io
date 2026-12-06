@@ -23,7 +23,7 @@ test('a look for each of the kit’s looks, a file for each logo file, the lab a
 
 test('a look’s controls change its settings, not the kit’s', () => {
   const main = logo.items.find(i => i.id === 'look/main')
-  assert.deepEqual(fieldsOf(main.controls).map(f => f.path), ['settings.mode', 'settings.layers', 'settings.step', 'settings.direction', 'settings.thickness', 'settings.fade', 'settings.taper'])
+  assert.deepEqual(fieldsOf(main.controls).map(f => f.path), ['settings.mode', 'settings.layers', 'settings.step', 'settings.direction', 'settings.thickness', 'settings.fade', 'settings.taper', 'settings.twist', 'settings.bend'])
   const changed = withValues(main.data, main.controls.parse({ 'settings.layers': 2 }))
   assert.equal(changed.settings.layers, 2)
   assert.notEqual(main.data.settings.layers, 2)

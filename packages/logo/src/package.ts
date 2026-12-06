@@ -39,6 +39,8 @@ const SHOWN: Partial<Record<NumKey | 'mode', string>> = {
   thickness: 'How thick every outline is drawn.',
   fade: 'How much fainter each echo is than the one in front.',
   taper: 'How much thinner each echo’s line is than the one in front.',
+  twist: 'Turns each echo this many degrees more than the one in front, so the trail spirals. Needs echoes.',
+  bend: 'Curves the trail of echoes along an arc, one way or the other. Needs echoes.',
 };
 const RANGE_OF = Object.fromEntries(GROUPS.flatMap(g => g.sections.flatMap(s => s.controls)).filter((c): c is Range => c.kind === 'range').map(c => [c.key, c]));
 
@@ -92,6 +94,7 @@ const LOGO_PART = {
     { name: 'motion', type: 'string', values: ['loop', 'once', 'still'], default: 'loop', required: false, says: 'Whether its own motion loops, plays once and ends at rest, or waits.' },
     { name: 'still', type: 'boolean', required: false, says: 'Less motion. Left out, it follows the system’s setting.' },
     { name: 'speed', type: 'number', default: '1', required: false, says: 'Slower than real time, for studies.' },
+    { name: 'blend', type: 'number', default: '0', required: false, says: 'When the settings change, how many ms to blend from the old look to the new one, as Surprise me does. 0 changes at once.' },
     { name: 'label', type: 'string', default: 'brgv', required: false, says: 'What a screen reader says.' },
     { name: 'controls', type: 'RefObject', required: false, says: 'Filled with its controls, such as wiggle().' },
   ],
