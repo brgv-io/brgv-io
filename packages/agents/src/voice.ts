@@ -227,7 +227,7 @@ export function utter(text: string, voice: Voice, mood: Mood = 'plain'): Utteran
     const words: ({ pause: number } | { pause: 0; word: string; parts: Part[] })[] = []
     for (const part of sentence.split(/([,;:—–…])/)) {
       if (/^[,;:—–…]$/.test(part)) words.push({ pause: part === '…' ? v.comma * 1.6 : v.comma })
-      else for (const word of part.match(/[\p{L}\p{N}']+/gu) ?? []) words.push({ pause: 0, word, parts: syllablesOf(word) })
+      else for (const word of part.match(/[\p{L}\p{N}'’]+/gu) ?? []) words.push({ pause: 0, word, parts: syllablesOf(word) })
     }
     const count = words.reduce((n, w) => n + ('parts' in w ? w.parts.length : 0), 0)
     let n = 0

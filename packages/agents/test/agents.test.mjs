@@ -231,6 +231,9 @@ test('each word has its time, for a caption that follows the voice', () => {
   assert.equal(wordAt(u, u.words[1].at + 1), 1)
   assert.equal(wordAt(u, u.words[2].at - 1), 1)
   assert.equal(wordAt(u, u.total + 1000), 4)
+  // An apostrophe of either kind is inside its word: "it’s" is one syllable, not "it" and a hiss.
+  for (const line of ['Then it’s good.', "Then it's good."]) assert.deepEqual(utter(line, VOICES.mira).words.map(w => w.text), line.slice(0, -1).split(' '))
+  assert.equal(utter(LINES.mira[0], VOICES.mira).syllables.length, 7)
 })
 
 test('small sounds: each one a sound in its agent’s voice, only for what its temperament does, as a life reports it', () => {
