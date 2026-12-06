@@ -430,7 +430,11 @@ function Ride() {
     pad.addEventListener('pointerup', up)
     pad.addEventListener('pointercancel', up)
     pad.addEventListener('keydown', key)
-    pad.focus({ preventScroll: true })
+    // Focused so the arrow keys work at once, but without the focus ring: nobody tabbed here. The ring comes back
+    // once the layer loses focus and is tabbed to again.
+    pad.dataset.auto = ''
+    pad.addEventListener('blur', () => delete pad.dataset.auto, { once: true })
+    pad.focus({ preventScroll: true, focusVisible: false } as FocusOptions)
     return () => {
       cancelAnimationFrame(frame)
       resized.disconnect()
@@ -458,9 +462,9 @@ function Ride() {
       <div ref={host} role="img" aria-label={`A ring of tiles with a station for each of ${STATIONS.length} packages`} hidden={!riding} className="absolute inset-0" />
       {riding && (
         <div ref={layer} role="region" aria-label="Ride the ring of packages: arrow keys move between stations, Enter opens one" tabIndex={0}
-          className="absolute inset-0 cursor-grab touch-none outline-none active:cursor-grabbing focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset" />
+          className="absolute inset-0 cursor-grab touch-none outline-none active:cursor-grabbing focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset data-auto:focus-visible:ring-0" />
       )}
-      <div ref={board} hidden={!riding} className="pointer-events-none absolute inset-0 [perspective:none]">
+      <div ref={board} hidden={!riding} className="pointer-events-none absolute inset-0 isolate [perspective:none]">
         {ready && STATIONS.map((station, i) => (
           <Card key={station.slug} data-near="false" aria-label={`Station ${i + 1}: ${station.slug}`} role="group"
             className="pointer-events-auto invisible absolute top-0 left-0 w-80 origin-top-left gap-3 opacity-0 transition-opacity duration-(--time-arrive) ease-(--ease-out) will-change-transform data-[near=true]:ring-1 data-[near=true]:ring-ring">
