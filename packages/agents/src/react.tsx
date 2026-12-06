@@ -9,7 +9,7 @@ import { loopOf, nestOf, type Doing } from './play.ts'
 import { sphereBowl, type SphereGeometry } from './sphere-motion.ts'
 import { speak } from './speak.ts'
 import { PLAIN, type Temperament } from './temperament.ts'
-import { utter, type Voice } from './voice.ts'
+import { utter, type Call, type Moment, type Mood, type Voice } from './voice.ts'
 
 export { Agent, type AgentPainter } from './agent.tsx'
 
@@ -27,13 +27,23 @@ export interface StageAgent {
   readonly doing: Doing
   /** How it lives when it is being itself. Left out, plainly. */
   readonly temper?: Temperament
+  /** Its voice and its small sounds, for a stage whose sound is on. Left out, it lives in silence. */
+  readonly voice?: Voice
+  readonly calls?: Partial<Record<Moment, Call>>
 }
+
+/** After anything it says, an agent makes no small sound for this long, ms. */
+const QUIET = 1400
 
 /** What a stage can be told to do. */
 export interface StageControls {
-  /** The agent at `index` says `text` in `voice`, aloud, nodding as it does. Only one being itself, and only after the
-   * visitor has pressed something: a browser plays no sound before. Gives back how long it takes, ms; 0 if it cannot. */
-  say: (index: number, text: string, voice: Voice) => number
+  /** The agent at `index` says `text` in `voice` and `mood`, aloud, nodding as it does. Only one being itself, and only
+   * after the visitor has pressed something: a browser plays no sound before. Gives back how long it takes, ms; 0 if it
+   * cannot. */
+  say: (index: number, text: string, voice: Voice, mood?: Mood) => number
+  /** Turns the stage's sound on or off: on, each agent with a voice makes its small sounds as things happen to it.
+   * Call it from a press, as say(). */
+  sound: (on: boolean) => void
 }
 
 type StageProps = Omit<ComponentProps<'svg'>, 'ref'> & {
@@ -56,13 +66,15 @@ export function AgentStage({ agents, field = { across: 1, down: 1 }, still, labe
   const cols = agents.length + 2 * field.across
   const rows = 1 + 2 * field.down
   // Each agent's moment at `t`: itself, a life stepped with where the pointer is; else a loop of what it is doing.
+  // Made again only when a look, a doing or a temperament changes, by value: a new voice does not start a life over.
+  const lived = JSON.stringify(agents.map(a => [a.look, a.doing, a.temper ?? PLAIN]))
   const loops = useMemo(
-    () => agents.map((a, i) => {
-      if (a.doing !== 'itself') return loopOf(a.look, a.doing, g, i, 1600, i * 380)
-      const life = lifeOf(a.look, a.temper ?? PLAIN, g, i, i + 1)
-      return { round: 0, at: (t: number, seen: Seen | null = null) => life.step(t, seen), rest: loopOf(a.look, 'still', g, i).at, say: life.say }
+    () => (JSON.parse(lived) as [CharacterLook, Doing, Temperament][]).map(([look, doing, temper], i) => {
+      if (doing !== 'itself') return loopOf(look, doing, g, i, 1600, i * 380)
+      const life = lifeOf(look, temper, g, i, i + 1)
+      return { round: 0, at: (t: number, seen: Seen | null = null) => life.step(t, seen), rest: loopOf(look, 'still', g, i).at, say: life.say, happened: life.happened }
     }),
-    [agents, g],
+    [lived, g],
   )
   const svg = useRef<SVGSVGElement>(null)
   const painters = useRef<(AgentPainter | null)[]>([])
@@ -72,18 +84,33 @@ export function AgentStage({ agents, field = { across: 1, down: 1 }, still, labe
   // The stage's own time, ms, as its frames count it; and its sound, made when it is first asked to speak.
   const clock = useRef(0)
   const audio = useRef<AudioContext | null>(null)
-  useImperativeHandle(controls, () => ({
-    say: (index, text, voice) => {
+  // Whether its small sounds are on, and until when each agent is busy with what it last said, on the page's clock.
+  const sounding = useRef(false)
+  const busy = useRef<number[]>([])
+  const cast = useRef(agents)
+  const say = useRef<StageControls['say']>(() => 0)
+  useEffect(() => {
+    cast.current = agents
+    say.current = (index, text, voice, mood) => {
       const loop = loops[index]
       if (!loop || !('say' in loop)) return 0
-      const u = utter(text, voice)
+      const u = utter(text, voice, mood)
+      if (!u.total) return 0
       const ctx = (audio.current ??= new AudioContext())
       void ctx.resume()
       speak(ctx, u, voice)
       loop.say(clock.current + 30, u, voice.nod)
+      busy.current[index] = performance.now() + u.total + QUIET
       return u.total
+    }
+  }, [agents, loops])
+  useImperativeHandle(controls, () => ({
+    say: (...said) => say.current(...said),
+    sound: on => {
+      sounding.current = on
+      if (on) void (audio.current ??= new AudioContext()).resume()
     },
-  }), [loops])
+  }), [])
   useEffect(() => () => void audio.current?.close(), [])
 
   useEffect(() => {
@@ -126,6 +153,15 @@ export function AgentStage({ agents, field = { across: 1, down: 1 }, still, labe
       clock.current = t
       last = now
       draw(t, seenNow())
+      // What happened to each in that frame: with the sound on, one with a voice may make its small sound for it.
+      loops.forEach((loop, i) => {
+        if (!('happened' in loop)) return
+        for (const moment of loop.happened()) {
+          const { voice, calls } = cast.current[i] ?? {}
+          const call = calls?.[moment]
+          if (sounding.current && voice && call && now >= (busy.current[i] ?? 0) && Math.random() < call.odds) say.current(i, call.text, voice, call.mood)
+        }
+      })
       tick = requestAnimationFrame(frame)
     }
     tick = requestAnimationFrame(frame)

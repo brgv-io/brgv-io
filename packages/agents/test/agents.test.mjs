@@ -6,7 +6,8 @@ import { CAST } from '../src/cast.ts'
 import { DOINGS, loopOf, nestOf } from '../src/play.ts'
 import { lifeOf } from '../src/life.ts'
 import { TEMPERAMENTS } from '../src/temperament.ts'
-import { LINES, VOICES, mouthAt, utter } from '../src/voice.ts'
+import { readFileSync } from 'node:fs'
+import { CALLS, LINES, MOODS, VOICES, inMood, mouthAt, utter, wordAt } from '../src/voice.ts'
 import { checkCharacter } from '../src/agent-body.ts'
 import LOOKS from '../src/looks.json' with { type: 'json' }
 
@@ -146,4 +147,134 @@ test('saying something, it nods on each syllable and is still between them', () 
   for (let t = 16; t <= 100 + u.total + 200; t += 16) low = Math.min(low, life.step(t, null).m.rotateX)
   assert.ok(Math.abs(low - (rest - v.nod)) < 0.2, `nods ${rest - low}`)
   assert.ok(mid > 100 && life.step(100 + u.total + 400, null).m.rotateX === rest)
+})
+
+test('every agent has a voice of its own, in the order of pitch and of pace CHARACTERS.md gives', () => {
+  assert.deepEqual(Object.keys(VOICES), CAST.map(m => m.id))
+  assert.deepEqual(Object.keys(LINES), CAST.map(m => m.id))
+  const by = key => Object.keys(VOICES).sort((a, b) => VOICES[a][key] - VOICES[b][key])
+  assert.deepEqual(by('pitch'), ['oru', 'bali', 'mira', 'kino', 'lola', 'zaza'])
+  assert.deepEqual(by('rate'), ['lola', 'mira', 'bali', 'oru', 'kino', 'zaza'])
+  assert.equal(new Set(Object.values(VOICES).map(v => `${v.soft}/${v.hollow}`)).size, 6, 'no two share a throat')
+  for (const m of CAST) {
+    assert.equal(LINES[m.id][0], m.voice, `${m.id}: its first line is its line in the cast`)
+    for (const line of LINES[m.id]) for (const mood of MOODS) {
+      const u = utter(line, VOICES[m.id], mood)
+      assert.ok(u.syllables.length >= 4 && u.total > 500, `${m.id}: ${line}`)
+      for (const s of u.syllables) {
+        for (const [k, v] of Object.entries(s)) assert.ok(k === 'onset' || Number.isFinite(v), `${m.id} ${mood} ${k}`)
+        assert.ok(s.ms > 30 && s.from > 30 && s.to > 30 && s.from < 2500 && s.to < 2500 && s.gain > 0 && s.gain <= 1 && s.lead >= 0 && s.lead <= s.ms, `${m.id} ${mood}: ${JSON.stringify(s)}`)
+      }
+    }
+  }
+})
+
+test('a word is the same tune in every line, and its consonants open it: a stop, a hiss, a hum, a glide', () => {
+  const v = { ...VOICES.bali, fall: 0 }
+  const zaza = line => {
+    const u = utter(line, v), i = u.words.findIndex(w => w.text === 'Zaza')
+    const from = u.syllables.filter(s => s.at >= u.words[i].at && s.at < u.words[i].at + u.words[i].ms).map(s => s.from)
+    assert.equal(from.length, 2)
+    return from
+  }
+  assert.deepEqual(zaza('Good question. Let us ask Zaza now.'), zaza('Zaza found it, I think.'))
+  assert.deepEqual(utter('Tom sees me well, I owe you.', v).syllables.map(s => s.onset), ['stop', 'hiss', 'hum', 'glide', 'none', 'none', 'glide'])
+  // A glide and a hum open from somewhere else than their vowel, and take some of its time; a plain one does not.
+  const [tom, , me, well, i] = utter('Tom sees me well, I owe you.', v).syllables
+  assert.ok(me.g1 < me.f1 && me.lead > 20 && (well.g1 !== well.f1 || well.g2 !== well.f2) && well.lead > 20)
+  assert.ok(tom.lead === 0 && i.lead === 0 && i.g1 === i.f1 && i.g2 === i.f2)
+})
+
+test('sound-words are sounds: hm and mm hummed, shh only breath, and letters held are held', () => {
+  const v = VOICES.mira
+  const [hm] = utter('Hm.', v).syllables, [mm] = utter('Mm.', v).syllables, [mmm] = utter('Mmm.', v).syllables
+  const [oh] = utter('Oh.', v).syllables, [oooh] = utter('Oooh.', v).syllables, [shh] = utter('Shh.', v).syllables
+  assert.ok(hm.onset === 'hiss' && mm.onset === 'none' && hm.f1 === mm.f1 && mm.f1 < oh.f1 && mm.gain < oh.gain, 'a hum is a shut mouth, quieter')
+  assert.ok(shh.onset === 'hiss' && shh.lead === shh.ms && hm.lead < hm.ms, 'shh is breath all through')
+  assert.ok(mmm.ms > mm.ms * 1.2 && oooh.ms > oh.ms * 1.3)
+  assert.equal(utter('Mhm.', v).syllables.length, 2)
+})
+
+test('punctuation is heard, and small words go by for a voice that stresses', () => {
+  const v = VOICES.kino
+  const first = line => utter(line, v).syllables[0], last = line => utter(line, v).syllables.at(-1)
+  assert.ok(first('Bigger!').from > first('Bigger.').from * 1.2 && first('Bigger!').gain > first('Bigger.').gain)
+  assert.ok(last('Bigger?').to > last('Bigger?').from && last('Bigger.').to < last('Bigger.').from)
+  const gap = line => { const [a, b] = utter(line, v).syllables; return b.at - (a.at + a.ms) }
+  assert.ok(gap('Wait… no.') > gap('Wait, no.') && gap('Wait, no.') > gap('Wait no.') && gap('Wait. No.') > gap('Wait, no.'))
+  const [open, the, door] = utter('Open the door now.', v).syllables.slice(1)
+  assert.ok(the.ms < door.ms * 0.85 && the.gain < door.gain * 0.8 && open.ms > 0)
+  // Oru gives every word nearly the same weight: that is the deadpan.
+  const [, , its, dry] = utter('Open the door now.', VOICES.oru).syllables
+  assert.ok(its.ms > dry.ms * 0.9 && its.gain > dry.gain * 0.9)
+})
+
+test('a mood bends a voice as far as it lets it: Kino cannot hide one, Oru hardly moves', () => {
+  for (const m of CAST) assert.deepEqual(inMood(VOICES[m.id], 'plain'), VOICES[m.id], m.id)
+  const mid = (id, mood) => { const u = utter(LINES[id][2], VOICES[id], mood); return { hz: u.syllables.reduce((n, s) => n + Math.log2(s.from), 0) / u.syllables.length, ms: u.total } }
+  for (const id of ['bali', 'kino', 'zaza', 'mira', 'lola']) {
+    assert.ok(mid(id, 'excited').hz > mid(id, 'plain').hz && mid(id, 'plain').hz > mid(id, 'sorry').hz, `${id}: higher excited, lower sorry`)
+    assert.ok(mid(id, 'excited').ms < mid(id, 'plain').ms && mid(id, 'plain').ms < mid(id, 'sorry').ms, `${id}: faster excited, slower sorry`)
+  }
+  const moves = id => (mid(id, 'excited').hz - mid(id, 'sorry').hz) * 12
+  assert.ok(moves('oru') < 1.5 && moves('kino') > 6 && moves('kino') > moves('zaza') && moves('zaza') > moves('bali'), `${moves('oru')} ${moves('kino')}`)
+  // Curious, a sentence ends higher than it would; unsure, it is quieter and its full stop barely drops.
+  const end = mood => utter('It is a door.', VOICES.zaza, mood).syllables.at(-1)
+  assert.ok(end('curious').to > end('plain').to && end('unsure').gain < end('plain').gain && end('unsure').from / end('unsure').to < end('plain').from / end('plain').to)
+})
+
+test('each word has its time, for a caption that follows the voice', () => {
+  const u = utter('Found something. Two things, actually.', VOICES.zaza)
+  assert.deepEqual(u.words.map(w => w.text), ['Found', 'something', 'Two', 'things', 'actually'])
+  for (let i = 1; i < u.words.length; i++) assert.ok(u.words[i].at >= u.words[i - 1].at + u.words[i - 1].ms)
+  assert.equal(wordAt(u, -1), -1)
+  assert.equal(wordAt(u, u.words[1].at + 1), 1)
+  assert.equal(wordAt(u, u.words[2].at - 1), 1)
+  assert.equal(wordAt(u, u.total + 1000), 4)
+})
+
+test('small sounds: each one a sound in its agent’s voice, only for what its temperament does, as a life reports it', () => {
+  for (const [id, calls] of Object.entries(CALLS)) {
+    const t = TEMPERAMENTS[id]
+    for (const [moment, call] of Object.entries(calls)) {
+      const u = utter(call.text, VOICES[id], call.mood)
+      assert.ok(u.syllables.length >= 1 && u.syllables.length <= 2 && u.total < 1200 && call.odds > 0 && call.odds <= 1, `${id} ${moment}`)
+      assert.ok(moment !== 'greet' || t.greets, `${id} does not greet`)
+      assert.ok(moment !== 'hop' || t.hopEvery > 0, `${id} does not hop`)
+      assert.ok(moment !== 'drift' || t.attention > 0, `${id} does not drift`)
+    }
+  }
+  // What happens to each with the pointer beside it from the first second, in order, and when.
+  const happens = (id, ms, seen = t => (t >= 1000 ? beside : null)) => {
+    const life = lifeOf(CAST.find(m => m.id === id).look, TEMPERAMENTS[id], g, 0, 1)
+    const log = []
+    for (let t = 0; t <= ms; t += 1000 / 60) {
+      life.step(t, seen(t))
+      for (const moment of life.happened()) log.push([moment, Math.round(t)])
+    }
+    assert.deepEqual(life.happened(), [])
+    return log
+  }
+  const [[first, at], ...rest] = happens('oru', 6000)
+  assert.ok(first === 'notice' && at >= 1700 && at < 1800 && rest.length === 0, 'Oru notices once, after its beat')
+  assert.equal(happens('kino', 1200)[0][0], 'greet')
+  const zaza = happens('zaza', 12000).map(([moment]) => moment)
+  assert.deepEqual(zaza.slice(0, 3), ['notice', 'drift', 'notice'])
+  assert.deepEqual(happens('bali', 12000).map(([moment]) => moment), ['notice'])
+  assert.ok(happens('kino', 30000, () => null).filter(([moment]) => moment === 'hop').length >= 3)
+})
+
+test('CHARACTERS.md says who each one is, in the words the cast and the voices use', () => {
+  const page = readFileSync(new URL('../CHARACTERS.md', import.meta.url), 'utf8')
+  const sections = page.split(/^### /m).slice(1)
+  assert.deepEqual(sections.map(s => s.split('\n')[0]), CAST.map(m => `${m.name}, the ${m.role}`))
+  CAST.forEach((m, i) => {
+    const section = sections[i].split(/^## /m)[0].replace(/\s+/g, ' ')
+    assert.ok(section.includes(`*${m.for}*`), `${m.id}: what it is for`)
+    const who = section.match(/\*\*Who it is: ([^*]+)\*\*/)?.[1] ?? ''
+    for (const word of m.words) assert.ok(who.includes(word), `${m.id}: ${word}`)
+    for (const line of LINES[m.id]) assert.ok(section.includes(`“${line}”`) || section.includes(`"${line}"`), `${m.id}: ${line}`)
+    for (const call of Object.values(CALLS[m.id])) assert.ok(section.includes(`"${call.text}"`), `${m.id}: ${call.text}`)
+    for (const part of ['What it wants:', 'How it carries itself.', 'How it sounds.', 'Its small sounds.', 'Never:']) assert.ok(section.includes(`**${part}**`), `${m.id}: ${part}`)
+  })
 })

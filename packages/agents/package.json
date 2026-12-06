@@ -2,7 +2,7 @@
   "name": "@brgv/agents",
   "version": "0.1.0",
   "private": true,
-  "description": "The six agents (Bali, Kino, Zaza, Oru, Mira, Lola), drawn as SVG: their looks, the engine that works out any moment of them sitting, bouncing, jumping or diving, and the painter. Brought from No Origins (packages/ui, 2026-10-19). The engine has no dependencies; ./react needs React.",
+  "description": "The six agents (Bali, Kino, Zaza, Oru, Mira, Lola), drawn as SVG: their looks, the engine that works out any moment of them sitting, bouncing, jumping or diving, the painter, and each one's temperament and voice. Who each one is: CHARACTERS.md. Brought from No Origins (packages/ui, 2026-10-19). The engine has no dependencies; ./react needs React.",
   "type": "module",
   "exports": {
     ".": "./src/play.ts",

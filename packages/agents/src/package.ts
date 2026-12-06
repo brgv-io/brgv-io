@@ -1,4 +1,4 @@
-/* @brgv/agents as a package swatch shows: the six together, then each one with its look and what it does as controls.
+/* @brgv/agents as a package swatch shows: the six together, then each one with its look, what it does and its voice as controls.
    Only this file needs the item contract (@brgv/item); the engine has no dependencies. */
 import { controlsFor, z } from '@brgv/item'
 import type { Docs, Item, Level } from '@brgv/item'
@@ -9,14 +9,15 @@ import type { CharacterLook } from './agent-body.ts'
 import { CAST, type CastMember } from './cast.ts'
 import { DOINGS, type Doing } from './play.ts'
 import { temperamentOf, type Temperament } from './temperament.ts'
+import { MOODS, VOICES, type Mood, type Voice } from './voice.ts'
 
 export const name = '@brgv/agents'
-export const says = 'The six agents, drawn live as SVG: Bali, Kino, Zaza, Oru, Mira and Lola, each with its own shape, paint, material and face.'
+export const says = 'The six agents, drawn live as SVG: Bali, Kino, Zaza, Oru, Mira and Lola, each with its own shape, paint, material, face and voice.'
 export const icon = 'bot'
 export const levels: readonly Level[] = ['kind']
 
-/** One agent as an item draws it: who it is, its look, and what it is doing. */
-export interface AgentData { id: string; look: CharacterLook; temper: Temperament; doing: Doing }
+/** One agent as an item draws it: who it is, its look, what it is doing, and its voice and the mood it speaks in. */
+export interface AgentData { id: string; look: CharacterLook; temper: Temperament; doing: Doing; voice: Voice; mood: Mood }
 /** All six as an item draws them: their looks in order, and what they are doing. */
 export interface CastData { looks: CharacterLook[]; tempers: Temperament[]; doing: Doing }
 
@@ -35,6 +36,7 @@ const agentControls = (data: AgentData) => controlsFor(data, {
   'look.body.shade': z.number().min(0).max(1).multipleOf(0.01).meta({ title: 'Shade', description: 'How dark its side away from the light is. 0 is flat.' }),
   'look.body.rotate-y': z.number().min(-180).max(180).multipleOf(1).meta({ title: 'Turn', description: 'Turned about its upright, in degrees.' }),
   ...TEMPER,
+  ...VOICE,
 })
 
 const ms = (max: number, step = 100) => z.number().min(0).max(max).multipleOf(step)
@@ -60,9 +62,36 @@ const TEMPER = {
   'temper.sway': z.number().min(0).max(20).multipleOf(1).meta({ title: 'Sway', description: 'How far it sways from side to side at rest, in degrees. A sphere does not show it.' }),
 }
 
+const semitones = (max: number, min = 0) => z.number().min(min).max(max).multipleOf(0.1)
+/** Its voice: how it says a line (./voice.ts), heard with Speak. */
+const VOICE = {
+  mood: z.enum(MOODS).meta({ title: 'Mood', description: 'How its lines are meant. Plain is its voice as it is; the others bend it as far as it lets a mood show.' }),
+  'voice.pitch': z.number().min(40).max(600).multipleOf(1).meta({ title: 'Pitch', description: 'The note it speaks round, in Hz.' }),
+  'voice.range': semitones(8).meta({ title: 'Pitch range', description: 'How far its pitch moves from syllable to syllable, in semitones either way. 0 is a drone.' }),
+  'voice.fall': semitones(6).meta({ title: 'Sentence fall', description: 'How far its pitch has fallen by the end of a sentence, in semitones.' }),
+  'voice.drop': semitones(8).meta({ title: 'Full stop', description: 'How much further the last syllable of a sentence drops, in semitones.' }),
+  'voice.rise': semitones(10).meta({ title: 'Question', description: 'How far a question’s last syllable rises, in semitones.' }),
+  'voice.bend': semitones(5, -3).meta({ title: 'Syllable bend', description: 'How far each syllable slides while it sounds, in semitones. Above 0 is a chirp, below is a sigh.' }),
+  'voice.rate': z.number().min(2).max(10).multipleOf(0.1).meta({ title: 'Rate', description: 'Syllables a second.' }),
+  'voice.hold': z.number().min(0.3).max(1).multipleOf(0.01).meta({ title: 'Hold', description: 'How much of each syllable’s time is sound. 1 runs them together; less leaves air between.' }),
+  'voice.comma': ms(800, 10).meta({ title: 'Comma', description: 'The pause after a comma, in ms.' }),
+  'voice.stop': ms(1200, 10).meta({ title: 'Sentence pause', description: 'The pause after a sentence, in ms.' }),
+  'voice.soft': z.number().min(1).max(3).multipleOf(0.1).meta({ title: 'Softness', description: 'How fast its overtones fade. 1 is a buzz, 2 soft as a whistle.' }),
+  'voice.hollow': share().meta({ title: 'Hollowness', description: 'How much of every second overtone is missing. 0 is full, 1 hollow as a pipe.' }),
+  'voice.bright': share().meta({ title: 'Brightness', description: 'How its mouth is shaped. 1 as written; less is darker, every vowel nearer an “o”.' }),
+  'voice.mouth': z.number().min(0.8).max(1.6).multipleOf(0.05).meta({ title: 'Mouth', description: 'How small its mouth is. 1 is a large one; more is smaller, every vowel higher.' }),
+  'voice.breath': z.number().min(0).max(1).multipleOf(0.01).meta({ title: 'Breath', description: 'How much breath is in its voice. 0 none.' }),
+  'voice.vibrato': z.number().min(0).max(1.5).multipleOf(0.05).meta({ title: 'Waver', description: 'How far its pitch wavers as it holds a note, in semitones either way.' }),
+  'voice.vibratoRate': z.number().min(0).max(12).multipleOf(0.5).meta({ title: 'Waver rate', description: 'How many times a second it wavers.' }),
+  'voice.stress': share().meta({ title: 'Stress', description: 'How much it leans on the words that matter and hurries the small ones. 0 gives every word the same weight.' }),
+  'voice.exclaim': semitones(6).meta({ title: 'Exclamation', description: 'How far an exclamation lifts a sentence, in semitones.' }),
+  'voice.moved': z.number().min(0).max(1.5).multipleOf(0.05).meta({ title: 'Shows a mood', description: 'How much a mood shows in its voice. 0 not at all, 1 fully.' }),
+  'voice.loud': share().meta({ title: 'Loudness', description: 'How loud it is.' }),
+  'voice.nod': z.number().min(0).max(12).multipleOf(0.5).meta({ title: 'Nod', description: 'How far its head nods on each syllable, in degrees.' }),
+}
 
 const agentItem = (m: CastMember): Item<AgentData> => {
-  const data: AgentData = { id: m.id, look: structuredClone(m.look) as CharacterLook, temper: temperamentOf(m.id), doing: 'itself' }
+  const data: AgentData = { id: m.id, look: structuredClone(m.look) as CharacterLook, temper: temperamentOf(m.id), doing: 'itself', voice: { ...VOICES[m.id] }, mood: 'plain' }
   return {
     id: m.id, name: `${m.name}, the ${m.role}`, kind: 'agent',
     says: `${m.for} ${m.words.join(', ')[0].toUpperCase()}${m.words.join(', ').slice(1)}. “${m.voice}”`,
@@ -82,7 +111,8 @@ export const items: readonly Item[] = [cast, ...CAST.map(agentItem)]
 const STAGE_PART = {
   name: 'AgentStage', renders: '<svg>', attributes: ['data-agent-field'],
   props: [
-    { name: 'agents', type: 'readonly { look: CharacterLook; doing: Doing; temper?: Temperament }[]', required: true, says: 'The agents in the row, in order: each one’s look, what it is doing, and its temperament for when it is itself.' },
+    { name: 'agents', type: 'readonly { look: CharacterLook; doing: Doing; temper?: Temperament; voice?: Voice; calls?: Partial<Record<Moment, Call>> }[]', required: true, says: 'The agents in the row, in order: each one’s look, what it is doing, its temperament for when it is itself, and its voice and small sounds for a stage whose sound is on.' },
+    { name: 'controls', type: 'Ref<{ say(index, text, voice, mood?): number; sound(on): void }>', required: false, says: 'Filled with what the stage can be told: say() has one agent say a line aloud, in noises, and gives back how long it takes; sound() turns their small sounds on or off. Both only from a press: a browser plays no sound before.' },
     { name: 'field', type: '{ across: number; down: number }', default: '{ across: 1, down: 1 }', required: false, says: 'Empty nests round the row: columns either side, rows above and below.' },
     { name: 'still', type: 'boolean', required: false, says: 'No motion of their own. Left out, it follows the system’s setting.' },
     { name: 'label', type: 'string', default: 'Agents', required: false, says: 'What a screen reader says.' },
@@ -97,6 +127,7 @@ export const docs = async (): Promise<Readonly<Record<string, Docs>>> => Object.
     : [
         { label: 'This one, still', code: `<AgentStage agents={[{ look: castMember('${item.id}')!.look, doing: 'still' }]} className="size-40" />` },
         { label: 'Its moment t ms into a jump, to paint yourself', code: `import { loopOf } from '@brgv/agents/play'\n\nconst frame = loopOf(castMember('${item.id}')!.look, 'jump', { cell: 96, gap: 16 }, 0).at(t)` },
+        { label: 'A line as it says it: syllables as data, and each word’s time for a caption', code: `import { VOICES, utter } from '@brgv/agents/voice'\n\nconst said = utter(castMember('${item.id}')!.voice, VOICES.${item.id}, 'pleased')` },
       ],
   tokens: [],
   source: 'packages/agents/src/react.tsx',

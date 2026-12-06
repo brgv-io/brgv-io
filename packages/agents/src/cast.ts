@@ -2,7 +2,8 @@
    (2026-10-08) and the portfolio's copy of their looks (apps/portfolio/src/content/agents.ts, every look version
    published 2026-10-01), so they draw here as they did on the portfolio.
    Oru's three words are the user's of 2026-12-06: a very deep voice, serious and funny because of it, intelligent and
-   efficient; deadpan like Captain Holt, with body language like WALL-E. */
+   efficient; deadpan like Captain Holt, with body language like WALL-E.
+   Who each one is, in full, is ../CHARACTERS.md: a character is decided there, and this follows it. */
 import { checkCharacter, type CharacterLook } from './agent-body.ts'
 import LOOKS from './looks.json' with { type: 'json' }
 

@@ -1,6 +1,7 @@
 /* An agent's temperament: how it rests and how it notices the pointer, as numbers. Its look says what it is; this says
    who. Every agent can do every action; the temperament is what it does when nobody asks it to do anything.
-   The values are first guesses from Agents.md's three words for each (2026-12-06), to be tuned in swatch. */
+   The values are first guesses from each one's character (../CHARACTERS.md, "How it carries itself"; 2026-12-06), to
+   be tuned in swatch. */
 
 export interface Temperament {
   /** From one blink to the next, ms, on average; 0 never. */

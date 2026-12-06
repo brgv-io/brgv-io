@@ -8,7 +8,7 @@ import { sphereMotionOf, type CharacterLook } from './agent-body.ts'
 import { nestOf, type LoopFrame } from './play.ts'
 import { sphereFrame, sphereStill, type SphereGeometry, type SphereMotion } from './sphere-motion.ts'
 import type { Temperament } from './temperament.ts'
-import { mouthAt, type Utterance } from './voice.ts'
+import { mouthAt, type Moment, type Utterance } from './voice.ts'
 
 /** Where the pointer is, in the stage's own units (the px the nests are laid out in). */
 export interface Seen { x: number; y: number }
@@ -18,6 +18,8 @@ export interface Life {
   readonly step: (now: number, seen: Seen | null) => LoopFrame
   /** It says `u` from `now`: its head nods `nod` degrees on each syllable. The sound is the caller's (./speak.ts). */
   readonly say: (now: number, u: Utterance, nod: number) => void
+  /** What has happened to it since this was last asked, in order: what a caller gives a sound to (./voice.ts, CALLS). */
+  readonly happened: () => Moment[]
   /** What it is up to, for a caller that shows it and for tests. */
   readonly is: () => { watching: boolean; hopping: boolean; gaze: { x: number; y: number }; blinks: number; hops: number }
 }
@@ -76,6 +78,7 @@ export function lifeOf(look: CharacterLook, temper: Temperament, g: SphereGeomet
   let nearSince: number | null = null, watching = false, watchSince = 0, boredUntil = 0, greeted = false
   let blinks = 0, hops = 0
   let saying: { at: number; u: Utterance; nod: number } | null = null
+  let moments: Moment[] = []
 
   const startHop = (now: number) => {
     hopAt = now
@@ -124,6 +127,7 @@ export function lifeOf(look: CharacterLook, temper: Temperament, g: SphereGeomet
       if (!watching && now >= boredUntil && now - nearSince >= temper.noticeDelay) {
         watching = true
         watchSince = now
+        moments.push(temper.greets && !greeted ? 'greet' : 'notice')
         if (temper.noticeBlink) {
           blinkAt = now
           blinks++
@@ -136,6 +140,7 @@ export function lifeOf(look: CharacterLook, temper: Temperament, g: SphereGeomet
       }
       if (watching && temper.attention > 0 && now - watchSince > temper.attention) {
         watching = false
+        moments.push('drift')
         boredUntil = now + temper.attention * (0.8 + 0.8 * rand())
         glanceTo = glance()
         glanceEnd = boredUntil
@@ -168,7 +173,10 @@ export function lifeOf(look: CharacterLook, temper: Temperament, g: SphereGeomet
     const nod = saying ? saying.nod * mouthAt(saying.u, now - saying.at) : 0
 
     // A hop of its own, because it cannot sit still.
-    if (!saying && temper.hopEvery > 0 && now >= nextHop) return startHop(now)
+    if (!saying && temper.hopEvery > 0 && now >= nextHop) {
+      moments.push('hop')
+      return startHop(now)
+    }
 
     const m: SphereMotion = {
       ...sitting,
@@ -181,5 +189,14 @@ export function lifeOf(look: CharacterLook, temper: Temperament, g: SphereGeomet
     return { frame: sphereFrame({ ...still, m }, now - rested, blinking()), shift: STILL, cut: null, hidden: false, m }
   }
 
-  return { step, say: (now, u, nod) => void (saying = { at: now, u, nod }), is: () => ({ watching, hopping: hopAt !== null, gaze: { ...gaze }, blinks, hops }) }
+  return {
+    step,
+    say: (now, u, nod) => void (saying = { at: now, u, nod }),
+    happened: () => {
+      const since = moments
+      moments = []
+      return since
+    },
+    is: () => ({ watching, hopping: hopAt !== null, gaze: { ...gaze }, blinks, hops }),
+  }
 }
