@@ -109,7 +109,7 @@ export const RANGES = {
   duration: [0.5, 20], echoRest: [0, 100], strength: [0, 100], follow: [1, 100],
   seed: [0, 99999999], rings: [0, 8], ringGap: [6, 40], ringWidth: [.5, 10], shade: [0, 100],
   dash: [2, 80], dashGap: [4, 80], lit: [0, 100], litStart: [0, 100], drift: [0, 100],
-  vpX: [-250, 250], vpY: [-250, 250], shrink: [1, 30], fan: [0, 100], blur: [0, 100],
+  vpX: [-250, 250], vpY: [-250, 250], shrink: [1, 30], blur: [0, 100],
   hatchAngle: [-90, 90], hatchGap: [5, 40], hatchWidth: [.5, 12], twist: [-10, 10], bend: [-100, 100],
   glow: [0, 100], split: [0, 100], cornerCut: [0, 60], cornerRound: [0, 60], fxPasses: [1, 6],
   loose: [0, 100], wobble: [0, 100], stretch: [0, 100], motionBlur: [0, 100], lean: [0, 100]
@@ -142,7 +142,7 @@ export const DEFAULTS: Settings = {
   rings: 0, ringGap: 13, ringWidth: 3, ringMotion: 'none',
   solid: false, shade: 30,
   lineStyle: 'solid', dash: 18, dashGap: 14, lit: 100, litStart: 0, lineOn: 'all', lineMotion: 'none',
-  drift: 0, driftWay: 'round', vanish: false, vpX: 155, vpY: -183, shrink: 10, fan: 0,
+  drift: 0, driftWay: 'round', vanish: false, vpX: 155, vpY: -183, shrink: 10,
   blur: 0, focusMotion: 'none', hatch: false, hatchAngle: 45, hatchGap: 11, hatchWidth: 3, hatchMotion: 'none',
   twist: 0, bend: 0, glow: 0, split: 0, cornerCut: 0, cornerRound: 0, fxPasses: 1,
   // grab and wiggle: nothing happens until grab is on
@@ -167,9 +167,10 @@ export function clean(raw?: unknown): Settings {
 }
 
 /* ---------- pose: every number that can be blended ---------- */
-const FX = ['rings', 'ringGap', 'ringWidth', 'shade', 'dash', 'dashGap', 'lit', 'litStart', 'drift', 'vpX', 'vpY', 'shrink', 'fan', 'blur',
+// vanish blends too, as a weight from 0 to 1: switched at once, a look's many echoes would fly out straight for a moment.
+const FX = ['rings', 'ringGap', 'ringWidth', 'shade', 'dash', 'dashGap', 'lit', 'litStart', 'drift', 'vanish', 'vpX', 'vpY', 'shrink', 'blur',
   'hatchAngle', 'hatchGap', 'hatchWidth', 'twist', 'bend', 'glow', 'split', 'cornerCut', 'cornerRound'] as const;  // blend smoothly
-const OPT = ['blend', 'front', 'seeThrough', 'solid', 'lineStyle', 'lineOn', 'driftWay', 'vanish', 'hatch'] as const; // switch at once
+const OPT = ['blend', 'front', 'seeThrough', 'solid', 'lineStyle', 'lineOn', 'driftWay', 'hatch'] as const; // switch at once
 type Effects = { [K in typeof FX[number]]: number } & { [K in typeof OPT[number]]: Settings[K] };
 /** A look as numbers that can be blended from one look to another. */
 export interface Pose {
@@ -192,7 +193,7 @@ export function pose(s: Settings): Pose {
       Math.abs(s.angle - 14.5) < 1e-9 ? ANGLE_OWNER : s.angle, s.position, s.spread],
     stops: s.stops.map(v => v / 100),
     cols: s.colors.map(c => rgb(white ? PALETTE.white : c)),
-    fx: FX.map(k => s[k]), opt: OPT.map(k => s[k])
+    fx: FX.map(k => +s[k]), opt: OPT.map(k => s[k])
   };
 }
 export function blendPose(a: Pose, b: Pose, t: number): Pose {
@@ -327,25 +328,26 @@ export interface Letter extends Box {
   matrix: (u: number, i?: number) => Matrix; segs: (u: number) => Seg[][];
 }
 export interface Layout { letters: Letter[]; box: Box; reach: Box; bleed: number; x: Effects; flip: boolean }
-const FAN = [[-1, -.8], [-.25, -1], [.25, 1], [1, .8]].map(v => { const l = Math.hypot(v[0], v[1]); return [v[0] / l, v[1] / l]; });
 // only: draw just this letter (0 to 3); the others keep their places but draw nothing.
 export function layout(p: Pose, f: Frame, only?: number | null): Layout {
   const track = p.nums[3], L: Letter[] = [], x = unpack(p);
   for (let k = 0; k < 4; k++) {
     const E = Math.max(0, f.E[k]), last = Math.max(0, p.counts[k] - 1), n = Math.ceil(last - 1e-6), st = p.steps[k];
     let d = f.vec || p.dir; const r = f.rot[k] * Math.PI / 180;
-    if (x.fan) d = [lerp(d[0], FAN[k][0], x.fan / 100), lerp(d[1], FAN[k][1], x.fan / 100)];
     if (r) d = [d[0] * Math.cos(r) - d[1] * Math.sin(r), d[0] * Math.sin(r) + d[1] * Math.cos(r)];
     const off = (i: number) => p.style === 'sequence' ? (i >= last ? last * E : Math.min(i, last * E)) : Math.min(i, last) * E;
     // Where a layer at depth u sits. Bend turns the trail along an arc.
     const turn = x.bend / 100 * Math.PI / Math.max(1, last);
-    const slide = (u: number) => {
-      if (x.vanish) return [0, 0];
+    const straight = (u: number) => {
       if (Math.abs(turn) < 1e-6) return [u * st * d[0], u * st * d[1]];
       const a = Math.sin(turn * u) / turn * st, b = (1 - Math.cos(turn * u)) / turn * st;
       return [a * d[0] - b * d[1], a * d[1] + b * d[0]];
     };
-    const layers = [{ i: 0, u: 0 }], size = Math.max(st, x.vanish ? 400 * x.shrink / 100 : 0, Math.abs(x.twist) * 4, x.drift * .1);
+    const slide = (u: number) => { // toward the vanishing point, the layers do not slide
+      if (x.vanish >= 1) return [0, 0];
+      const s = straight(u); return x.vanish ? [s[0] * (1 - x.vanish), s[1] * (1 - x.vanish)] : s;
+    };
+    const layers = [{ i: 0, u: 0 }], size = Math.max(st, x.vanish ? 400 * x.shrink / 100 * x.vanish : 0, Math.abs(x.twist) * 4, x.drift * .1);
     let prev = 0;
     for (let i = 1; i <= n; i++) { const o = off(i); if (!f.tail && Math.abs(o - prev) * size < .02) continue; prev = o; layers.push({ i, u: o }); } // skip copies that sit exactly behind
     const far = last * E, [mx, my] = slide(far);
@@ -367,14 +369,16 @@ export function layout(p: Pose, f: Frame, only?: number | null): Layout {
   L.forEach((l, k) => {
     const g = GLYPHS[k], mid = [(g.left + g.right) / 2 + l.X - g.left, (g.top + g.bottom) / 2];
     l.round = x.cornerRound; l.cut = x.cornerCut;
-    l.scale = u => (x.vanish ? Math.pow(1 - x.shrink / 100, u) : 1) * Math.max(.05, 1 - Math.abs(x.twist) * .00875 * u);
+    l.scale = u => (x.vanish ? lerp(1, Math.pow(1 - x.shrink / 100, u), x.vanish) : 1) * Math.max(.05, 1 - Math.abs(x.twist) * .00875 * u);
     const rest = (u: number) => { // from the letter's drawn position to where layer u sits
       let m = [1, 0, 0, 1, l.X - g.left, 0];
       if (!u) return m;
       if (x.twist) { const a = x.twist * u * Math.PI / 180, s = Math.max(.05, 1 - Math.abs(x.twist) * .00875 * u), c = Math.cos(a) * s, n = Math.sin(a) * s;
         m = mul([c, n, -n, c, mid[0] - c * mid[0] + n * mid[1], mid[1] - n * mid[0] - c * mid[1]], m); }
-      if (x.vanish) { const s = Math.pow(1 - x.shrink / 100, u); return mul([s, 0, 0, s, V[0] * (1 - s), V[1] * (1 - s)], m); }
-      const d = l.slide(u); m = m.slice(); m[4] += d[0]; m[5] += d[1]; return m;
+      const d = l.slide(u), slid = m.slice(); slid[4] += d[0]; slid[5] += d[1];
+      if (!x.vanish) return slid;
+      const s = Math.pow(1 - x.shrink / 100, u), v = mul([s, 0, 0, s, V[0] * (1 - s), V[1] * (1 - s)], m);
+      return x.vanish >= 1 ? v : v.map((n, i) => lerp(slid[i], n, x.vanish)) as Matrix;
     };
     // Grab and wiggle: how far layer u is from its usual place, and how fast it moves.
     l.off = u => { const a = tail!.layers[k], q = clamp(u, 0, a.length - 1), i = Math.min(a.length - 2, Math.floor(q)); return i < 0 ? a[0] : a[i].map((v, j) => lerp(v, a[i + 1][j], q - i)); };
@@ -592,7 +596,7 @@ export function render(p: Pose, f: Frame, opts?: RenderOptions): Drawing {
   };
 
   const order = lay.flip ? lay.letters.slice().reverse() : lay.letters;
-  const wordwise = x.vanish || x.fan || x.twist || x.bend || x.blur || f.tail;   // all echoes first, so none can cover a front letter
+  const wordwise = x.vanish || x.twist || x.bend || x.blur || f.tail;   // all echoes first, so none can cover a front letter
   const lit = x.glow > .05 || x.split > .05;
   let body = '';
   if (!wordwise && !lit) {
@@ -673,13 +677,12 @@ export function surprise(seed: number): Settings {
   const rnd = random(seed); for (let i = 0; i < 4; i++) rnd();
   const pick = <T>(a: readonly T[]): T => a[Math.floor(rnd() * a.length)], num = (a: number, b: number, st = 1) => +(Math.round((a + rnd() * (b - a)) / st) * st).toFixed(2), chance = (v: number) => rnd() < v;
   const s: Settings = JSON.parse(JSON.stringify(DEFAULTS)); s.seed = seed;
-  const TRAIL = ['solid', 'lines', 'verses', 'vanish', 'fan', 'focus', 'twist', 'bend', 'seeThrough'], INSIDE = ['ripples', 'hatch'], TOP = ['white'], LIGHT = ['glow', 'split'];
+  const TRAIL = ['solid', 'lines', 'verses', 'vanish', 'focus', 'twist', 'bend', 'seeThrough'], INSIDE = ['ripples', 'hatch'], TOP = ['white'], LIGHT = ['glow', 'split'];
   const FAM: Record<string, () => void> = {
     solid: () => Object.assign(s, { solid: true, layers: num(3, 5), step: num(18, 27, .5), shade: num(10, 60, 5), front: 'whiteOutline' }),
     lines: () => Object.assign(s, { layers: num(4, 6), step: num(20, 28, .5), lineOn: 'echoes' }, chance(.5) ? { lineStyle: pick(['dashes', 'dots'] as const), dash: num(14, 30), dashGap: num(12, 18), thickness: 6.5 } : { lit: num(35, 60), litStart: num(0, 90) }),
     verses: () => Object.assign(s, { layers: num(5, 7), step: num(18, 25, .5), drift: num(45, 85), driftWay: pick(['round', 'round', 'cut'] as const) }),
     vanish: () => Object.assign(s, { layers: num(7, 10), vanish: true, shrink: num(7, 11), vpX: pick([-1, 1]) * num(60, 135, 5), vpY: pick([-1, 1]) * num(90, 170, 5) }),
-    fan: () => Object.assign(s, { layers: num(5, 7), step: num(16, 23, .5), fan: num(80, 100) }),
     focus: () => Object.assign(s, { layers: num(5, 6), step: num(24, 32, .5), blur: num(45, 75) }),
     twist: () => Object.assign(s, { layers: num(6, 9), step: num(0, 5), twist: pick([-1, 1]) * num(2.5, 4.5, .5), seeThrough: true, fade: 50, taper: 45 }),
     bend: () => Object.assign(s, { layers: num(7, 10), step: num(20, 28), bend: pick([-1, 1]) * num(45, 90, 5), direction: pick([0, 45, 45, 20]) }),
@@ -691,9 +694,9 @@ export function surprise(seed: number): Settings {
     split: () => Object.assign(s, { split: num(45, 80) })
   };
   const first = pick([...TRAIL, ...TRAIL, ...INSIDE, ...INSIDE, ...INSIDE, ...TOP, ...TOP, ...LIGHT, ...LIGHT]);
-  const others = ({ solid: ['hatch', 'ripples'], lines: ['glow', 'white'], verses: ['white', 'glow'], vanish: ['white', 'glow'], fan: ['white', 'ripples'],
+  const others = ({ solid: ['hatch', 'ripples'], lines: ['glow', 'white'], verses: ['white', 'glow'], vanish: ['white', 'glow'],
     focus: ['white', 'hatch'], twist: ['glow'], bend: ['white'], seeThrough: ['glow'], ripples: ['solid', 'verses', 'glow', 'focus'], hatch: ['solid', 'focus', 'glow'],
-    white: ['verses', 'vanish', 'fan', 'focus', 'bend', 'lines'], glow: ['ripples', 'hatch'], split: ['hatch'] } as Record<string, string[]>)[first];
+    white: ['verses', 'vanish', 'focus', 'bend', 'lines'], glow: ['ripples', 'hatch'], split: ['hatch'] } as Record<string, string[]>)[first];
   const fams = [first]; if (chance(.55)) fams.push(pick(others));
   if (!fams.some(v => TRAIL.includes(v))) { // a plain base of echoes when nothing else sets one
     if (first === 'white' || (LIGHT.includes(first) && chance(.6))) Object.assign(s, { layers: num(3, 5), step: num(20, 30, .5) });
@@ -714,7 +717,7 @@ export function surprise(seed: number): Settings {
   if (fams.includes('ripples')) own.push('ring', 'ring'); if (fams.includes('hatch')) own.push('hatch', 'hatch');
   if (fams.includes('focus')) own.push('focus', 'focus'); if (fams.includes('lines')) own.push('line', 'line', 'line');
   const echoes = s.layers > 1;
-  const orbit = echoes && !s.vanish && !s.fan && !s.twist && !s.bend && !s.blur;
+  const orbit = echoes && !s.vanish && !s.twist && !s.bend && !s.blur;
   const motion = pick([...own, ...(echoes ? ['breathe', 'breathe', 'breathe'] : []), ...(orbit ? ['orbit'] : []), 'flow', 'flow']);
   s.duration = num(4, 6.4, .2); s.loop = true; s.stagger = 0;
   if (motion === 'breathe') Object.assign(s, { echoMotion: 'breathe', echoStyle: pick(['together', 'sequence'] as const), echoEase: pick(['smooth', 'gentle', 'overshoot', 'bounce'] as const), hold: num(15, 35, 5), echoMin: pick([0, 0, 15]), stagger: num(0, .3, .05), staggerOrder: pick(['ltr', 'ltr', 'rtl', 'out', 'in'] as const) });
@@ -730,7 +733,7 @@ export function surprise(seed: number): Settings {
 export function effects(s: Settings) {
   const o: string[] = [], m = moves(s), add = (c: unknown, t: string) => { if (c) o.push(t); };
   add(s.rings > 0, 'ripples inside'); add(s.hatch, 'lines inside'); add(s.solid, 'solid sides'); add(s.drift > 0, 'verses, not copies'); add(s.vanish, 'vanishing point');
-  add(s.fan > 0, 'each letter its own way'); add(s.blur > 0, 'out of focus'); add(s.twist !== 0, 'twist'); add(s.bend !== 0, 'bend'); add(s.seeThrough && !s.twist, 'see-through echoes');
+  add(s.blur > 0, 'out of focus'); add(s.twist !== 0, 'twist'); add(s.bend !== 0, 'bend'); add(s.seeThrough && !s.twist, 'see-through echoes');
   add(s.lineStyle !== 'solid', s.lineStyle); add(s.lit < 100, 'lit section of the line'); add(s.front === 'white', 'solid white front'); add(s.glow > 0, 'glow'); add(s.split > 0, 'colour split');
   add(s.cornerCut > 0 || s.cornerRound > 0, 'changed letter shape'); add(!o.length && s.layers > 1, 'plain echoes');
   const mo: string[] = []; const ad = (c: unknown, t: string) => { if (c) mo.push(t); };

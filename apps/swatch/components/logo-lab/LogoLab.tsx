@@ -7,7 +7,7 @@ import type { Settings } from '@brgv/logo'
 import { attach } from '@brgv/logo/attach'
 import type { Attached } from '@brgv/logo/attach'
 import type { Live } from '@brgv/logo/live'
-import { GROUPS, KEEP_ON_PRESET, OFF, PRESETS } from '@brgv/logo/controls'
+import { GROUPS, KEEP_ON_PRESET, PRESETS } from '@brgv/logo/controls'
 import type { Group } from '@brgv/logo/controls'
 import { Button } from '@brgv/thread/ui/button'
 import { Input } from '@brgv/thread/ui/input'
@@ -60,7 +60,7 @@ export function LogoLab() {
     store.set('current', S.current); setHist({ undo: h.undo.length > 0, redo: false })
   }, [])
   const change = useCallback((patch: Partial<Settings>, ms = 0) => {
-    const next = { ...S.current, ...structuredClone(patch), ...OFF }
+    const next = { ...S.current, ...structuredClone(patch) }
     S.current = next; setS(next); run(L => L.set(next, ms))
     const h = history.current; clearTimeout(h.timer); h.timer = window.setTimeout(commit, 350); setHist(x => ({ ...x, undo: true }))
   }, [commit, run])
@@ -68,13 +68,13 @@ export function LogoLab() {
     const h = history.current; if (h.timer) commit()
     const from = back ? h.undo : h.redo, to = back ? h.redo : h.undo; if (!from.length) return
     to.push(h.committed); h.committed = from.pop()!
-    const next = { ...clean(JSON.parse(h.committed)), ...OFF }; S.current = next; setS(next); store.set('current', next)
+    const next = clean(JSON.parse(h.committed)); S.current = next; setS(next); store.set('current', next)
     run(L => { L.set(next, 300); if (!moving(next)) L.stop() }); setHist({ undo: h.undo.length > 0, redo: h.redo.length > 0 })
   }, [commit, run])
 
   /* starting the stage */
   useEffect(() => {
-    const saved = { ...clean(store.get('current')), ...OFF }, t = store.get('tab'), z = store.get('sizes')
+    const saved = clean(store.get('current')), t = store.get('tab'), z = store.get('sizes')
     S.current = saved; setS(saved); history.current.committed = JSON.stringify(saved); setSeedText(String(saved.seed))
     if (typeof t === 'string' && TABS.some(([id]) => id === t)) setTab(t)
     if (z === false) setSizes(false)

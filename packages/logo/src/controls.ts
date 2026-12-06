@@ -46,7 +46,7 @@ export const slotNames = (s: Settings) => s.mode === 'letters' ? ['b', 'r', 'g',
   : s.mode === 'layerBlend' ? ['Front', '2nd', '3rd', 'Back'] : ['First', 'Second', 'Third', 'Fourth'];
 
 const FX_KEYS: (keyof Settings)[] = ['front', 'seeThrough', 'rings', 'ringGap', 'ringWidth', 'solid', 'shade', 'lineStyle', 'dash', 'dashGap', 'lit', 'litStart', 'lineOn', 'drift', 'driftWay',
-  'vanish', 'vpX', 'vpY', 'shrink', 'fan', 'blur', 'hatch', 'hatchAngle', 'hatchGap', 'hatchWidth', 'twist', 'bend', 'glow', 'split', 'cornerCut', 'cornerRound'];
+  'vanish', 'vpX', 'vpY', 'shrink', 'blur', 'hatch', 'hatchAngle', 'hatchGap', 'hatchWidth', 'twist', 'bend', 'glow', 'split', 'cornerCut', 'cornerRound'];
 const MOTION_KEYS: (keyof Settings)[] = ['duration', 'loop', 'anchor', 'echoMotion', 'echoStyle', 'echoEase', 'echoMin', 'hold', 'stagger', 'staggerOrder', 'colourMotion', 'passes', 'amount',
   'colourEase', 'colourStagger', 'ringMotion', 'hatchMotion', 'lineMotion', 'focusMotion', 'fxPasses'];
 const POINTER_KEYS: (keyof Settings)[] = ['echoReact', 'echoRest', 'colourReact', 'strength', 'follow', 'grab', 'loose', 'wobble', 'stretch', 'letters', 'motionBlur', 'blurFront', 'drop', 'lean', 'echoShow'];
@@ -192,5 +192,3 @@ export function changed(section: Section, s: Settings) {
   return keysOf(section).filter(k => JSON.stringify(s[k]) !== JSON.stringify(DEFAULTS[k])).length;
 }
 
-/** Settings the lab keeps off: they have no control, and the lab holds them at these values. */
-export const OFF = { fan: 0 } as const
