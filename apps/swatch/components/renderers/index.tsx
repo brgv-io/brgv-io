@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import { AgentView, CastView } from './AgentView'
 import { CardView } from './CardView'
 import { ColourView } from './ColourView'
 import { ComponentPlayground, ComponentView } from './ComponentView'
@@ -37,6 +38,8 @@ export const RENDERERS: Record<string, ComponentType<{ data: unknown; set?: (dat
   look: LookView,
   lab: LabView,
   loading: LoadingView,
+  agent: AgentView,
+  cast: CastView,
 }
 
 /** Which renderer draws one part of an item live, for each kind that has a playground. */

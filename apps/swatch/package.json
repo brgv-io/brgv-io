@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@brgv/agents": "workspace:*",
     "@brgv/cards": "workspace:*",
     "@brgv/item": "workspace:*",
     "@brgv/logo": "workspace:*",

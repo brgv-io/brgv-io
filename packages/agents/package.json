@@ -1,0 +1,43 @@
+{
+  "name": "@brgv/agents",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The six agents (Bali, Kino, Zaza, Oru, Mira, Lola), drawn as SVG: their looks, the engine that works out any moment of them sitting, bouncing, jumping or diving, and the painter. Brought from No Origins (packages/ui, 2026-10-19). The engine has no dependencies; ./react needs React.",
+  "type": "module",
+  "exports": {
+    ".": "./src/play.ts",
+    "./actions": "./src/agent-actions.ts",
+    "./body": "./src/agent-body.ts",
+    "./cast": "./src/cast.ts",
+    "./colours": "./src/agent-colours.ts",
+    "./life": "./src/life.ts",
+    "./package": "./src/package.ts",
+    "./play": "./src/play.ts",
+    "./react": "./src/react.tsx",
+    "./speak": "./src/speak.ts",
+    "./sphere": "./src/sphere-motion.ts",
+    "./temperament": "./src/temperament.ts",
+    "./voice": "./src/voice.ts"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "react": "19.3.1",
+    "typescript": "7.0.2"
+  },
+  "peerDependencies": {
+    "react": "19.3.1"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@brgv/item": "workspace:*"
+  }
+}
