@@ -16,11 +16,6 @@ export default function ProgressDemo({ value }: { value: number }) {
       <Row label="At the chosen value" className="flex-col items-stretch">
         <Bar value={value} label="Chosen value" />
       </Row>
-      <Row label="Empty, a quarter, full" className="flex-col items-stretch">
-        <Bar value={0} label="Empty" />
-        <Bar value={25} label="A quarter" />
-        <Bar value={100} label="Full" />
-      </Row>
       <Row label="No value yet" className="flex-col items-stretch">
         <div className="flex items-center gap-3">
           <Progress value={null} aria-label="Waiting to start" />

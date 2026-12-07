@@ -9196,10 +9196,6 @@
         "code": "function Bar({ value, label }: { value: number; label: string }) {\n  return (\n    <div className=\"flex items-center gap-3\">\n      <Progress value={value} aria-label={label} />\n      <span className=\"w-10 shrink-0 text-right text-sm text-muted-foreground tabular-nums\">{value}%</span>\n    </div>\n  )\n}\n\n<Bar value={value} label=\"Chosen value\" />"
       },
       {
-        "label": "Empty, a quarter, full",
-        "code": "function Bar({ value, label }: { value: number; label: string }) {\n  return (\n    <div className=\"flex items-center gap-3\">\n      <Progress value={value} aria-label={label} />\n      <span className=\"w-10 shrink-0 text-right text-sm text-muted-foreground tabular-nums\">{value}%</span>\n    </div>\n  )\n}\n\n<Bar value={0} label=\"Empty\" />\n<Bar value={25} label=\"A quarter\" />\n<Bar value={100} label=\"Full\" />"
-      },
-      {
         "label": "No value yet",
         "code": "<div className=\"flex items-center gap-3\">\n  <Progress value={null} aria-label=\"Waiting to start\" />\n  <span className=\"w-10 shrink-0 text-right text-sm text-muted-foreground\">Wait</span>\n</div>"
       },
@@ -10321,10 +10317,6 @@
       {
         "label": "Tall list",
         "code": "const MESSAGES = Array.from({ length: 30 }, (_, index) => `Message ${index + 1}`)\n\nfunction List({ count }: { count: number }) {\n  return (\n    <div className=\"flex flex-col gap-2 p-3 text-sm\">\n      {MESSAGES.slice(0, count).map((message, index) => (\n        <Fragment key={message}>\n          {index > 0 && <Separator />}\n          <span>{message}</span>\n        </Fragment>\n      ))}\n    </div>\n  )\n}\n\n<div className=\"h-48 overflow-hidden rounded-lg border\">\n  <ScrollArea className=\"h-full\" {...look}>\n    <List count={30} />\n  </ScrollArea>\n</div>"
-      },
-      {
-        "label": "The blend along the bar, and fixed on the thumb, scrolling together",
-        "code": "const MESSAGES = Array.from({ length: 30 }, (_, index) => `Message ${index + 1}`)\n\nfunction List({ count }: { count: number }) {\n  return (\n    <div className=\"flex flex-col gap-2 p-3 text-sm\">\n      {MESSAGES.slice(0, count).map((message, index) => (\n        <Fragment key={message}>\n          {index > 0 && <Separator />}\n          <span>{message}</span>\n        </Fragment>\n      ))}\n    </div>\n  )\n}\n\nfunction Together({ look }: { look: object }) {\n  const boxes = useRef<HTMLDivElement>(null)\n  useEffect(() => {\n    const viewports = [...(boxes.current?.querySelectorAll<HTMLElement>('[data-slot=\"scroll-area-viewport\"]') ?? [])]\n    // The one a hand moved leads; the other follows, without answering back.\n    let leading: HTMLElement | null = null\n    const follow = (event: Event) => {\n      const moved = event.currentTarget as HTMLElement\n      if (leading && leading !== moved) return\n      leading = moved\n      for (const other of viewports) if (other !== moved) other.scrollTop = moved.scrollTop\n      requestAnimationFrame(() => requestAnimationFrame(() => (leading = null)))\n    }\n    for (const viewport of viewports) viewport.addEventListener('scroll', follow, { passive: true })\n    return () => viewports.forEach(viewport => viewport.removeEventListener('scroll', follow))\n  }, [])\n  return (\n    <div ref={boxes} className=\"grid grid-cols-2 gap-3\">\n      {(['along', 'fixed'] as const).map(blend => (\n        <div key={blend} className=\"h-48 overflow-hidden rounded-lg border\">\n          <ScrollArea className=\"h-full\" {...look} blend={blend}>\n            <List count={30} />\n          </ScrollArea>\n        </div>\n      ))}\n    </div>\n  )\n}\n\n<Together look={look} />"
       },
       {
         "label": "Wide row, scrolling sideways",

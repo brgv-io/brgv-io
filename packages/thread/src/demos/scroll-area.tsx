@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef } from 'react'
+import { Fragment } from 'react'
 import { ScrollArea, ScrollBar } from '@brgv/thread/ui/scroll-area'
 import { Separator } from '@brgv/thread/ui/separator'
 import { Row, Specimen } from './specimen.tsx'
@@ -56,9 +56,6 @@ export default function ScrollAreaDemo({ glow, taper, ...choices }: Choices) {
           </ScrollArea>
         </div>
       </Row>
-      <Row label="The blend along the bar, and fixed on the thumb, scrolling together" className="flex-col items-stretch">
-        <Together look={look} />
-      </Row>
       <Row label="Wide row, scrolling sideways" className="flex-col items-stretch">
         <div className="overflow-hidden rounded-lg border">
           <ScrollArea {...look}>
@@ -83,35 +80,5 @@ export default function ScrollAreaDemo({ glow, taper, ...choices }: Choices) {
         </div>
       </Row>
     </Specimen>
-  )
-}
-
-/** Two lists that scroll together, one with each blend, the rest of their look as chosen. */
-function Together({ look }: { look: object }) {
-  const boxes = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const viewports = [...(boxes.current?.querySelectorAll<HTMLElement>('[data-slot="scroll-area-viewport"]') ?? [])]
-    // The one a hand moved leads; the other follows, without answering back.
-    let leading: HTMLElement | null = null
-    const follow = (event: Event) => {
-      const moved = event.currentTarget as HTMLElement
-      if (leading && leading !== moved) return
-      leading = moved
-      for (const other of viewports) if (other !== moved) other.scrollTop = moved.scrollTop
-      requestAnimationFrame(() => requestAnimationFrame(() => (leading = null)))
-    }
-    for (const viewport of viewports) viewport.addEventListener('scroll', follow, { passive: true })
-    return () => viewports.forEach(viewport => viewport.removeEventListener('scroll', follow))
-  }, [])
-  return (
-    <div ref={boxes} className="grid grid-cols-2 gap-3">
-      {(['along', 'fixed'] as const).map(blend => (
-        <div key={blend} className="h-48 overflow-hidden rounded-lg border">
-          <ScrollArea className="h-full" {...look} blend={blend}>
-            <List count={30} />
-          </ScrollArea>
-        </div>
-      ))}
-    </div>
   )
 }
