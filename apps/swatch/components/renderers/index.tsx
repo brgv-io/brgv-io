@@ -13,14 +13,16 @@ import { RingView } from './RingView'
 import { RuleView } from './RuleView'
 import { SandView } from './SandView'
 import { SphereView } from './SphereView'
+import { TerrainView } from './TerrainView'
 import { TypeView } from './TypeView'
 
-/** A layout card is drawn by its own kind's view: a sphere as a platform that turns, a ring as the path it is, any other
+/** A layout card is drawn by its own kind's view: a sphere as a platform that turns, a ring as the path it is, a terrain step by step, any other
  * card as a path. */
 function LayoutView({ data }: { data: unknown }) {
   const kind = (data as { kind?: string }).kind
   if (kind === 'sphere') return <SphereView data={data} />
   if (kind === 'ring') return <RingView data={data} />
+  if (kind === 'terrain') return <TerrainView data={data} />
   return <CardView data={data} />
 }
 
