@@ -1,0 +1,140 @@
+// The commands that write, run as the gate runs them, on a copy of thread. Also the read commands, from the bin.
+import { after, before, test } from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { brgv, copyOfThread } from './copy.mjs'
+
+let copy
+before(() => (copy = copyOfThread()))
+after(() => copy.remove())
+
+const read = file => readFileSync(join(copy.thread, file), 'utf8')
+const variant = { title: 'Variant', says: 'How it looks: plain, or with a border.', options: ['default', 'outline'] }
+const size = { title: 'Size', says: 'Default for words; icon for a square that holds only an icon.', options: ['default', 'icon'] }
+const choicesCall = choices => ['item', 'choices', '--json', JSON.stringify({ package: 'thread', component: 'toggle', choices })]
+
+const LIVE = `import type { ComponentProps } from 'react'
+import { BoldIcon } from 'lucide-react'
+import { Toggle } from '@brgv/thread/ui/toggle'
+import type { ChoicesOf } from '../components.ts'
+import { Row, Specimen } from './specimen.tsx'
+
+export default function ToggleDemo({ variant, size }: ChoicesOf<'toggle'>) {
+  return (
+    <Specimen>
+      <Row label="Off, on">
+        <Toggle variant={variant} size={size} aria-label="Bold">
+          <BoldIcon />
+        </Toggle>
+        <Toggle variant={variant} size={size} defaultPressed aria-label="Bold">
+          <BoldIcon />
+        </Toggle>
+      </Row>
+    </Specimen>
+  )
+}
+
+/** One Toggle, its props set from the viewer's controls. */
+export function Playground(props: Pick<ComponentProps<typeof Toggle>, 'variant' | 'size'>) {
+  return (
+    <Toggle aria-label="Bold" {...props}>
+      <BoldIcon />
+    </Toggle>
+  )
+}
+`
+
+test('item list and item show answer from the checkout', () => {
+  const list = brgv(copy.root, ['item', 'list', 'thread', '--json'])
+  assert.equal(list.code, 0)
+  assert.ok(list.answer.items.some(i => i.id === 'component/toggle'))
+  const show = brgv(copy.root, ['item', 'show', 'thread', 'component/toggle', '--json'])
+  assert.equal(show.code, 0)
+  assert.equal(show.answer.demo.file, 'packages/thread/src/demos/toggle.tsx')
+  assert.equal(show.answer.demo.code, read('src/demos/toggle.tsx'))
+})
+
+test('item choices refuses a choice that is not a real prop, and writes nothing', () => {
+  const before = read('src/components.ts')
+  const refused = brgv(copy.root, choicesCall({ colour: variant }))
+  assert.equal(refused.code, 1)
+  assert.match(refused.answer.problems[0], /^Toggle has no prop "colour"/)
+  assert.equal(brgv(copy.root, ['item', 'choices', '--json', JSON.stringify({ package: 'thread', component: 'nope', choices: {} })]).answer.problems[0], 'thread has no component "nope": brgv item list thread lists them, as component/<name>.')
+  assert.equal(read('src/components.ts'), before)
+})
+
+test("item choices writes Toggle's line, and the same choices again change nothing", () => {
+  const before = read('src/components.ts')
+  const first = brgv(copy.root, choicesCall({ variant, size }))
+  assert.equal(first.code, 0, JSON.stringify(first.answer))
+  assert.equal(first.answer.changed, true)
+  assert.equal(first.answer.next, 'Its demo does not follow the choices yet: give it variant and size as props with brgv demo write thread toggle.')
+  const after = read('src/components.ts')
+  assert.ok(after.includes(`  ${first.answer.wrote},\n`))
+  assert.equal(after.split('\n').filter((line, i) => line !== before.split('\n')[i]).length, 1, 'one line changed')
+  const again = brgv(copy.root, choicesCall({ variant, size }))
+  assert.deepEqual([again.code, again.answer.changed, again.answer.wrote], [0, false, first.answer.wrote])
+  assert.equal(read('src/components.ts'), after)
+  assert.deepEqual(readdirSync(join(copy.thread, 'src')).filter(f => f.includes('brgv')), [], 'no file left behind')
+})
+
+test('demo write refuses every file but the one demo, and code that reaches past thread', () => {
+  const problems = (content, component = 'toggle') => brgv(copy.root, ['demo', 'write', 'thread', component, '--json'], content).answer.problems
+  assert.deepEqual(problems(LIVE, '../components'), ['The argument "component" must be lower case words and dashes, such as toggle or button-group.'])
+  assert.deepEqual(problems(LIVE, 'specimen'), ['thread has no component "specimen": brgv item list thread lists them, as component/<name>.'])
+  assert.deepEqual(problems(`import { readFileSync } from 'node:fs'\n${LIVE}`), ["Toggle's demo imports node:fs (line 1): a demo may not reach Node."])
+  assert.deepEqual(problems(`import x from 'left-pad'\nimport y from '../../../../secret.ts'\n${LIVE}`), [
+    "Toggle's demo imports left-pad (line 1), which thread does not depend on.",
+    "Toggle's demo imports ../../../../secret.ts (line 2), which is outside thread's src.",
+  ])
+  assert.deepEqual(problems(LIVE.replace('export default function', 'export function')), ["Toggle's demo needs a default export: the demo itself."])
+  assert.deepEqual(problems(LIVE.slice(0, LIVE.indexOf('/** One Toggle'))), ["Toggle's demo must keep exporting Playground: demos/index.ts loads it."])
+  assert.match(problems('export default function (')[0], /^Toggle's demo does not parse: /)
+  assert.match(problems(`${LIVE}\nconst later = () => import('./card.tsx')`)[0], /loads a module while it runs/)
+})
+
+test('demo write will not follow a link out of the demos', () => {
+  const file = join(copy.thread, 'src', 'demos', 'kbd.tsx')
+  renameSync(file, `${file}.real`)
+  symlinkSync(join(copy.thread, 'src', 'components.ts'), file)
+  try {
+    const refused = brgv(copy.root, ['demo', 'write', 'thread', 'kbd', '--json'], LIVE)
+    assert.deepEqual(refused.answer.problems, ['packages/thread/src/demos/kbd.tsx is not a plain file, so it is not written.'])
+  } finally {
+    rmSync(file)
+    renameSync(`${file}.real`, file)
+  }
+})
+
+test("demo write replaces Toggle's demo and remakes docs.json; the same again changes nothing; then check passes", () => {
+  const docsBefore = read('src/docs.json')
+  const first = brgv(copy.root, ['demo', 'write', 'thread', 'toggle', '--json'], LIVE)
+  assert.deepEqual(first.answer, { ok: true, changed: true, file: 'packages/thread/src/demos/toggle.tsx', docs: 'remade' })
+  assert.equal(read('src/demos/toggle.tsx'), LIVE)
+  assert.notEqual(read('src/docs.json'), docsBefore)
+  const again = brgv(copy.root, ['demo', 'write', '--json', JSON.stringify({ package: 'thread', component: 'toggle', content: LIVE })])
+  assert.deepEqual(again.answer, { ok: true, changed: false, file: 'packages/thread/src/demos/toggle.tsx', docs: 'unchanged' })
+  assert.ok(!existsSync(join(copy.thread, 'src', 'demos', '.toggle.tsx.brgv')))
+
+  const checked = brgv(copy.root, ['check', 'thread', '--json'])
+  assert.equal(checked.code, 0, JSON.stringify(checked.answer, null, 2))
+  assert.deepEqual(checked.answer.checks.map(c => [c.name, c.ok]), [['docs', true], ['contract', true], ['props', true], ['demos', true], ['tests', true], ['typecheck', true]])
+})
+
+test('check fails with sentences, and changes nothing', () => {
+  const demo = read('src/demos/toggle.tsx')
+  writeFileSync(join(copy.thread, 'src', 'demos', 'toggle.tsx'), demo.replace('<Toggle variant={variant} size={size} defaultPressed', '<Toggle variant="outline" size={size} defaultPressed'))
+  const docs = read('src/docs.json')
+  const checked = brgv(copy.root, ['check', 'thread', '--json'])
+  assert.equal(checked.code, 1)
+  const failed = Object.fromEntries(checked.answer.checks.filter(c => !c.ok).map(c => [c.name, c.problems]))
+  assert.deepEqual(Object.keys(failed), ['docs', 'demos', 'tests'])
+  assert.deepEqual(failed.demos, ['Toggle: its demo sets variant on Toggle to "outline" by hand (packages/thread/src/demos/toggle.tsx:14), a value the variant control already shows.'])
+  assert.match(failed.tests[0], /^The test "docs\.json is exactly what the code makes/)
+  assert.equal(read('src/docs.json'), docs, 'check wrote nothing')
+  const text = brgv(copy.root, ['check', 'thread'])
+  assert.match(text.answer, /✗ demos {6}Every demo uses its choices and draws no pictures of them\.\n {4}Toggle: its demo sets variant/)
+  assert.match(text.answer, /thread fails 3 of 6 checks\.$/m)
+  writeFileSync(join(copy.thread, 'src', 'demos', 'toggle.tsx'), demo)
+})

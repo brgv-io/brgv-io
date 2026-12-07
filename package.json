@@ -11,6 +11,10 @@
     "build": "pnpm --filter @brgv/thread build && pnpm --filter @brgv/logo files && pnpm --filter swatch build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm --filter \"./packages/*\" test",
-    "check": "pnpm build && node checks/swatch.mjs"
+    "check": "pnpm build && node checks/swatch.mjs",
+    "brgv": "node packages/cli/src/main.ts"
+  },
+  "devDependencies": {
+    "@brgv/cli": "workspace:*"
   }
 }

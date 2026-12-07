@@ -1,0 +1,75 @@
+/* An answer as a person reads it: short sentences and plain tables. With --json the command prints the answer itself. */
+import type { Docs } from '@brgv/item'
+import { FUNCTIONS, type Needs } from './declaration.ts'
+import type { Listed, Shown } from './read.ts'
+
+type Answer = { readonly ok: boolean; readonly problems?: readonly string[] } & Readonly<Record<string, unknown>>
+
+/** Rows as columns, each as wide as its widest cell. */
+export function table(rows: readonly (readonly string[])[], indent = '  '): string {
+  const widths = rows[0].map((_, i) => Math.max(...rows.map(row => (row[i] ?? '').length)))
+  return rows.map(row => indent + row.map((cell, i) => (i === row.length - 1 ? cell : cell.padEnd(widths[i]))).join('  ')).join('\n')
+}
+
+export const needsText = (needs: Needs) =>
+  [`${needs.memoryMb >= 1024 ? `${needs.memoryMb / 1024} GB` : `${needs.memoryMb} MB`}`, needs.diskMb ? `${needs.diskMb} MB of disk` : 'no disk', `about ${needs.seconds} s`, needs.checkout ? "the task's checkout" : 'no checkout'].join(' · ')
+
+export const choiceText = (choice: Shown) =>
+  'value' in choice
+    ? `range "${choice.title}": ${choice.value}, from ${choice.min} to ${choice.max} in steps of ${choice.step}`
+    : `pick "${choice.title}": ${choice.options.join(', ')} (${'default' in choice ? choice.default : choice.options[0]} first)`
+
+export function textOf(answer: Answer, name?: string): string {
+  if (!answer.ok && !answer.checks) return (answer.problems ?? []).map(p => `✗ ${p}`).join('\n')
+  // Each command's answer has its own fields; the command's name says which.
+  const a = answer as unknown as Readonly<Record<string, never>>
+  switch (name) {
+    case 'help':
+      return a.help
+    case 'capabilities':
+      return [
+        `brgv ${a.version}: ${FUNCTIONS.length} functions, no events yet. With --json, the declaration as the gate loads it.`,
+        '',
+        table([['function', 'safe to repeat', 'level', 'needs'], ...FUNCTIONS.map(f => [f.command.join(' '), f.safeToRepeat ? 'yes' : 'no', f.level, needsText(f.needs)])]),
+      ].join('\n')
+    case 'item_list': {
+      const items = a.items as readonly Listed[]
+      return [`${a.package}: ${items.length} items.`, '', table([['id', 'name', 'group', 'choices'], ...items.map(i => [i.id, i.name, i.group ?? '', i.choices.join(', ') || '–'])])].join('\n')
+    }
+    case 'item_show': {
+      const choices = Object.entries(a.choices as Record<string, Shown>)
+      const docs = a.docs as Docs | undefined
+      const demo = a.demo as { file: string; code: string } | undefined
+      return [
+        `${a.name} (${a.kind}${a.group ? `, ${a.group}` : ''})`,
+        a.says,
+        '',
+        choices.length ? ['Choices:', table(choices.map(([key, c]) => [key, choiceText(c), c.says]))].join('\n') : 'Choices: none.',
+        ...(docs
+          ? [
+              '',
+              'Parts and their props:',
+              ...docs.parts.map(part =>
+                [`  ${part.name}${part.renders ? `, draws ${part.renders}` : ''}`, ...(part.props.length ? [table(part.props.map(p => [p.name, p.type, p.default ? `default ${/^[\w-]+$/.test(p.default) && !/^\d/.test(p.default) ? `"${p.default}"` : p.default}` : '', p.says ?? '']), '    ')] : [])].join('\n'),
+              ),
+            ]
+          : []),
+        ...(demo ? ['', `Demo: ${demo.file}, ${demo.code.split('\n').length} lines. With --json, its code.`] : []),
+      ].join('\n')
+    }
+    case 'item_choices':
+      return [a.changed ? `Wrote the choices in ${a.file}:` : `${a.file} already has these choices; nothing changed:`, `  ${String(a.wrote).replace(/\n/g, '\n  ')}`, '', a.next].join('\n')
+    case 'demo_write':
+      return `${a.changed ? `Wrote ${a.file}` : `${a.file} is already this`}; docs.json ${a.docs === 'remade' ? 'remade' : 'unchanged'}.`
+    case 'check': {
+      const checks = a.checks as readonly { name: string; says: string; ok: boolean; problems?: string[]; ran?: number }[]
+      const failed = checks.filter(c => !c.ok).length
+      return [
+        ...checks.flatMap(c => [`${c.ok ? '✓' : '✗'} ${c.name.padEnd(10)} ${c.says}${c.ran ? ` (${c.ran})` : ''}`, ...(c.problems ?? []).map(p => `    ${p}`)]),
+        '',
+        failed ? `${a.package} fails ${failed} of ${checks.length} checks.` : `${a.package} passes.`,
+      ].join('\n')
+    }
+  }
+  return JSON.stringify(answer, null, 2)
+}
