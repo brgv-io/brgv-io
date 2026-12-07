@@ -1,9 +1,9 @@
 import { ICONS } from './assets.ts'
 import { colourOf } from './colour.ts'
 import { COMPONENTS, type Component } from './components.ts'
-import { NO_CONTROLS, controlsFor, z, type Item } from '@brgv/item'
+import { NO_CONTROLS, controlsFor, type Item } from '@brgv/item'
 import { RULES } from './rules.ts'
-import { GRADIENT_MIXES, GRADIENT_SHAPES, colourGroups, gradientGroups, motion, typography, type Gradient } from './tokens.ts'
+import { colourGroups, motion, typography } from './tokens.ts'
 
 const colours: Item[] = Object.entries(colourGroups).flatMap(([group, roles]) =>
   Object.entries(roles).map(([role, c]) => ({
@@ -15,26 +15,6 @@ const colours: Item[] = Object.entries(colourGroups).flatMap(([group, roles]) =>
     data: { role, ...c, colourOf: colourOf(role) },
     controls: NO_CONTROLS,
   })),
-)
-
-const gradientItems: Item[] = Object.entries(gradientGroups).flatMap(([group, named]) =>
-  Object.entries(named as Record<string, Gradient>).map(([name, gradient]) => {
-    const data = { name, variable: `--gradient-${name}`, ...gradient }
-    return {
-      id: `gradient/${name}`,
-      name,
-      kind: 'gradient',
-      group,
-      says: gradient.says,
-      data,
-      controls: controlsFor(data, {
-        shape: z.enum(GRADIENT_SHAPES).meta({ title: 'Shape', description: 'Along a line, out from the middle, round the middle like a wheel, or as soft lights round the middle.' }),
-        angle: z.number().min(0).max(360).multipleOf(0.5).meta({ title: 'Angle (°)', description: 'The way a line runs: 0 is upward, 90 is left to right, and the logo’s is 75.5. On a wheel it is where the colours start, and it turns the lights of a mesh.' }),
-        mix: z.enum(GRADIENT_MIXES).meta({ title: 'Blending', description: 'Plain goes straight from one colour to the next. Bright keeps the colours between vivid, so red to green passes through yellow instead of olive.' }),
-        bands: z.number().min(0).max(32).multipleOf(1).meta({ title: 'Bands', description: 'How many flat steps the colours are cut into, as the logo’s echoes step. 0 runs smooth.' }),
-      }),
-    }
-  }),
 )
 
 const familyName = (family: keyof typeof typography.families) => typography.families[family].split(',')[0].replaceAll("'", '')
@@ -100,4 +80,4 @@ const rules: Item[] = Object.entries(RULES).map(([key, rule]) => ({
   controls: NO_CONTROLS,
 }))
 
-export const items: readonly Item[] = [...colours, ...gradientItems, ...type, ...motions, ...icons, ...components, ...rules]
+export const items: readonly Item[] = [...colours, ...type, ...motions, ...icons, ...components, ...rules]

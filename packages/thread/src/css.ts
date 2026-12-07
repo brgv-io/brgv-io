@@ -1,4 +1,4 @@
-import { colours, control, gradientCss, gradients, motion, radius, row, typography } from './tokens.ts'
+import { colours, control, motion, radius, row, typography } from './tokens.ts'
 
 const RADII = { sm: 0.6, md: 0.8, lg: 1, xl: 1.4, '2xl': 1.8, '3xl': 2.2, '4xl': 2.6 }
 
@@ -11,8 +11,6 @@ export function css(): string {
     ...Object.entries(row).map(([name, v]) => `--row-${name}: ${v};`),
     '',
     ...Object.entries(colours).map(([name, c]) => `--${name}: ${c.value};`),
-    '',
-    ...Object.entries(gradients).map(([name, g]) => `--gradient-${name}: ${gradientCss(g)};`),
     '',
     ...Object.entries(typography.families).map(([name, family]) => `--font-${name}: ${family};`),
     ...Object.entries(typography.styles).map(([name, s]) => `--type-${name}: ${s.weight} ${s.size}/${s.lineHeight} var(--font-${s.family});`),
