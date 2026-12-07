@@ -1,0 +1,23 @@
+.me {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: clamp(24px, 8vw, 96px) 24px 96px;
+  display: grid;
+  gap: 64px;
+}
+.me .mark img { display: block; width: 64px; height: auto; }
+.me .head { display: grid; gap: 12px; }
+.me .head .links { margin-top: 12px; }
+.me section { display: grid; gap: 24px; max-width: 65ch; }
+.me .section-body { display: grid; gap: 24px; }
+.me .work .section-body { gap: 40px; }
+.me .entry { display: grid; gap: 8px; }
+.me .points { display: grid; gap: 6px; margin-top: 4px; }
+.me .skills { display: grid; gap: 12px; margin: 0; }
+.me .skills dd { margin: 0; }
+.me .end { display: flex; flex-wrap: wrap; gap: 12px 32px; padding-top: 32px; border-top: 1px solid var(--raised); }
+.me [data-phone]:empty { display: none; }
+@media (max-width: 560px) {
+  /* The hero steps down to the display style on a phone. */
+  .me { --hero: 400 36px/48px var(--font-display); gap: 48px; }
+}

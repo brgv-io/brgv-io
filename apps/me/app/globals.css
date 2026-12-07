@@ -1,0 +1,59 @@
+/* The brand's colours and type (brand pages 5 and 6), written out here because this page needs nothing else from
+   the design system. The eight type styles are the only sizes used. */
+:root {
+  color-scheme: dark;
+  --ground: #000000;
+  --raised: #141414;
+  --line: #757575;
+  --text: #ffffff;
+  --muted: #c4c4c4;
+  --link: #8fb0ff;
+  --blue: #3d70ff;
+  --red: #ff3b1f;
+  --green: #4df590;
+  --violet: #dea2fd;
+  --font-display: var(--font-yatra-one), sans-serif;
+  --font-title: var(--font-tenor-sans), sans-serif;
+  --font-text: var(--font-geist), sans-serif;
+  --font-label: var(--font-geist-mono), monospace;
+  --hero: 400 48px/60px var(--font-display);
+  --title: 400 30px/40px var(--font-title);
+  --heading: 600 20px/28px var(--font-text);
+  --body: 400 16px/24px var(--font-text);
+  --caption: 400 12px/16px var(--font-text);
+  --label: 500 12px/16px var(--font-label);
+  --mono: 400 12px/16px var(--font-label);
+}
+
+* { box-sizing: border-box; }
+html { background: var(--ground); color: var(--text); font: var(--body); font-synthesis: none; -webkit-font-smoothing: antialiased; }
+body { margin: 0; }
+a { color: var(--link); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { color: var(--text); }
+h1, h2, h3, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+
+/* Shared pieces of the CV, on the page and in print. */
+.name { font: var(--hero); }
+.role { font: var(--title); }
+.second { color: var(--muted); }
+.label {
+  font: var(--label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* The four letter colours, in the name's order, one to each section: together they say brgv. */
+.label::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--dot, var(--blue)); }
+.mono { font: var(--mono); color: var(--muted); }
+.company { font: var(--heading); }
+.meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; align-items: baseline; }
+.points li { position: relative; padding-left: 18px; }
+.points li::before { content: ''; position: absolute; left: 2px; top: 11px; width: 6px; height: 1px; background: var(--line); }
+.stack { font: var(--mono); color: var(--muted); }
+.links { display: flex; flex-wrap: wrap; gap: 4px 20px; font: var(--mono); }
+.links a, .links span { color: var(--muted); }
+.links a:hover { color: var(--text); }

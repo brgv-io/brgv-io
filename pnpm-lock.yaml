@@ -8,6 +8,37 @@ importers:
 
   .: {}
 
+  apps/me:
+    dependencies:
+      '@brgv/logo':
+        specifier: workspace:*
+        version: link:../../packages/logo
+      '@brgv/thread':
+        specifier: workspace:*
+        version: link:../../packages/thread
+      next:
+        specifier: 16.5.0
+        version: 16.5.0(@babel/core@7.29.17)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.7
+        version: 22.20.7
+      '@types/react':
+        specifier: 19.3.3
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.3)
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+
   apps/swatch:
     dependencies:
       '@brgv/agents':
