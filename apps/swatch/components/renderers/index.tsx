@@ -4,6 +4,7 @@ import { CardView } from './CardView'
 import { ColourView } from './ColourView'
 import { ComponentPlayground, ComponentView } from './ComponentView'
 import { ElementView } from './ElementView'
+import { GradientView } from './GradientView'
 import { LabView } from './LabView'
 import { LoadingView } from './LoadingView'
 import { LogoView } from './LogoView'
@@ -28,6 +29,7 @@ function LayoutView({ data }: { data: unknown }) {
  * hands the new data to `set`, so the controls show it too. */
 export const RENDERERS: Record<string, ComponentType<{ data: unknown; set?: (data: unknown) => void }>> = {
   colour: ColourView,
+  gradient: GradientView,
   type: TypeView,
   motion: MotionView,
   icon: LogoView,

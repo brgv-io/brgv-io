@@ -99,6 +99,136 @@ export const colourGroups = { Interface: interfaceRoles, Brand: brandColours, '3
 
 export type ColourRole = keyof typeof colours
 
+/** One colour of a gradient, by its role, and where along the gradient it sits, in percent. */
+export interface GradientStop {
+  readonly colour: ColourRole
+  readonly at: number
+}
+
+/** How a gradient passes from one colour to the next, as the logo does: `plain` goes straight, so red to green passes
+ * through olive; `bright` goes round the colour wheel and keeps the colours between vivid, so it passes through yellow. */
+export const GRADIENT_MIXES = ['plain', 'bright'] as const
+
+/** The shape the colours run in: `linear` along a line, `radial` out from the middle, `conic` round the middle like a
+ * wheel, `mesh` as soft lights, one a colour, standing round the middle on the ground. */
+export const GRADIENT_SHAPES = ['linear', 'radial', 'conic', 'mesh'] as const
+
+export interface Gradient {
+  readonly stops: readonly GradientStop[]
+  readonly shape: (typeof GRADIENT_SHAPES)[number]
+  /** As CSS counts it, in degrees. Linear: the way it runs, 0 upward, 90 left to right. Conic: where the wheel starts.
+   * Mesh: how far its lights are turned round the middle. Radial has no use for it. */
+  readonly angle: number
+  readonly mix: (typeof GRADIENT_MIXES)[number]
+  /** How many flat bands the colours are cut into, as the logo's echoes step from layer to layer. 0 runs smooth. */
+  readonly bands: number
+  /** One line on what it is. */
+  readonly says: string
+}
+
+/** The way the logo's gradient runs: 14.5° above left to right. */
+export const LOGO_ANGLE = 75.5
+type Made = Partial<Omit<Gradient, 'stops' | 'says'>>
+const made = (stops: readonly GradientStop[], says: string, more: Made = {}): Gradient => ({ stops, shape: 'linear', angle: LOGO_ANGLE, mix: 'plain', bands: 0, ...more, says })
+const pair = (from: ColourRole, to: ColourRole, says: string): Gradient => made([{ colour: from, at: 0 }, { colour: to, at: 100 }], says)
+
+/** The logo's four colours in its order, each where the logo has it. */
+const FOUR = [{ colour: 'blue', at: 0 }, { colour: 'red', at: 35.9 }, { colour: 'green', at: 69.2 }, { colour: 'violet', at: 100 }] as const satisfies readonly GradientStop[]
+/** The four a quarter apart and back to the first, so a wheel of them closes. */
+const ROUND = [{ colour: 'blue', at: 0 }, { colour: 'red', at: 25 }, { colour: 'green', at: 50 }, { colour: 'violet', at: 75 }, { colour: 'blue', at: 100 }] as const satisfies readonly GradientStop[]
+
+/** The logo's own: its four colours in its order, each where the logo has it, at the logo's angle. */
+const logoGradients = {
+  logo: made(FOUR, 'The logo’s gradient as its files draw it: blue, red, green, violet.'),
+  'logo-bright': made(FOUR, 'The logo’s gradient with its Bright blending: the colours between stay vivid.', { mix: 'bright' }),
+} as const satisfies Record<string, Gradient>
+
+/** Two colours that are neighbours in the logo, in its order; the last closes the round, violet back to blue. */
+const pairGradients = {
+  'blue-red': pair('blue', 'red', 'The logo’s first two colours.'),
+  'red-green': pair('red', 'green', 'The logo’s second and third colours.'),
+  'green-violet': pair('green', 'violet', 'The logo’s third and fourth colours.'),
+  'violet-blue': pair('violet', 'blue', 'The logo’s last colour back to its first.'),
+} as const satisfies Record<string, Gradient>
+
+/** One colour rising to the white the logo’s colours make where they overlap: light, a glow, a crest. */
+const lightGradients = {
+  'blue-light': pair('blue', 'overlap', 'Blue rising to white.'),
+  'red-light': pair('red', 'overlap', 'Red rising to white.'),
+  'green-light': pair('green', 'overlap', 'Green rising to white.'),
+  'violet-light': pair('violet', 'overlap', 'Violet rising to white.'),
+} as const satisfies Record<string, Gradient>
+
+/** One colour coming out of the ground the logo stands on: depth, a shadow, a far edge. */
+const deepGradients = {
+  'blue-deep': pair('background', 'blue', 'Blue coming out of the ground.'),
+  'red-deep': pair('background', 'red', 'Red coming out of the ground.'),
+  'green-deep': pair('background', 'green', 'Green coming out of the ground.'),
+  'violet-deep': pair('background', 'violet', 'Violet coming out of the ground.'),
+} as const satisfies Record<string, Gradient>
+
+/** The logo's colours in other shapes than a smooth line. */
+const shapeGradients = {
+  wheel: made(ROUND, 'The four colours round a wheel, closing where they began.', { shape: 'conic', angle: 0, mix: 'bright' }),
+  glow: made([{ colour: 'overlap', at: 0 }, { colour: 'blue', at: 28 }, { colour: 'background', at: 72 }], 'A light: white at its heart, blue round it, gone into the ground.', { shape: 'radial' }),
+  crest: made([{ colour: 'background', at: 18 }, { colour: 'blue', at: 44 }, { colour: 'overlap', at: 52 }, { colour: 'blue', at: 58 }, { colour: 'background', at: 86 }], 'A lit crest in the dark, as on the sand: the ground, blue, white at the crest, and back.', { angle: 0 }),
+  mesh: made(FOUR, 'The four colours as soft lights standing round the middle, on the ground.', { shape: 'mesh', angle: 0 }),
+  echoes: made(FOUR, 'The logo’s gradient in flat steps, as its echoes step from layer to layer.', { mix: 'bright', bands: 12 }),
+} as const satisfies Record<string, Gradient>
+
+/** Every gradient, each made only of the design system's colours: the logo's own, its pairs, each colour toward light
+ * and out of the dark, then the logo's colours in other shapes. */
+export const gradients = { ...logoGradients, ...pairGradients, ...lightGradients, ...deepGradients, ...shapeGradients }
+
+/** The gradients in their groups, by heading. */
+export const gradientGroups = { Logo: logoGradients, Pairs: pairGradients, Light: lightGradients, Deep: deepGradients, Shapes: shapeGradients } as const
+
+export type GradientName = keyof typeof gradients
+
+/** How far from the middle a mesh's lights stand, and how far each reaches before it is gone, in percent of the box. */
+const MESH = { away: 32, reach: 62 } as const
+
+const role = (colour: ColourRole) => `var(--${colour})`
+const round = (n: number) => String(Math.round(n * 100) / 100)
+
+/** The colour a gradient has at `at` percent, as CSS: a role, or two roles mixed the gradient's way. */
+function colourAt(gradient: Gradient, at: number): string {
+  const stops = gradient.stops
+  const next = stops.findIndex(stop => stop.at >= at)
+  if (next === 0) return role(stops[0]!.colour)
+  if (next < 0) return role(stops[stops.length - 1]!.colour)
+  const [from, to] = [stops[next - 1]!, stops[next]!]
+  const share = (at - from.at) / Math.max(to.at - from.at, 1e-6)
+  return `color-mix(in ${gradient.mix === 'bright' ? 'oklch' : 'srgb'}, ${role(to.colour)} ${round(share * 100)}%, ${role(from.colour)})`
+}
+
+/** The stops as CSS: as they are, or cut into flat bands, each the colour at its middle. */
+function stopsCss(gradient: Gradient): string {
+  const bands = Math.round(gradient.bands)
+  if (bands < 2) return gradient.stops.map(stop => `${role(stop.colour)} ${stop.at}%`).join(', ')
+  const [first, last] = [gradient.stops[0]!.at, gradient.stops[gradient.stops.length - 1]!.at]
+  const edge = (i: number) => first + ((last - first) * i) / bands
+  return Array.from({ length: bands }, (_, i) => `${colourAt(gradient, edge(i + 0.5))} ${round(edge(i))}% ${round(edge(i + 1))}%`).join(', ')
+}
+
+/** A gradient as a CSS image: one layer, or several with the first on top. Its colours are the roles' variables, so
+ * it follows them. */
+export function gradientCss(gradient: Gradient): string {
+  const space = gradient.mix === 'bright' ? ' in oklch' : ''
+  const base = (): string[] => {
+    switch (gradient.shape) {
+      case 'linear': return [`linear-gradient(${gradient.angle}deg${space}, ${stopsCss(gradient)})`]
+      case 'radial': return [`radial-gradient(circle at 50% 50%${space}, ${stopsCss(gradient)})`]
+      case 'conic': return [`conic-gradient(from ${gradient.angle}deg at 50% 50%${space}, ${stopsCss(gradient)})`]
+      case 'mesh': return gradient.stops.map((stop, i) => {
+        const turn = ((gradient.angle - 90 + (360 * i) / gradient.stops.length) * Math.PI) / 180
+        return `radial-gradient(circle at ${round(50 + MESH.away * Math.cos(turn))}% ${round(50 + MESH.away * Math.sin(turn))}%, ${role(stop.colour)} 0%, transparent ${MESH.reach}%)`
+      })
+    }
+  }
+  return base().join(', ')
+}
+
 /** The one size of the things people press: brgv's own, chosen on the button's page. The radius is half the height,
  * so the ends are round. */
 export const control = { height: '40px', padding: '16px', radius: '20px' } as const
@@ -138,4 +268,4 @@ export const motion = {
   distance: { travel: '24px', 'echo-step': '7px' },
 } as const
 
-export const tokens = { colours, radius, control, row, typography, motion } as const
+export const tokens = { colours, gradients, radius, control, row, typography, motion } as const

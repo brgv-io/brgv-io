@@ -63,6 +63,26 @@
   --tile-green: #4df590;
   --tile-violet: #dea2fd;
 
+  --gradient-logo: linear-gradient(75.5deg, var(--blue) 0%, var(--red) 35.9%, var(--green) 69.2%, var(--violet) 100%);
+  --gradient-logo-bright: linear-gradient(75.5deg in oklch, var(--blue) 0%, var(--red) 35.9%, var(--green) 69.2%, var(--violet) 100%);
+  --gradient-blue-red: linear-gradient(75.5deg, var(--blue) 0%, var(--red) 100%);
+  --gradient-red-green: linear-gradient(75.5deg, var(--red) 0%, var(--green) 100%);
+  --gradient-green-violet: linear-gradient(75.5deg, var(--green) 0%, var(--violet) 100%);
+  --gradient-violet-blue: linear-gradient(75.5deg, var(--violet) 0%, var(--blue) 100%);
+  --gradient-blue-light: linear-gradient(75.5deg, var(--blue) 0%, var(--overlap) 100%);
+  --gradient-red-light: linear-gradient(75.5deg, var(--red) 0%, var(--overlap) 100%);
+  --gradient-green-light: linear-gradient(75.5deg, var(--green) 0%, var(--overlap) 100%);
+  --gradient-violet-light: linear-gradient(75.5deg, var(--violet) 0%, var(--overlap) 100%);
+  --gradient-blue-deep: linear-gradient(75.5deg, var(--background) 0%, var(--blue) 100%);
+  --gradient-red-deep: linear-gradient(75.5deg, var(--background) 0%, var(--red) 100%);
+  --gradient-green-deep: linear-gradient(75.5deg, var(--background) 0%, var(--green) 100%);
+  --gradient-violet-deep: linear-gradient(75.5deg, var(--background) 0%, var(--violet) 100%);
+  --gradient-wheel: conic-gradient(from 0deg at 50% 50% in oklch, var(--blue) 0%, var(--red) 25%, var(--green) 50%, var(--violet) 75%, var(--blue) 100%);
+  --gradient-glow: radial-gradient(circle at 50% 50%, var(--overlap) 0%, var(--blue) 28%, var(--background) 72%);
+  --gradient-crest: linear-gradient(0deg, var(--background) 18%, var(--blue) 44%, var(--overlap) 52%, var(--blue) 58%, var(--background) 86%);
+  --gradient-mesh: radial-gradient(circle at 50% 18%, var(--blue) 0%, transparent 62%), radial-gradient(circle at 82% 50%, var(--red) 0%, transparent 62%), radial-gradient(circle at 50% 82%, var(--green) 0%, transparent 62%), radial-gradient(circle at 18% 50%, var(--violet) 0%, transparent 62%);
+  --gradient-echoes: linear-gradient(75.5deg in oklch, color-mix(in oklch, var(--red) 11.61%, var(--blue)) 0% 8.33%, color-mix(in oklch, var(--red) 34.82%, var(--blue)) 8.33% 16.67%, color-mix(in oklch, var(--red) 58.03%, var(--blue)) 16.67% 25%, color-mix(in oklch, var(--red) 81.24%, var(--blue)) 25% 33.33%, color-mix(in oklch, var(--green) 4.8%, var(--red)) 33.33% 41.67%, color-mix(in oklch, var(--green) 29.83%, var(--red)) 41.67% 50%, color-mix(in oklch, var(--green) 54.85%, var(--red)) 50% 58.33%, color-mix(in oklch, var(--green) 79.88%, var(--red)) 58.33% 66.67%, color-mix(in oklch, var(--violet) 5.3%, var(--green)) 66.67% 75%, color-mix(in oklch, var(--violet) 32.36%, var(--green)) 75% 83.33%, color-mix(in oklch, var(--violet) 59.42%, var(--green)) 83.33% 91.67%, color-mix(in oklch, var(--violet) 86.47%, var(--green)) 91.67% 100%);
+
   --font-display: 'Yatra One', sans-serif;
   --font-title: 'Tenor Sans', sans-serif;
   --font-text: 'Geist', sans-serif;
