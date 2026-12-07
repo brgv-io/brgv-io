@@ -5,6 +5,7 @@ import { TILE_SWATCHES } from '@brgv/thread'
 import * as motifs from '../src/index.ts'
 
 const tile = motifs.items.find(i => i.id === 'tile')
+const sand = motifs.items.find(i => i.id === 'sand')
 
 test('every item keeps the contract: required fields, unique ids, defaults that fit their controls', () => {
   assert.deepEqual(problems(motifs), [])
@@ -42,4 +43,22 @@ test('every element has docs: its controls as props, its data as the first examp
   assert.equal(part.props[0].default, '1')
   assert.equal(docs.tile.examples[0].label, 'Its data')
   assert.deepEqual(docs.tile.tokens, ['--tile-black'])
+})
+
+test('sand is a layer by itself, with controls for its range, its dunes, its haze, its grain and its light', () => {
+  assert.equal(sand.kind, 'layer')
+  assert.equal(sand.data, motifs.SAND_FIELD)
+  const fields = Object.fromEntries(fieldsOf(sand.controls).map(f => [f.path, f]))
+  assert.deepEqual(Object.keys(fields), ['range', 'dunes.height', 'dunes.length', 'haze.height', 'grain.size', 'light.strength', 'light.swatch'])
+  assert.deepEqual([fields.range.default, fields['dunes.height'].default, fields['dunes.length'].default, fields['haze.height'].default, fields['grain.size'].default, fields['light.strength'].default], [400, 14, 110, 2, 1, 1])
+  assert.deepEqual(fields['light.swatch'].options, [...motifs.SAND_LIGHTS])
+  assert.equal(fields['light.swatch'].default, 'blue')
+  assert.equal(withValues(sand.data, sand.controls.parse({ range: 800 })).range, 800)
+  assert.equal(motifs.SAND_FIELD.range, 400)
+})
+
+test('sand names only colour roles, and its docs list them as tokens', async () => {
+  const docs = await motifs.docs()
+  assert.deepEqual(docs.sand.tokens, ['--blue', '--line'])
+  assert.equal(docs.sand.examples[0].label, 'Its data')
 })

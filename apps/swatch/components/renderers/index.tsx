@@ -11,6 +11,7 @@ import { LookView } from './LookView'
 import { MotionView } from './MotionView'
 import { RingView } from './RingView'
 import { RuleView } from './RuleView'
+import { SandView } from './SandView'
 import { SphereView } from './SphereView'
 import { TypeView } from './TypeView'
 
@@ -32,6 +33,7 @@ export const RENDERERS: Record<string, ComponentType<{ data: unknown; set?: (dat
   icon: LogoView,
   file: LogoView,
   element: ElementView,
+  layer: SandView,
   component: ComponentView,
   card: LayoutView,
   rule: RuleView,
