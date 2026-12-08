@@ -144,6 +144,9 @@ function pressBar(event: React.PointerEvent<HTMLElement>, box: HTMLElement, trac
   el.addEventListener("pointercancel", up)
 }
 
+/** Where `box`'s scroll events arrive: the window, when the box is the page itself (`document.scrollingElement`). */
+const scrollTarget = (box: HTMLElement): HTMLElement | Window => (box === document.scrollingElement ? window : box)
+
 /** A time on `el` in ms, whether the browser gives it in `ms` or `s`. */
 const timeOn = (el: HTMLElement, name: string, or: number) => {
   const value = getComputedStyle(el).getPropertyValue(name).trim()
@@ -369,14 +372,15 @@ function useEchoes(
       trim(way > 0 ? { start: whole, end: 0 } : { start: 0, end: whole })
       open()
     }
-    viewport.addEventListener("scroll", moved, { passive: true })
+    const target = scrollTarget(viewport)
+    target.addEventListener("scroll", moved, { passive: true })
     const sized = new ResizeObserver(resized)
     sized.observe(track)
     sized.observe(shape)
     const watch = new MutationObserver(state)
     watch.observe(track, { attributes: true, attributeFilter: ["data-state"] })
     return () => {
-      viewport.removeEventListener("scroll", moved)
+      target.removeEventListener("scroll", moved)
       sized.disconnect()
       watch.disconnect()
       cancelAnimationFrame(frame)
@@ -384,14 +388,22 @@ function useEchoes(
   }, [track, shape, orientation, count, find, tapered])
 }
 
+/** What a ring of the bar is drawn with (`scroll-area.css`): the blend, and the ground over its middle. */
+const FILLS = (
+  <>
+    <span data-fill="blend" />
+    <span data-fill="ground" />
+  </>
+)
+
 /** The thumb as drawn: its outline, hatch and glow, at most `--scroll-thumb-max` long, placed along the room the bar
  * keeps for the thumb as far as the box is scrolled (`--along`), so it reaches each end with the scroll. */
 function Shape({ ref }: { ref: React.Ref<HTMLSpanElement> }) {
   return (
     <span ref={ref} data-slot="scroll-area-shape" aria-hidden="true">
-      <span data-part="glow" />
-      <span data-part="hatch" />
-      <span data-part="line" />
+      <span data-part="glow">{FILLS}</span>
+      <span data-part="line">{FILLS}</span>
+      <span data-part="hatch">{FILLS}</span>
     </span>
   )
 }
@@ -468,7 +480,9 @@ function ScrollBar({
       onPointerDown={press}
     >
       {Array.from({ length: count }, (_, i) => (
-        <span key={i} data-slot="scroll-area-echo" aria-hidden="true" />
+        <span key={i} data-slot="scroll-area-echo" aria-hidden="true" style={{ zIndex: count - i }}>
+          {FILLS}
+        </span>
       ))}
       <ScrollAreaPrimitive.ScrollAreaThumb data-slot="scroll-area-thumb" className="relative flex-1">
         <Shape ref={setShape} />
@@ -480,7 +494,10 @@ function ScrollBar({
 /** The same bar on a box that scrolls by itself, for a component whose scrolling box belongs to another library (a
  * message scroller's): `scroller` is that box. Put it beside the box, in a parent that positions it; it lies over the
  * box's edge. It shows only while the box scrolls, closing up as soon as it stops, and can be dragged, clicked to jump, and
- * scrolled over; the box keeps its own scrolling and the browser's own bar is hidden. Its look is as `ScrollBar`'s. */
+ * scrolled over; the box keeps its own scrolling and the browser's own bar is hidden. Its look is as `ScrollBar`'s.
+ *
+ * The box may be the page itself (`document.scrollingElement`), so a page keeps the browser's own scrolling and wears
+ * the brand's bar: then put the bar where it lies over the window's edge (`position: fixed`). */
 function ScrollBarOn({
   scroller,
   orientation = "vertical",
@@ -551,7 +568,8 @@ function ScrollBarOn({
       later()
     }
     measure()
-    box.addEventListener("scroll", scrolled, { passive: true })
+    const target = scrollTarget(box)
+    target.addEventListener("scroll", scrolled, { passive: true })
     track.addEventListener("pointerenter", enter)
     track.addEventListener("pointerleave", leave)
     const sized = new ResizeObserver(measure)
@@ -559,7 +577,7 @@ function ScrollBarOn({
     for (const child of box.children) sized.observe(child)
     return () => {
       clearTimeout(hide)
-      box.removeEventListener("scroll", scrolled)
+      target.removeEventListener("scroll", scrolled)
       track.removeEventListener("pointerenter", enter)
       track.removeEventListener("pointerleave", leave)
       sized.disconnect()
@@ -598,7 +616,9 @@ function ScrollBarOn({
       {...props}
     >
       {Array.from({ length: count }, (_, i) => (
-        <span key={i} data-slot="scroll-area-echo" aria-hidden="true" />
+        <span key={i} data-slot="scroll-area-echo" aria-hidden="true" style={{ zIndex: count - i }}>
+          {FILLS}
+        </span>
       ))}
       <div ref={setCarrier} data-slot="scroll-area-thumb" hidden={!room} className={cn("relative", upright ? "w-full" : "h-full")}>
         <Shape ref={setShape} />
