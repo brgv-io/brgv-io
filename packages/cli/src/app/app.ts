@@ -1,14 +1,12 @@
-/* brgv as an application: what a person sees when they type `brgv` alone in a terminal. thread's wheel menu in a
-   terminal, one layer at a time: the wheel of the level you are in, its title with a way back, and beside it the
-   entry it rests on, an item's page or what a level holds. Arguments, pipes and the gate never reach it; they get the
-   commands as before. */
-import { fieldsOf, type Package } from '@brgv/item'
-import * as thread from '@brgv/thread'
-import * as cli from '../package.ts'
+/* brgv as an application: what a person sees when they type `brgv` alone in a terminal. Its home, the logo, and what
+   the command provides: thread's wheel menu, one layer at a time, turning through the commands, and beside it the
+   page of the one it rests on. It shows the command and nothing else: the garden is swatch's to show, and the work
+   agents do on it is Hyperbase's. Arguments, pipes and the gate never reach it; they get the commands as before. */
 import { BRAND, Screen, mix, type Style } from './screen.ts'
 import { HOME, treeOf, type Node } from './tree.ts'
 import { NOTCH, Wheel } from './wheel.ts'
 import { logo, sizeAt, type LookName } from './logo.ts'
+import { command } from './command.ts'
 
 // How long a layer takes to arrive, how far it travels, in columns, and its echo steps. A level you go into arrives
 // from the right, one you go back to from the left, its echoes trailing on that side.
@@ -38,7 +36,6 @@ const text = BRAND.text ?? [255, 255, 255]
 const muted = BRAND['text-muted'] ?? [196, 196, 196]
 const line = BRAND.line ?? [117, 117, 117]
 const ground = BRAND.ground ?? [0, 0, 0]
-const raised = BRAND.raised ?? [20, 20, 20]
 const quiet = mix(line, ground, 0.55)
 
 interface Layer {
@@ -55,12 +52,10 @@ const out = process.stdout
 const now = () => performance.now()
 const easeOut = (t: number) => 1 - (1 - t) ** 3
 
-export function startApp(packages: readonly Package[] = [thread as unknown as Package, cli as unknown as Package]) {
-  const bar = treeOf(packages)
+export function startApp() {
+  const bar = treeOf()
   /** The way down from the bar: only the last layer shows. */
   const layers: Layer[] = [{ entries: bar, wheel: new Wheel(bar.length, 0, now()), shown: now(), side: 1 }]
-  /** The entries from the bar down to the item chosen; empty while none is. */
-  let selected: Node[] = []
   let last = now()
   let loop: ReturnType<typeof setInterval> | undefined
   /** The logo's look on home; Tab switches it. */
@@ -91,11 +86,9 @@ export function startApp(packages: readonly Package[] = [thread as unknown as Pa
     top().side = -1
   }
 
-  /** Enter: goes into a level, or chooses an item. */
+  /** Enter, or a press on the entry in the lens: goes into a level, when it holds one. */
   function press() {
-    const node = resting()
-    if (node.item) selected = [...path(), node]
-    else if (!into() && node.id === HOME) selected = []
+    into()
   }
 
   function onKey(key: string) {
@@ -187,15 +180,15 @@ export function startApp(packages: readonly Package[] = [thread as unknown as Pa
       home(screen, right, width - right - 2, t - homeFrom)
     }
 
-    const keys = layers.length > 1 ? '↑↓ turn   → in   ← back   ⏎ open   esc top   q quit' : '↑↓ turn   → in   ⏎ open   q quit'
+    const keys = layers.length > 1 ? '↑↓ turn   → in   ← back   esc top   q quit' : '↑↓ turn   q quit   or scroll'
     screen.text(2, height - 1, atHome ? `${keys}   tab look: ${look}` : keys, { fg: quiet })
     out.write(screen.toString())
   }
 
-  /** The layer's title, with its way back, and what it holds; the bar's is the garden. */
+  /** The layer's title, with its way back, and what it holds; the bar's is the command's. */
   function title(screen: Screen, layer: Layer, x: number, width: number) {
     if (!layer.title) {
-      screen.text(x, TITLE, ' garden', { fg: muted, bold: true })
+      screen.text(x, TITLE, ' the brgv command', { fg: muted, bold: true })
       return
     }
     screen.text(x - 2, TITLE, '‹', { fg: blue, bold: true })
@@ -230,59 +223,23 @@ export function startApp(packages: readonly Package[] = [thread as unknown as Pa
   function wheel(screen: Screen, layer: Layer, x: number, width: number, mid: number) {
     const { wheel } = layer
     const bottom = screen.height - 3
-    const depth = layers.length - 1
     layer.entries.forEach((entry, index) => {
       const y = mid + Math.round((index - wheel.at) * ROW)
       if (y < TOP || y > bottom) return
       const away = Math.abs(index - wheel.at)
       const inLens = away < 0.5
-      // The way to the chosen item, in blue; the item itself, filled with it.
-      const isPath = selected[depth] === entry && path().every((node, i) => selected[i] === node)
-      const isItem = isPath && depth === selected.length - 1
-      const fg = isPath ? blue : inLens ? text : mix(muted, quiet, Math.min(1, (away - 0.5) / 4))
+      const fg = inLens ? text : mix(muted, quiet, Math.min(1, (away - 0.5) / 4))
       const name = entry.id === HOME ? '⌂ home' : entry.name
       const label = ` ${name}${holdsMore(entry) ? ' ›' : ''}`.slice(0, width)
-      if (isItem) screen.fill(x, y, width, blue)
-      screen.text(x, y, label, { fg: isItem ? text : fg, bold: inLens, bg: isItem ? blue : undefined })
+      screen.text(x, y, label, { fg, bold: inLens })
     })
     lens(screen, x, width, mid, { fg: blue, bold: true })
   }
 
-  /** Beside the wheel, the entry it rests on: an item's page, or what a level holds. */
+  /** Beside the wheel, the page of the command it rests on. */
   function beside(screen: Screen, x: number, width: number) {
     const node = resting()
-    if (width < 20) return
-    if (node.item) return page(screen, node, x, width)
-    let y = TOP
-    screen.text(x, y++, node.name, { fg: text, bold: true })
-    for (const words of wrap(node.says ?? '', width)) screen.text(x, y++, words, { fg: muted })
-    y++
-    const room = screen.height - 3 - y
-    node.children.slice(0, room).forEach((child, i) => {
-      const more = i === room - 1 && node.children.length > room
-      screen.text(x, y++, more ? `… ${node.children.length - i} more` : `${child.name}${holdsMore(child) ? ' ›' : ''}`, { fg: line })
-    })
-  }
-
-  /** An item's page: what it is, where it sits, and its choices. */
-  function page(screen: Screen, node: Node, x: number, width: number) {
-    const { item } = node.item!
-    let y = TOP
-    for (let row = TOP - 1; row < screen.height - 2; row++) screen.fill(x - 2, row, width + 3, raised)
-    screen.text(x, y++, item.name, { fg: text, bold: true })
-    screen.text(x, y++, [item.kind, item.group].filter(Boolean).join(' › '), { fg: line })
-    y++
-    for (const words of wrap(item.says ?? '', width - 1)) screen.text(x, y++, words, { fg: muted })
-    const fields = fieldsOf(item.controls)
-    if (fields.length) {
-      y++
-      screen.text(x, y++, 'choices', { fg: line })
-      for (const field of fields) {
-        const value = field.type === 'number' ? String(field.default) : field.options.map(o => (o === field.default ? `[${o}]` : o)).join('  ')
-        screen.text(x, y, field.title.slice(0, 14), { fg: muted })
-        screen.text(x + 15, y++, value.slice(0, width - 16), { fg: text })
-      }
-    }
+    if (node.fn && width >= 30) command(screen, node.fn, x, TOP, width, screen.height - 3)
   }
 
   // ---- the loop: a frame every 16ms while anything moves, none while it is still
@@ -322,15 +279,3 @@ export function startApp(packages: readonly Package[] = [thread as unknown as Pa
   run()
 }
 
-function wrap(words: string, width: number): string[] {
-  const lines: string[] = []
-  let line = ''
-  for (const word of words.split(/\s+/)) {
-    if (line && line.length + word.length + 1 > width) {
-      lines.push(line)
-      line = word
-    } else line = line ? `${line} ${word}` : word
-  }
-  if (line) lines.push(line)
-  return lines
-}
