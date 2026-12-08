@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { choiceProblems, contractProblems, demoProblems, propProblems } from '../src/rules.ts'
 import { choicesNow } from '../src/commands/choices.ts'
 import { COMPONENTS } from '../../thread/src/components.ts'
+import { TOGGLE_BEFORE } from './copy.mjs'
 
 const docs = JSON.parse(readFileSync(new URL('../../thread/src/docs.json', import.meta.url), 'utf8'))
 const demoOf = name => readFileSync(new URL(`../../thread/src/demos/${name}.tsx`, import.meta.url), 'utf8')
@@ -46,7 +47,7 @@ test("rule 2: a demo that draws live specimens from its choices passes, and so d
 })
 
 test('rule 2: a demo must take every choice and use it', () => {
-  assert.deepEqual(toggle(demoOf('toggle')), ['Toggle: its demo takes no props, so its choices (variant, size) change nothing.'])
+  assert.deepEqual(toggle(TOGGLE_BEFORE), ['Toggle: its demo takes no props, so its choices (variant, size) change nothing.'])
   assert.equal(toggle(live.replace('{ variant, size }', '{ variant }'))[0], 'Toggle: its demo does not take size, so the size control changes nothing.')
   assert.ok(toggle(live.replace('{ variant, size }', '{ variant, size: unused }').replaceAll('size={size}', '')).includes('Toggle: its demo takes size but never uses it, so the size control changes nothing.'))
   assert.deepEqual(toggle(live.replace('export default function ToggleDemo', 'export function ToggleDemo')), ['Toggle: its demo has no default export.'])

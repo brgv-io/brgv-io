@@ -2,6 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as thread from '../../thread/src/index.ts'
 import { itemList, itemShow } from '../src/read.ts'
+import { choicesNow } from '../src/commands/choices.ts'
+import { COMPONENTS } from '../../thread/src/components.ts'
 
 const docs = await thread.docs()
 
@@ -18,7 +20,10 @@ test('item show gives an item, its choices in the form item choices takes, its d
   assert.equal(progress.docs, docs['component/progress'])
   assert.deepEqual(progress.demo, { file: 'x.tsx', code: 'code' })
   const toggle = itemShow(thread, docs, 'component/toggle')
-  assert.deepEqual(toggle.choices, {})
+  assert.deepEqual(itemShow(thread, docs, 'colour/background').choices, {})
   assert.deepEqual(toggle.docs.parts[0].props.find(p => p.name === 'variant').values, ['default', 'outline'])
+  for (const [name, entry] of Object.entries(COMPONENTS)) {
+    assert.deepEqual(itemShow(thread, docs, `component/${name}`).choices, choicesNow(entry), `${name}: what item show gives is what item choices takes to change nothing`)
+  }
   assert.deepEqual(itemShow(thread, docs, 'component/nope'), { ok: false, problems: ['@brgv/thread has no item "component/nope": brgv item list thread lists them.'] })
 })

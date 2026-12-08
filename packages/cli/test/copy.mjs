@@ -2,10 +2,13 @@
 // thread is never touched. Its node_modules is the real one, linked, so it resolves, builds docs and typechecks as
 // thread does.
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { writeChoices } from '../src/choices.ts'
+import { choicesNow } from '../src/commands/choices.ts'
+import { COMPONENTS } from '../../thread/src/components.ts'
 
 export const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const MAIN = fileURLToPath(new URL('../src/main.ts', import.meta.url))
@@ -31,4 +34,64 @@ export function brgv(root, args, input) {
     answer = run.stdout
   }
   return { code: run.status, answer, stderr: run.stderr }
+}
+
+/** Toggle's demo before the command first ran on it: rows of pictures, one per variant, and no props. */
+export const TOGGLE_BEFORE = [
+  "import type { ComponentProps } from 'react'",
+  "import { BoldIcon, BookmarkIcon } from 'lucide-react'",
+  "import { Toggle } from '@brgv/thread/ui/toggle'",
+  "import { Row, Specimen } from './specimen.tsx'",
+  '',
+  "const VARIANTS = ['default', 'outline'] as const",
+  '',
+  'export default function ToggleDemo() {',
+  '  return (',
+  '    <Specimen>',
+  '      {VARIANTS.map(variant => (',
+  '        <Row key={variant} label={`${variant}: off, on`}>',
+  '          <Toggle variant={variant} size="icon" aria-label="Bold, off">',
+  '            <BoldIcon />',
+  '          </Toggle>',
+  '          <Toggle variant={variant} size="icon" defaultPressed aria-label="Bold, on">',
+  '            <BoldIcon />',
+  '          </Toggle>',
+  '          <Toggle variant={variant}>',
+  '            <BookmarkIcon data-icon="inline-start" />',
+  '            Save',
+  '          </Toggle>',
+  '          <Toggle variant={variant} defaultPressed>',
+  '            <BookmarkIcon data-icon="inline-start" />',
+  '            Saved',
+  '          </Toggle>',
+  '        </Row>',
+  '      ))}',
+  '      <Row label="Disabled">',
+  '        <Toggle variant="outline" disabled>',
+  '          Off',
+  '        </Toggle>',
+  '        <Toggle variant="outline" defaultPressed disabled>',
+  '          On',
+  '        </Toggle>',
+  '      </Row>',
+  '    </Specimen>',
+  '  )',
+  '}',
+  '',
+  "/** One Toggle, its props set from the viewer's controls. */",
+  "export function Playground(props: Pick<ComponentProps<typeof Toggle>, 'variant' | 'size'>) {",
+  '  return (',
+  '    <Toggle aria-label="Bold" {...props}>',
+  '      <BoldIcon />',
+  '    </Toggle>',
+  '  )',
+  '}',
+].join('\n') + '\n'
+
+/** Puts Toggle in a copy back as it was before the command first ran on it, with no choices and its old demo, so the
+ * tests that write start where that run started, whatever Toggle is now. */
+export function toggleAsBefore(copy) {
+  const components = join(copy.thread, 'src', 'components.ts')
+  writeFileSync(components, writeChoices(readFileSync(components, 'utf8'), 'toggle', {}, choicesNow(COMPONENTS.toggle)).source)
+  writeFileSync(join(copy.thread, 'src', 'demos', 'toggle.tsx'), TOGGLE_BEFORE)
 }

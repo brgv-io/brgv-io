@@ -26,12 +26,15 @@ test("Toggle's choices go on its one line, with pick", () => {
     variant: { title: 'Variant', says: 'How it looks: plain, or with a border.', options: ['default', 'outline'] },
     size: { title: 'Size', says: "Default for words; icon for a square that holds only an icon.", options: ['default', 'icon'] },
   }
-  const { source: after, entry } = writeChoices(source, 'toggle', choices, {})
+  // Toggle as it was before it had choices, whatever it has now.
+  const bare = writeChoices(source, 'toggle', {}, now('toggle')).source
+  assert.equal(lineOf(bare), "  toggle: { name: 'Toggle', group: 'Actions', says: 'A button that stays on or off.' },")
+  const { source: after, entry } = writeChoices(bare, 'toggle', choices, {})
   const expected = "toggle: { name: 'Toggle', group: 'Actions', says: 'A button that stays on or off.', choices: { variant: pick('Variant', 'How it looks: plain, or with a border.', 'default', 'outline'), size: pick('Size', 'Default for words; icon for a square that holds only an icon.', 'default', 'icon') } }"
   assert.equal(entry, expected)
   assert.equal(lineOf(after), `  ${expected},`)
-  assert.equal(after.replace(`  ${expected},`, lineOf(source)), source, 'nothing else changed')
-  assert.equal(writeChoices(after, 'toggle', {}, choices).source, source, '{} takes them away again')
+  assert.equal(after.replace(`  ${expected},`, lineOf(bare)), bare, 'nothing else changed')
+  assert.equal(writeChoices(after, 'toggle', {}, choices).source, bare, '{} takes them away again')
 })
 
 test('three or more choices go in a block, one a line, as scroll-area has them', () => {

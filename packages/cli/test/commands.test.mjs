@@ -3,10 +3,13 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { brgv, copyOfThread } from './copy.mjs'
+import { brgv, copyOfThread, toggleAsBefore } from './copy.mjs'
 
 let copy
-before(() => (copy = copyOfThread()))
+before(() => {
+  copy = copyOfThread()
+  toggleAsBefore(copy)
+})
 after(() => copy.remove())
 
 const read = file => readFileSync(join(copy.thread, file), 'utf8')
