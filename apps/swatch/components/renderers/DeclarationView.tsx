@@ -1,55 +1,49 @@
 'use client'
+import { Braces, Clock, MemoryStick, PenLine, Radio, Repeat, ShieldCheck, Workflow } from 'lucide-react'
 import type { Declaration } from '@brgv/cli'
-import { needsText } from '@brgv/cli/text'
-import { ScrollArea } from '@brgv/thread/ui/scroll-area'
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@brgv/thread/ui/table'
-import { FILL } from '@/lib/scroll'
-import { Wide } from './CommandView'
+import { Badge } from '@brgv/thread/ui/badge'
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@brgv/thread/ui/card'
+import { Files, Panel, Prompt, Raw, Sheet, Tile, Tiles } from '@/components/sheet'
+import { memory } from './CommandView'
 
-/** The garden's declaration (D-028), as the gate loads it: a table of its functions and what each promises, then the
- * declaration itself, word for word. */
+const firstSentence = (text: string) => text.split(/(?<=\.)\s+/)[0]
+
+/** The garden's declaration (D-028), as the gate loads it: what it is in tiles, the line the gate runs each function
+ * by, a card for each function with what it promises, then the declaration itself, word for word. */
 export function DeclarationView({ data }: { data: unknown }) {
   const declared = data as Declaration
   return (
-    <ScrollArea className={`h-full ${FILL}`}>
-      <div className="flex flex-1 flex-col gap-8 p-4 lg:p-12">
-        <header className="flex flex-col gap-2">
-          <p className="type-label text-muted-foreground">{declared.garden} {declared.version}</p>
-          <p className="type-body">
-            {declared.functions.length} functions, {declared.events.length ? `${declared.events.length} events` : 'no events yet'}. The gate runs each one as{' '}
-            <span className="type-mono wrap-anywhere">{declared.call}</span>.
-          </p>
-        </header>
-        <Table>
-          <TableCaption className="sr-only">The functions the garden declares</TableCaption>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Function</TableHead>
-              <TableHead>Safe to repeat</TableHead>
-              <TableHead>Level</TableHead>
-              <TableHead>Needs</TableHead>
-              <TableHead>Writes</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {declared.functions.map(f => (
-              <TableRow key={f.name} data-function={f.name}>
-                <TableCell className="type-mono">{f.name}</TableCell>
-                <TableCell>{f.safeToRepeat ? 'yes' : 'no'}</TableCell>
-                <TableCell>{f.level}</TableCell>
-                <TableCell className="whitespace-normal">{needsText(f.needs)}</TableCell>
-                <TableCell className="type-mono whitespace-normal wrap-anywhere">{f.writes.length ? f.writes.join(', ') : '–'}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-        <section aria-label="The declaration" className="flex flex-col gap-3 border-t pt-6">
-          <h3 className="type-label text-muted-foreground">As JSON, word for word</h3>
-          <Wide>
-            <pre data-declaration className="type-mono text-sm leading-relaxed whitespace-pre text-foreground">{JSON.stringify(declared, null, 2)}</pre>
-          </Wide>
-        </section>
+    <Sheet label="The declaration">
+      <Tiles>
+        <Tile icon={Braces} term="Garden" value={<span className="type-mono">{declared.garden} {declared.version}</span>} />
+        <Tile icon={Workflow} term="Functions" value={declared.functions.length} />
+        <Tile icon={Radio} term="Events" value={declared.events.length || 'None yet'} />
+      </Tiles>
+      <Panel icon={Workflow} title="How the gate runs each one" says="Every argument in one JSON object.">
+        <Prompt lines={[{ label: 'By the gate', line: declared.call }]} />
+      </Panel>
+      <div className="grid gap-3 @2xl:grid-cols-2">
+        {declared.functions.map(f => (
+          <Card key={f.name} size="sm" data-function={f.name}>
+            <CardHeader>
+              <CardTitle className="type-mono text-sm text-foreground">brgv {f.command.join(' ')}</CardTitle>
+              <CardDescription className="type-caption">{firstSentence(f.description)}</CardDescription>
+              <CardAction><Badge variant="outline" className="type-mono">{f.name}</Badge></CardAction>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-2">
+              <div className="flex flex-wrap gap-1">
+                <Badge variant={f.safeToRepeat ? 'secondary' : 'destructive'}><Repeat aria-hidden data-icon="inline-start" />{f.safeToRepeat ? 'Safe to repeat' : 'Not safe to repeat'}</Badge>
+                <Badge variant="secondary"><ShieldCheck aria-hidden data-icon="inline-start" />{f.level}</Badge>
+                <Badge variant="secondary"><MemoryStick aria-hidden data-icon="inline-start" />{memory(f.needs.memoryMb)}</Badge>
+                <Badge variant="secondary"><Clock aria-hidden data-icon="inline-start" />about {f.needs.seconds} s</Badge>
+                {f.writes.length === 0 && <Badge variant="outline"><PenLine aria-hidden data-icon="inline-start" />writes nothing</Badge>}
+              </div>
+              {f.writes.length > 0 && <Files paths={f.writes} />}
+            </CardContent>
+          </Card>
+        ))}
       </div>
-    </ScrollArea>
+      <Raw title="As JSON, word for word" text={JSON.stringify(declared, null, 2)} name="declaration" />
+    </Sheet>
   )
 }
