@@ -30,7 +30,7 @@ type Props = {
   onGo: (href: string) => void
   /** Draws an item's link, such as the app's own router link. Without it, a plain link calls `onGo`. */
   link?: ComponentType<LinkProps>
-  /** The address of the home page: shows a home button above the bar. */
+  /** The address of the home page: the bar's first entry, a house, goes there. */
   home?: string
   /** Shows a search button under the bar. */
   onSearch?: () => void
@@ -62,6 +62,8 @@ const LEAVE = 250
 const GESTURE = 180
 // The id of a bar entry's card, the first entry of its wheel.
 const CARD = '#card'
+/** The id of the bar's home entry. */
+const HOME = '#home'
 // How far the softening behind the open menu reaches from the screen's edge, as a multiple of the menu's width, and
 // in how many rings it is laid on.
 const SPREAD = 2.5
@@ -338,8 +340,9 @@ const middle = (nodes: readonly WheelNode[]): WheelNode | undefined => nodes[(no
  * left, its lens trailing echoes that merge into it: the bar on the first show, each level as it opens. A level
  * keeps three echo steps clear on its left for them.
  *
- * Pressing an icon opens its first level, or closes the levels. Pressing an item goes to it. The home button above
- * the bar (`home`) goes to the home page and closes the menu. Closed on a screen wide enough (`keepFrom`), the menu
+ * Pressing an icon opens its first level, or closes the levels. Pressing an item goes to it. With `home`, the bar's
+ * first entry is a house: the bar rests on it on the home page, turning to it closes the levels, and pressing it, or
+ * letting go of the command key on it, goes to the home page and closes the menu. Closed on a screen wide enough (`keepFrom`), the menu
  * keeps only the level of the item on screen, which is where you are, and hides the bar; pointing at that level,
  * touching it or moving the keyboard into it brings the bar back. On a narrower screen, where that level would cover the page, the closed menu is only its
  * bar. Pointing at it with a mouse (`hover`) opens it, every level down to the item on screen. It closes when the
@@ -387,7 +390,8 @@ export function WheelMenu({ tree, selected, onGo, link, home, onSearch, anywhere
   // The entries the wheels rest on, from the bar down. It ends at a bar entry when that entry's wheel rests on its card.
   const path = turned?.from === selected ? turned.to : selected
   const parents = path.filter(node => !node.href)
-  const first = path[0] ?? middle(tree)
+  // On the home page, a bar with a home entry rests on it: no package is first.
+  const first = path[0] ?? (home ? undefined : middle(tree))
   const opened = Math.min(depth, parents.length)
   const current = open ? Math.min(layer ?? opened, opened) : 0
   // The level holding the item on screen, the one kept when the menu is closed on a screen with room for it.
@@ -530,6 +534,10 @@ export function WheelMenu({ tree, selected, onGo, link, home, onSearch, anywhere
    * not yet said where it rests. */
   const go = () => {
     const resting = root.current?.querySelector<HTMLElement>(`[data-layer="${current}"] > ul > [data-rest]`)?.dataset.id
+    if (current === 0 && resting === HOME && home) {
+      if (selected.length) onGo(home)
+      return close()
+    }
     const node = (current === 0 ? tree : path[current - 1]?.children)?.find(entry => entry.id === resting)
     const item = (node && node !== path[current] ? [...path.slice(0, current), node, ...below(node, current)] : path).at(-1)
     if (item?.href && item !== selected.at(-1)) onGo(item.href)
@@ -772,8 +780,14 @@ export function WheelMenu({ tree, selected, onGo, link, home, onSearch, anywhere
               use()
               setLayer(0)
             }}
-            rest={first?.id}
+            rest={first?.id ?? HOME}
             onRest={id => {
+              if (id === HOME) {
+                // Home holds no level: turning to it closes the levels the bar had open.
+                if (path.length) turnTo([])
+                setDepth(1)
+                return
+              }
               const entry = tree.find(node => node.id === id)
               if (!entry || entry === path[0]) return
               cardChosen.current = false
@@ -785,6 +799,26 @@ export function WheelMenu({ tree, selected, onGo, link, home, onSearch, anywhere
             className="m-auto h-full max-h-(--wheel) w-full"
             lens="size-[calc(var(--control-height)+2*var(--lens-gap))]"
           >
+            {home && (
+              <li data-id={HOME} className="grid size-(--bar) place-items-center">
+                <Button asChild variant="ghost" size="icon" className="turn fill cursor-pointer text-muted-foreground hover:bg-transparent dark:hover:bg-transparent">
+                  <Anchor
+                    href={home}
+                    aria-label="Home"
+                    aria-current={selected.length ? undefined : 'page'}
+                    onClick={e => {
+                      if (!link && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) {
+                        e.preventDefault()
+                        onGo(home)
+                      }
+                      close()
+                    }}
+                  >
+                    <House className="size-5" />
+                  </Anchor>
+                </Button>
+              </li>
+            )}
             {tree.map(entry => (
               <li key={entry.id} data-id={entry.id} className="grid size-(--bar) place-items-center">
                 <Button
@@ -802,23 +836,6 @@ export function WheelMenu({ tree, selected, onGo, link, home, onSearch, anywhere
               </li>
             ))}
           </Wheel>
-          {home && (
-            <Button asChild variant="ghost" size="icon" className="absolute top-2">
-              <Anchor
-                href={home}
-                aria-label="Home"
-                onClick={e => {
-                  if (!link && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) {
-                    e.preventDefault()
-                    onGo(home)
-                  }
-                  close()
-                }}
-              >
-                <House />
-              </Anchor>
-            </Button>
-          )}
           {onSearch && (
             <Button variant="ghost" size="icon" aria-label="Search" className="absolute bottom-2" onClick={onSearch}>
               <Search />

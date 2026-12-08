@@ -13131,7 +13131,7 @@
             "name": "home",
             "type": "string",
             "required": false,
-            "says": "The address of the home page, for a home button above the bar."
+            "says": "The address of the home page: the bar’s first entry, a house, goes there."
           },
           {
             "name": "hover",
