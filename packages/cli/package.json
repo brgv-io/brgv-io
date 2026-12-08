@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "description": "The brgv command: the garden's door for a person and for Hyperbase's gate. It declares what it can do (brgv capabilities), lists and shows a package's items, writes a thread component's choices and its one demo, and checks a package. Every command answers in JSON with --json. ./package shows the command in swatch.",
+  "brgv": {
+    "role": "rules"
+  },
   "type": "module",
   "bin": {
     "brgv": "./src/main.ts"
@@ -11,6 +14,7 @@
     ".": "./src/declaration.ts",
     "./package": "./src/package.ts",
     "./read": "./src/read.ts",
+    "./roles": "./src/roles.ts",
     "./text": "./src/text.ts"
   },
   "scripts": {

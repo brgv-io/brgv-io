@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "description": "3D elements as data: tiles and other elements, each one data the engine draws. Shipped as TypeScript source; apps compile it.",
+  "brgv": {
+    "role": "design-system"
+  },
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

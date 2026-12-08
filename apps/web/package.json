@@ -2,6 +2,9 @@
   "name": "web",
   "private": true,
   "description": "brgv.io, the website. For now its home is the logo, blending to a new look from a random seed every 1.5 seconds.",
+  "brgv": {
+    "role": "app"
+  },
   "scripts": {
     "dev": "next dev --hostname localhost --port 3000",
     "build": "next build",

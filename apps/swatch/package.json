@@ -2,6 +2,9 @@
   "name": "swatch",
   "private": true,
   "description": "swatch: the design system viewer. Renders the items of the packages it is given; owns no content.",
+  "brgv": {
+    "role": "design-system"
+  },
   "scripts": {
     "dev": "next dev --hostname localhost --port 3100",
     "build": "next build",

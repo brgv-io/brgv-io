@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "description": "The rendering engine: knows how to draw, not what. No website code in it. Shipped as TypeScript source; apps compile it.",
+  "brgv": {
+    "role": "design-system"
+  },
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "description": "The item contract: the shape a package gives its items in so swatch can list, draw and document them, and the helpers both sides use. Shipped as TypeScript source; apps compile it.",
+  "brgv": {
+    "role": "rules"
+  },
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "description": "Brand basics: colours, typefaces, motion and the icon, from the approved brand kit, and the components under ./ui/*. Shipped as TypeScript source; apps compile it.",
+  "brgv": {
+    "role": "design-system"
+  },
   "type": "module",
   "exports": {
     ".": "./src/index.ts",

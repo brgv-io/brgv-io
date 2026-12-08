@@ -2,6 +2,9 @@
   "name": "me",
   "private": true,
   "description": "me.brgv.io: the CV as a page, and the printable CV it is made into a PDF from.",
+  "brgv": {
+    "role": "app"
+  },
   "scripts": {
     "dev": "next dev --hostname localhost --port 3010",
     "build": "next build",
