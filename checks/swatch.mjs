@@ -3,7 +3,7 @@
 // every component page shows its demo clear of the navigation's bar, the test S card's ribbon is drawn and rebuilt,
 // scrolling rides the camera along it, every example card is drawn or refused by the world's rules, every rule's page
 // shows its numbers, cards are drawn as tiles (or, by the draw control, as a strip) and each tile effect plays and
-// settles, the home page types brgv on its loading screen, then its ring builds in and rides between its package cards, which open their packages, the ring platform is drawn as bent tiles, a sphere card is drawn as tiles and rolls any way without end as it is pushed, and nothing scrolls sideways at phone width.
+// settles, the home page types brgv on its loading screen, opens on the logo in space, the terrain from above and a fall to the first station, then rides between its package cards, which open their packages, and builds its ring in without the opening when it is come back to, the ring platform is drawn as bent tiles, a sphere card is drawn as tiles and rolls any way without end as it is pushed, and nothing scrolls sideways at phone width.
 // Serves the existing production build of swatch on port 3199 for the duration of the check.
 import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -718,19 +718,31 @@ try {
     await page.run(`${NAV}.style.visibility = ''`)
   }
 
-  // Swatch's home: one lane round the ring of packages, a card standing on every station's tile. The tiles build in
-  // and the first card faces the rider; the arrow keys, the wheel and a number ride to the stations and settle before
-  // a card, one station a scroll; a card's button opens its package; nothing scrolls sideways at phone width.
+  // Swatch's home: one lane round the ring of packages, a card standing on every station's tile. The first time it is
+  // shown it opens: the loading screen leaves the logo in space, the camera turns down to the terrain seen from above
+  // and falls to the first station, where the first card faces the rider and the header and the wheel menu arrive; a
+  // key hurries it, and asked for less motion there is none of it. The arrow keys, the wheel and a number ride to the
+  // stations and settle before a card, one station a scroll; a card's button opens its package; coming back to the
+  // home builds the tiles in without the opening; nothing scrolls sideways at phone width.
   const fromHome = page.logs.length
   const RING = `document.querySelector('[role=region][aria-label^="Ride round the packages"]')`
   const nearCard = `document.querySelector('[data-slot=card][data-near=true]')`
   // At rest on station k, counted from 0 (-1 is the last): the ride has stopped and that station's card is the near one.
   const settledOn = (k, tries = 60) => until(`!('riding' in ${RING}.dataset) && [...document.querySelectorAll('[data-slot=card]')].at(${k}) === ${nearCard}`, tries)
-  const lowerShare = shot => {
+  /** How much of a picture's rows from `from` to `to` (shares of its height) is not the dark of the sky. */
+  const rowsLit = (shot, from, to) => {
+    const [top, bottom] = [Math.floor(shot.height * from), Math.floor(shot.height * to)]
     let n = 0
-    for (let y = Math.floor(shot.height * 0.75); y < shot.height; y++) for (let x = 0; x < shot.width; x++) if (shot.at(x, y).some(v => v > 8)) n++
-    return n / (shot.width * Math.ceil(shot.height * 0.25))
+    for (let y = top; y < bottom; y++) for (let x = 0; x < shot.width; x++) if (shot.at(x, y).some(v => v > 8)) n++
+    return n / (shot.width * Math.max(1, bottom - top))
   }
+  const lowerShare = shot => rowsLit(shot, 0.75, 1)
+  // The opening: the beat it is in is on the stage, the logo is laid into the world, and until it is at the first
+  // station the header is clear and the wheel menu is held back.
+  const BEAT = `document.querySelector('[role=img][data-beat]')?.dataset.beat`
+  const MARK = `document.querySelector('[role=img][data-beat] + [aria-hidden=true]')`
+  const HEADER = `document.querySelector('header')`
+  const HELD = `!!document.querySelector('[data-hold-menu]')`
   await page.resize(LAPTOP.width, LAPTOP.height)
   const shownFrom = Date.now()
   await page.goto(`${BASE}/`)
@@ -738,11 +750,28 @@ try {
   check(await page.run(`!!${LOADING} && !${LOADING}.hasAttribute('data-typed') && ${LOADING}.querySelectorAll('svg use[data-l]').length === 4`), 'the home page opens on the loading screen, where brgv is typed a letter at a time')
   check(await until(`!!document.querySelector('[role=img]')?.dataset.backend && !!${RING}`, 80), 'the home page opens the stage, with the terrain to ride over it')
   check(await until(`!${LOADING}`, 80) && Date.now() - shownFrom >= 2500, 'the loading screen stays its 3 s, then leaves once the stage is open')
-  await wait(3500)
+  const openingFrom = Date.now()
+  const inSpace = await page.shot()
+  const logoSeen = await page.run(`(m => { if (!m) return null; const r = m.getBoundingClientRect(); return { seen: getComputedStyle(m).visibility === 'visible', x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight, wide: r.width / innerWidth } })(${MARK})`)
+  check(await page.run(`${BEAT} === 'logo'`) && logoSeen?.seen && Math.abs(logoSeen.x - 0.5) < 0.05 && Math.abs(logoSeen.y - 0.5) < 0.1 && logoSeen.wide > 0.2 && rowsLit(inSpace, 0.75, 1) < 0.02,
+    `the loading screen leaves the logo standing in space: in the middle of the frame, ${((logoSeen?.wide ?? 0) * 100).toFixed(0)}% of its width, with no land in sight`)
+  check(await page.run(`!document.querySelector('[data-slot=card]') && getComputedStyle(${HEADER}).opacity === '0' && ${HELD}`), 'during the opening there is only the world: no cards, the header clear and the wheel menu held back')
+  page.save(picture('home-opening-logo.png'), inSpace.png)
+  check(await until(`${BEAT} === 'top'`, 40), 'the camera turns down from the logo to the terrain')
+  await wait(200)
+  const fromAbove = await page.shot()
+  const [sky, land] = [rowsLit(fromAbove, 0, 0.25), rowsLit(fromAbove, 0.25, 1)]
+  check(sky > 0.3 && land > 0.3 && await page.run(`getComputedStyle(${MARK}).visibility === 'hidden'`), `from above the terrain fills the frame, top to bottom (${(sky * 100).toFixed(0)}% of the top quarter is land, where the sky is at a station), and the logo has left it`)
+  page.save(picture('home-opening-top.png'), fromAbove.png)
+  const there = await until(`${BEAT} === 'station' && !!${nearCard}`, 60)
+  const openingTook = (Date.now() - openingFrom) / 1000
+  check(there && openingTook > 5 && await page.run(`!${MARK} && !${HELD}`), `it falls to the first station in ${openingTook.toFixed(1)} s, where the ride takes over, the logo is gone and the wheel menu is let in`)
+  await wait(1500)
+  check(await page.run(`getComputedStyle(${HEADER}).opacity === '1'`), 'the header has arrived with the cards')
   await page.run(`${NAV}.style.visibility = 'hidden'`)
   const homeStart = await page.shot()
   const ground = lowerShare(homeStart)
-  check(ground > 0.3 && await settledOn(0), `the terrain's tiles have built in under the rider (${(ground * 100).toFixed(0)}% of the lowest quarter is tiles), resting on the first card's tile`)
+  check(ground > 0.3 && rowsLit(homeStart, 0, 0.25) < 0.05 && await settledOn(0), `the terrain's tiles have built in under the rider (${(ground * 100).toFixed(0)}% of the lowest quarter is tiles), resting on the first card's tile`)
   check(await page.run(`${nearCard}?.getAttribute('aria-label') === 'Station 1: thread' && ${nearCard}.dataset.hover === '0.50' && [...document.querySelectorAll('[data-slot=card]:not([data-near=true])')].every(c => c.dataset.hover === '0.00') && getComputedStyle(${nearCard}).visibility === 'visible' && ${nearCard}.getBoundingClientRect().width > 150`), 'once the tiles are in, thread’s card stands on its tile’s middle, square to the view, hovering 0.5 m over it, near enough to read')
   page.save(picture('home-desktop.png'), homeStart.png)
   await page.run(`${NAV}.style.visibility = ''`)
@@ -765,11 +794,38 @@ try {
   const open = await page.run(`(r => [r.x + r.width / 2, r.y + r.height / 2])(${nearCard}.querySelector('a').getBoundingClientRect())`)
   await page.click(...open)
   check(await until(`location.pathname === '/logo/look/main'`), 'pressing Open on logo’s card goes to its first item')
+  // Back at the home without the page loading anew, the opening has been seen: the tiles build in under the first card.
+  await wait(500)
+  await page.run('history.back()')
+  let [replayed, backHome] = [false, false]
+  for (let i = 0; i < 80 && !backHome; i++) {
+    replayed ||= await page.run(`location.pathname === '/' && ${BEAT} !== undefined`)
+    backHome = await page.run(`location.pathname === '/' && !!${nearCard}`)
+    if (!backHome) await wait(250)
+  }
+  check(backHome && !replayed && await settledOn(0), 'coming back to the home, the tiles build in under the first card without the opening')
+  // Asked for less motion, there is no opening: the loading screen gives way to the first station.
+  await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
+  await page.goto(`${BASE}/`)
+  let [moved, stood] = [false, false]
+  for (let i = 0; i < 80 && !stood; i++) {
+    moved ||= await page.run(`['logo', 'tilt', 'top', 'fall'].includes(${BEAT})`)
+    stood = await page.run(`!!${nearCard} && !${LOADING}`)
+    if (!stood) await wait(100)
+  }
+  check(stood && !moved && await settledOn(0), 'asked for less motion, the home is at its first station with no opening')
+  await page.send('Emulation.setEmulatedMedia', { features: [] })
   await page.resize(PHONE.width, PHONE.height)
   await page.goto(`${BASE}/`)
   await until(`!!document.querySelector('[role=img]')?.dataset.backend && !!${RING}`, 80)
   await until(`!${LOADING}`, 80)
-  await wait(3500)
+  // A key during the opening hurries it: it is at the first station well before the 7 s it has left.
+  const hurriedFrom = Date.now()
+  await page.press('ArrowDown')
+  const hurried = await until(`${BEAT} === 'station' && !!${nearCard}`, 60)
+  const hurriedTook = (Date.now() - hurriedFrom) / 1000
+  check(hurried && hurriedTook < 4.5, `a key during the opening hurries it to the first station, in ${hurriedTook.toFixed(1)} s`)
+  await wait(1500)
   check(!(await page.run('document.documentElement.scrollWidth > window.innerWidth')) && await page.run(`getComputedStyle(${nearCard}).visibility === 'visible'`), 'at phone width the first card shows and nothing scrolls sideways')
   page.save(picture('home-375.png'), (await page.shot()).png)
   const homeErrors = errorsSince(fromHome)
