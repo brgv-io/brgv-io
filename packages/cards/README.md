@@ -18,6 +18,7 @@ What swatch lists, at `/cards/<item id>`: a section for each kind of item (what 
 | `card` › Platforms | Places rather than paths: spheres and rings of tiles. |
 | `card` › Terrain | Land made in steps: an outline, a path over it, then tiles and dunes. |
 | `card` › Cameras | How the camera rides between stations: from one shot to the next on a rail of its own. |
+| `card` › Openings | How a world is first seen: from the logo in space, down to the land and its first station. |
 | `rule` | The world’s rules: how every card is built, and what a card may not do. |
 | `rule` › Worked out | Rules the engine applies to every card: its lean, its easing, its camera. |
 | `rule` › Enforced | Limits a card is refused for breaking. |
@@ -120,3 +121,26 @@ from shot to shot (`components/renderers/RideView.tsx`); which terrain is the fr
 camera it is ridden with (`camera`), and its last step, Ride, shows it. A step of an item can set the same controls
 for each of several parts, one at a time (`Step.pick` in the item contract), which is how the Shots step shows one
 station's shot. `CAMERAS.direct` goes straight from shot to shot, to compare with. Every number is provisional.
+
+## Openings
+
+An opening is how a world is first seen: one camera move in four beats, from the loading screen to the first station
+(`packages/cards/src/camera/opening.ts`). **Logo:** the logo stands in space, high over the land and out of its sight (level
+with the camera on a wide frame, higher on a tall one, which sees further down); the camera starts where the loading screen typed the word (`word`, a `Framing`), so the terminal fades and leaves
+the logo where it was, and pushes in until the logo is `logo.fill` of the frame's narrower side. **Tilt:** the camera
+turns down; the logo leaves by the top of the frame as the land comes in from the bottom. **Top:** it looks straight
+down from over the middle of the land, as high as it takes for the land to fill `top.fill` of the frame whatever the
+frame's shape, turned `top.turn` degrees from the way it will face at the station. **Fall:** it falls, straight down
+for `fall.dive` of the height, then out to `fall.glide` metres behind the first station's shot and in to it, its aim
+on the station by `fall.lock` of the way; the frame's up goes from the way it faced to the sky, and the land unwinds
+its turn under it. It ends exactly on the terrain's own shot of its first station, so a ride takes over with nothing
+to correct. The beats run into one another: the push is still going as the tilt starts, and the camera is already
+sinking before the tilt ends.
+
+`openingOn(opening, on)` lays an opening out on a land for a frame's shape and answers what the camera sees at any
+moment (`at`), when each beat runs, where the logo stands in the world, and when things happen on the land (`cues`):
+when the land comes into the frame, so its tiles build as they are first seen, when they are all there, and when the
+first station's tile lights, a place to fall to. An opening is a saved thing with a page under Openings,
+`/cards/opening/home` (`OPENINGS`), its numbers as controls sorted by beat. Its page plays it on a saved terrain from
+the loading screen on (swatch's `components/renderers/OpeningView.tsx`), with a time line that stops it anywhere, so a
+beat's framing is set on the frame it is stopped at. brgv.io opens with `OPENINGS.home`. Every number is provisional.

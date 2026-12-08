@@ -15,6 +15,7 @@ import { LoadingView } from './LoadingView'
 import { LogoView } from './LogoView'
 import { LookView } from './LookView'
 import { MotionView } from './MotionView'
+import { OpeningView } from './OpeningView'
 import { RideView } from './RideView'
 import { RingView } from './RingView'
 import { RuleView } from './RuleView'
@@ -30,6 +31,7 @@ function LayoutView({ data }: { data: unknown }) {
   if (kind === 'sphere') return <SphereView data={data} />
   if (kind === 'ring') return <RingView data={data} />
   if (kind === 'camera') return <CameraView data={data} />
+  if (kind === 'opening') return <OpeningView data={data} />
   if (kind === 'terrain' && ['shots', 'ride'].includes((data as Terrain).step)) return <TerrainRide terrain={data as Terrain} />
   if (kind === 'terrain') return <TerrainView data={data} />
   return <CardView data={data} />

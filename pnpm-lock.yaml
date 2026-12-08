@@ -106,9 +106,15 @@ importers:
 
   apps/web:
     dependencies:
+      '@brgv/cards':
+        specifier: workspace:*
+        version: link:../../packages/cards
       '@brgv/logo':
         specifier: workspace:*
         version: link:../../packages/logo
+      '@brgv/loom':
+        specifier: workspace:*
+        version: link:../../packages/loom
       '@brgv/thread':
         specifier: workspace:*
         version: link:../../packages/thread

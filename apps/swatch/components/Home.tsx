@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { CAMERAS, RINGS, RING_PICKED, TERRAINS, activeOf, buildTerrain, cameraFor, follower, railShot, shownRing, stationsOf } from '@brgv/cards'
-import { LIGHT, light, makeSand, makeTiles, openStage, SAND_CLEAR, sandBedded, sandUnder, tileGrid, undersideOf, type DrawnTiles, type Stage, type Xyz } from '@brgv/loom'
+import { LIGHT, cssOnto, light, makeSand, makeTiles, openStage, SAND_CLEAR, sandBedded, sandUnder, tileGrid, undersideOf, type DrawnTiles, type Stage, type Xyz } from '@brgv/loom'
 import { Loading } from '@brgv/logo/loading'
 import { Logo } from '@brgv/logo/react'
 import { MIN_MS } from '@brgv/logo/typing'
@@ -68,50 +68,6 @@ const STATIONS = PACKAGES.filter(pkg => pkg.items.length > 0).map(pkg => ({
   count: pkg.items.length,
   href: hrefOf(pkg, pkg.items[0]!),
 }))
-
-/** Where a point in the world lands on the canvas, in pixels, or null when it is behind the camera. */
-function onScreen(stage: Stage, p: Xyz, width: number, height: number): { x: number; y: number; depth: number } | null {
-  const camera = stage.camera
-  camera.updateMatrixWorld()
-  const v = camera.matrixWorldInverse.elements
-  const m = camera.projectionMatrix.elements
-  const [ex, ey, ez] = [v[0]! * p.x + v[4]! * p.y + v[8]! * p.z + v[12]!, v[1]! * p.x + v[5]! * p.y + v[9]! * p.z + v[13]!, v[2]! * p.x + v[6]! * p.y + v[10]! * p.z + v[14]!]
-  const [cx, cy, cw] = [m[0]! * ex + m[4]! * ey + m[8]! * ez + m[12]!, m[1]! * ex + m[5]! * ey + m[9]! * ez + m[13]!, m[3]! * ex + m[7]! * ey + m[11]! * ez + m[15]!]
-  if (cw <= 0) return null
-  return { x: ((cx / cw + 1) / 2) * width, y: ((1 - cy / cw) / 2) * height, depth: -ez }
-}
-
-type Matrix3 = readonly [number, number, number, number, number, number, number, number, number]
-
-const adjugate = (m: Matrix3): Matrix3 => [
-  m[4] * m[8] - m[5] * m[7], m[2] * m[7] - m[1] * m[8], m[1] * m[5] - m[2] * m[4],
-  m[5] * m[6] - m[3] * m[8], m[0] * m[8] - m[2] * m[6], m[2] * m[3] - m[0] * m[5],
-  m[3] * m[7] - m[4] * m[6], m[1] * m[6] - m[0] * m[7], m[0] * m[4] - m[1] * m[3],
-]
-
-const times = (a: Matrix3, b: Matrix3): Matrix3 => {
-  const c = [0, 0, 0, 0, 0, 0, 0, 0, 0]
-  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) c[3 * i + j]! += a[3 * i + k]! * b[3 * k + j]!
-  return c as unknown as Matrix3
-}
-
-/** The projective map that takes the unit square's corners to four points, in order round. */
-function fromSquare(p: readonly { x: number; y: number }[]): Matrix3 {
-  const m: Matrix3 = [p[0]!.x, p[1]!.x, p[2]!.x, p[0]!.y, p[1]!.y, p[2]!.y, 1, 1, 1]
-  const a = adjugate(m)
-  const [x, y] = [p[3]!.x, p[3]!.y]
-  const v = [a[0] * x + a[1] * y + a[2], a[3] * x + a[4] * y + a[5], a[6] * x + a[7] * y + a[8]]
-  return times(m, [v[0]!, 0, 0, 0, v[1]!, 0, 0, 0, v[2]!])
-}
-
-/** The CSS transform that lays a `width` by `height` box, with its origin at its top left, onto four points on the
- * screen: its top left, top right, bottom right and bottom left. */
-function cssOnto(width: number, height: number, corners: readonly { x: number; y: number }[]): string {
-  const box = fromSquare([{ x: 0, y: 0 }, { x: width, y: 0 }, { x: width, y: height }, { x: 0, y: height }])
-  const t = times(fromSquare(corners), adjugate(box))
-  const n = t.map(v => v / t[8])
-  return `matrix3d(${[n[0], n[3], 0, n[6], n[1], n[4], 0, n[7], 0, 0, 1, 0, n[2], n[5], 0, n[8]].map(v => v!.toFixed(8)).join(',')})`
-}
 
 /** Swatch's home: one lane of tiles round a terrain, and at each station a package's card standing, with its name,
  * what it is and a way in. Scrolling (a touchpad, a wheel), dragging or the arrow keys ride the camera round, without
@@ -312,7 +268,6 @@ function Ride() {
       tiles.current?.watch(wrap(s))
       stage.look(shot.from, shot.at, shot.up)
       stage.render()
-      const [width, height] = [box.clientWidth, box.clientHeight]
       const near = stationOf(s)
       // The tile of the card in view is the active one: its range takes the active colour and rises round it.
       if (near !== activeStation && homeActive && tiles.current) {
@@ -348,8 +303,8 @@ function Ride() {
           z: f.at.z + (side.z / sideways) * across + f.up.z * (foot + above),
         })
         const half = CARD_WIDTH / 2
-        const corners = [point(half, tall), point(-half, tall), point(-half, 0), point(half, 0)].map(p => onScreen(stage, p, width, height))
-        const middle = onScreen(stage, point(0, tall / 2), width, height)
+        const corners = [point(half, tall), point(-half, tall), point(-half, 0), point(half, 0)].map(p => stage.onScreen(p))
+        const middle = stage.onScreen(point(0, tall / 2))
         const seen = middle && past < PASS && past > -FAR && corners.every(Boolean)
         card.style.visibility = seen ? 'visible' : 'hidden'
         card.inert = !seen

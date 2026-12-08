@@ -4,11 +4,19 @@ brgv.io, the website.
 
 Role: `app`: it is built with the design system, and agents change it freely. What the roles mean: the root README.
 
-For now its home is only the logo: it starts as the kit's main look, then every 1.5 s draws a new look from a random
-seed, blends to it over 600 ms as Surprise me does, and rests on it, still (`components/Cycle.tsx`, with
-`<Logo blend>`; the reasons for the timing are written there). Where a blend runs slow, as blurred looks do in Safari,
-it stops choosing blurred looks. It holds still while the tab is hidden and for anyone whose system asks for less
-motion.
+Its home is the world, and how it opens (`components/World.tsx`): one camera move from the loading screen to the
+first station. The loading screen types brgv at a terminal. When the world is ready behind it, the terminal fades and
+leaves the word where it was typed: the logo, standing in space. The camera pushes in on it, turns down until the home
+terrain fills the frame from above, far below, then falls toward it and settles on the first station's shot, where a
+card says what the site says of itself (its title and its line, from `lib/site.ts`). The move is the cards package's
+saved opening, `OPENINGS.home`, played on `TERRAINS.home`: its numbers are set on swatch's `/cards/opening/home`, not
+here. The logo and the card are parts of the page, laid into the world through the camera.
+
+- A key, a press or a scroll during the opening hurries it to its end; nothing is cut.
+- Asked for less motion, there is no opening: the loading screen gives way to the first station.
+- Where 3D can't run (or with `?3d=off`), the page is the logo as it was before the world: the kit's main look, then a
+  new look from a random seed every 1.5 s (`components/Cycle.tsx`; the reasons for its timing are written there).
+- Only the first station has anything on it so far, so there is no ride yet: the other stations wait for their pages.
 
 What the site says about itself to search engines, link previews and home screens (its name, its description "Product
 engineer. Thinking in systems; building with agents.", the brand kit's link preview and icons, `robots.txt`,
