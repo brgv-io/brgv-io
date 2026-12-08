@@ -17,7 +17,7 @@ export const needsText = (needs: Needs) =>
 export const choiceText = (choice: Shown) =>
   'value' in choice
     ? `range "${choice.title}": ${choice.value}, from ${choice.min} to ${choice.max} in steps of ${choice.step}`
-    : `pick "${choice.title}": ${choice.options.join(', ')} (${'default' in choice ? choice.default : choice.options[0]} first)`
+    : `pick "${choice.title}": ${choice.options.join(', ')} (${'default' in choice ? `the default is "${choice.default}"` : 'the first is the default'})`
 
 export function textOf(answer: Answer, name?: string): string {
   if (!answer.ok && !answer.checks) return (answer.problems ?? []).map(p => `✗ ${p}`).join('\n')

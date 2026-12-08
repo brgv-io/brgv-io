@@ -4,6 +4,7 @@ import * as thread from '../../thread/src/index.ts'
 import { itemList, itemShow } from '../src/read.ts'
 import { choicesNow } from '../src/commands/choices.ts'
 import { COMPONENTS } from '../../thread/src/components.ts'
+import { choiceText } from '../src/text.ts'
 
 const docs = await thread.docs()
 
@@ -26,4 +27,10 @@ test('item show gives an item, its choices in the form item choices takes, its d
     assert.deepEqual(itemShow(thread, docs, `component/${name}`).choices, choicesNow(entry), `${name}: what item show gives is what item choices takes to change nothing`)
   }
   assert.deepEqual(itemShow(thread, docs, 'component/nope'), { ok: false, problems: ['@brgv/thread has no item "component/nope": brgv item list thread lists them.'] })
+})
+
+test("a pick says which option it starts at in words that can't be read as an option's name", () => {
+  const pick = { title: 'Variant', says: 'How it looks.', options: ['default', 'outline'] }
+  assert.equal(choiceText(pick), 'pick "Variant": default, outline (the first is the default)')
+  assert.equal(choiceText({ ...pick, default: 'outline' }), 'pick "Variant": default, outline (the default is "outline")')
 })
