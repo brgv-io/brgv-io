@@ -30,10 +30,11 @@
   /* The hero steps down to the display style on a phone. */
   .me { --hero: 400 36px/48px var(--font-display); gap: 48px; }
 }
-/* The loader: brgv finishes typing at about 1.1 s; it holds a beat, fades, and stops catching the pointer. */
+/* The loader: it waits until brgv is typed (--typed, the loader's own TYPED_MS, which Intro sets), holds for a draw,
+   then fades as the page arrives, and stops catching the pointer. */
 .intro {
   position: fixed; inset: 0; z-index: 2; background: var(--background);
-  animation: intro-out 320ms ease-out 1700ms forwards;
+  animation: intro-out var(--time-arrive) var(--ease-out) calc(var(--typed) + var(--time-draw)) forwards;
 }
 @keyframes intro-out { to { opacity: 0; visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .intro { display: none; } }
