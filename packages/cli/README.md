@@ -36,6 +36,8 @@ pnpm brgv item show thread component/toggle       # one item: its choices, its p
 pnpm brgv item choices thread toggle < choices.json   # give Toggle its choices
 pnpm brgv demo write thread toggle < toggle.tsx       # give Toggle a demo that takes them
 pnpm brgv check thread                            # check it all
+pnpm brgv check web                               # an app: its roles, and the design rules on the lines its branch changes
+pnpm brgv check me --all-lines                    # the design rules on every line, for an audit
 ```
 
 `pnpm -s brgv …` leaves out pnpm's own first lines, for piping. The gate runs `pnpm exec brgv …`, which prints none.
@@ -49,7 +51,7 @@ pnpm brgv check thread                            # check it all
 | `item show <package> <id>` | One item: what it is, its choices now in the form `item choices` takes, its docs (each part's real props, their types, values and defaults), and for a component its demo's code | nothing | yes |
 | `item choices <package> <component>` | Replaces a component's choices with the ones given on stdin. `{}` removes them | its line in `packages/thread/src/components.ts` | yes: the same choices again change nothing |
 | `demo write <package> <component>` | Replaces the component's demo with the text given on stdin, then remakes `docs.json`. When the component has choices and its demo drops its Playground, it takes the Playground's line out of `PLAYGROUNDS` | `packages/thread/src/demos/<component>.tsx`, that one line of `packages/thread/src/demos/index.ts`, `packages/thread/src/docs.json` | yes: the same text again changes nothing |
-| `check <package>` | Six checks, in order: docs, contract, props, demos, tests, typecheck. Pass or fail, a sentence for each problem | nothing | yes |
+| `check <package> [--all-lines]` | The package's checks, in order. Every package: roles (each package of the workspace declares its role) and design (the design rules below). thread then: docs, contract, props, demos, tests, typecheck. It takes thread and every `app` package (`web`, `me`). Pass or fail, a sentence for each problem | nothing | yes |
 
 Every function is at level **allowed** (D-035). What each needs (memory, disk, time, a checkout) is in the declaration,
 measured on Bhargav's Mac and given room.
@@ -104,6 +106,58 @@ back, then puts it in place in one step, so a crash leaves the old file or the n
 
 Rule 2 is read from the code by scope (`src/rules.ts`). It catches the ways seen so far; a reviewer catches the rest.
 
+## Design-system rules
+
+`check`'s design check holds code to the design system (D-056): an app's code, all of it, and thread's component demos
+(`src/demos/*.tsx`; the rule demos in `src/demos/rules/` show what is refused, on purpose). What it holds them to is read
+from thread each time: the elements it has components for from `COMPONENTS` and `docs.json`, the libraries its parts are
+built on from `docs.json`, and its colour, motion, type and radius tokens. Nothing is kept by hand but the CSS colour
+names and the names of other UI kits and icon sets (`src/design.ts`).
+
+| Rule | Refuses | Example failure |
+|---|---|---|
+| components | A plain element thread has a component for: `<button>`, `<input>`, `<textarea>`, `<label>`, `<select>`, `<dialog>`, `<progress>`, `<kbd>`, `<table>` and its rows and cells. `<input type="checkbox">` points to Checkbox, `type="radio"` to RadioGroup | Use `<Button>` from `@brgv/thread/ui/button`, not `<button>` (apps/web/app/page.tsx:14). |
+| imports | A primitive thread's parts are built on (radix-ui's `Dialog`, cmdk, vaul, …), all of such a library (`import * as`), another UI kit, another icon set | Use icons from `lucide-react`, the one icon set brgv uses, not `react-icons/fa` (apps/me/app/Cv.tsx:3). |
+| colour | Hex, `rgb()`, `hsl()`, `oklch()` and the other colour functions, named colours, Tailwind palette classes (`bg-red-500`, `text-white`) | `#3d70ff` is thread's `blue`: use `var(--blue)`, not the value (apps/me/app/globals.css:11). |
+| arbitrary | A `[…]` value where a scale exists: colour, spacing and size, type, radius, motion. One that only reads a variable passes (`rounded-(--control-radius)`, `w-[var(--at)]`), and so does one with no number in it (`grid-cols-[auto_1fr]`) | Use the spacing scale, Tailwind's 4px steps, not `p-[13px]`: the nearest step is `p-3.5` (14px) (apps/web/app/page.tsx:9). |
+| style | Colour, spacing, type and radius in `style={{…}}`. A custom property (`'--dot': …`) passes: it is how a value worked out at run time reaches a class | Move `background` out of `style` into a class that reads a colour token, such as `bg-background`, or `var(--background)` in the app's CSS (apps/web/app/layout.tsx:26). |
+| motion | Durations (`320ms`, `0.3s`, `duration-300`, `{ duration: 300 }`) and easings (`ease-out`, `cubic-bezier(…)`) written out | `320ms` is not a motion token: use the nearest, `var(--time-arrive)` (420ms), or ask Bhargav for a new one (apps/me/app/page.css:36). |
+
+A value thread has no token for is answered with the nearest token, and the sentence says to ask Bhargav for a new one.
+
+- **Spacing.** Thread has no spacing tokens of its own: Tailwind's 4px scale (`p-4`, `gap-6`, `h-136`) counts as brgv's
+  spacing token, and the rule holds spacing and sizes to it. A scale of brgv's own would be a design-system change, made
+  later as a proposal (D-053).
+- **asChild.** A plain element directly inside a thread part with `asChild` passes: the part gives it its look and
+  behaviour (`<DialogTrigger asChild><button>…</button></DialogTrigger>`).
+- **Icons.** lucide-react is brgv's one icon set; any other is refused.
+- **Waits for its tokens.** Type in classes: thread has the type tokens (`--type-*`) but not the `type-*` classes (swatch
+  defines them), so `text-[15px]` is refused but Tailwind's own `text-sm` is not, until thread ships the classes. CSS
+  files get the colour and motion rules only: spacing, type and radius in CSS wait for tokens CSS can read.
+- **Not caught.** A duration kept as a bare number in a constant (`const BLEND = 600`). The rules read the code, not its
+  types, so they catch the usual ways; a reviewer catches the rest.
+
+### Changed lines
+
+By default the rules read only the lines the branch changes: compared with the commit where it left `main` (else
+`origin/main`), the lines `git diff` shows as added or changed, whether committed, staged or not, and new files whole. A
+moved file counts only where it changed. With no main to compare with, the check fails and says so. `--all-lines`
+(`"lines": "all"` from the gate) reads every line, for an audit.
+
+### The escape mark
+
+`// brgv-allow: <reason>` at the end of a line passes it; `/* brgv-allow: <reason> */` where `//` can't go (CSS, or
+`{/* … */}` in JSX). A mark alone on its line passes the next line too. A mark with no reason fails, and so does one that
+passes nothing. Every mark in the files read is listed, in words and in `--json` (`allowed: { count, marks }`), each with
+its file and line, its reason, the rules it passes, and whether the branch adds it:
+
+```
+✓ design     The code keeps to the design system: thread's components and tokens, nothing in their place.
+    Read the lines changed since main (fba0d14) of 12 files.
+    brgv-allow: 1 mark:
+      apps/me/app/cv.css:32 passes colour, new: the print colour, which thread has no token for
+```
+
 ## Files
 
 | File | What it holds |
@@ -114,6 +168,8 @@ Rule 2 is read from the code by scope (`src/rules.ts`). It catches the ways seen
 | `src/read.ts` | `item list` and `item show` as plain functions of a package. Runs in a browser |
 | `src/choices.ts` | Choices as JSON, written as `COMPONENTS`' line |
 | `src/rules.ts` | D-048's two rules |
+| `src/design.ts` | D-056's design rules and the escape mark: what thread holds code to, and the sentence for each failure |
+| `src/changed.ts` | The lines a branch changes since main, from git |
 | `src/text.ts` | An answer as a person reads it |
 | `src/commands/*.ts` | What reads and writes the checkout |
 | `src/package.ts` | The command as swatch shows it (D-050) |

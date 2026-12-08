@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Docs, Package } from '@brgv/item'
-import { CHECKS, FUNCTIONS, byGate, byHand, type Fn, type PackageName } from '@brgv/cli'
+import { FUNCTIONS, byGate, byHand, checksFor, type CheckedName, type Fn, type PackageName } from '@brgv/cli'
 import { GARDEN, type CommandData } from '@brgv/cli/package'
 import { choicesOf, itemList, itemShow } from '@brgv/cli/read'
 import { needsText, textOf } from '@brgv/cli/text'
@@ -11,12 +11,12 @@ import { FILL } from '@/lib/scroll'
 /** One function of the brgv command, as its arguments set it: the line a person types and the one the gate runs, what
  * it promises (safe to repeat, its level, its needs, what it writes), then what it answers. A command that only reads
  * answers live: its own code runs here on the package swatch has loaded. A command that writes shows what is there now,
- * and check shows what it checks: both need a checkout to run. */
+ * and check shows what it checks, for any package it takes, loaded here or not: both need a checkout to run. */
 export function CommandView({ data }: { data: unknown }) {
   const { fn, args } = data as CommandData
   const f = FUNCTIONS.find(each => each.name === fn) as Fn | undefined
   const pkg = GARDEN[args.package as PackageName] as Package | undefined
-  if (!f || !pkg) return <p className="grid h-full place-items-center p-4 type-body">No such command.</p>
+  if (!f || (!pkg && f.name !== 'check')) return <p className="grid h-full place-items-center p-4 type-body">No such command.</p>
   const writes = f.writes.map(file => file.replace('<component>', args.component ?? '<component>'))
   return (
     <ScrollArea className={`h-full ${FILL}`}>
@@ -69,8 +69,9 @@ function Terminal({ title, says, text, name }: { title: string; says: string; te
 }
 
 /** What the command answers, or what it works on now. */
-function Outcome({ f, pkg, args }: { f: Fn; pkg: Package; args: CommandData['args'] }) {
+function Outcome({ f, pkg, args }: { f: Fn; pkg: Package | undefined; args: CommandData['args'] }) {
   const docs = useDocs(pkg, f.name === 'item_show')
+  if (!pkg) return f.name === 'check' ? <Checks f={f} args={args} /> : null
   const component = args.component && pkg.items.find(item => item.id === `component/${args.component}`)
   switch (f.name) {
     case 'item_list':
@@ -92,19 +93,24 @@ function Outcome({ f, pkg, args }: { f: Fn; pkg: Package; args: CommandData['arg
       return <Terminal name={f.name} title="Now" says="What the new demo must take, by the choices the component has now." text={text} />
     }
     case 'check':
-      return <Terminal name={f.name} title="Checks" says="In this order. It answers pass or fail, with a sentence for each problem." text={CHECKS.map(c => `${c.name.padEnd(10)} ${c.says}`).join('\n')} />
+      return <Checks f={f} args={args} />
   }
   return null
 }
 
+/** The checks check runs on the package, in order. */
+function Checks({ f, args }: { f: Fn; args: CommandData['args'] }) {
+  return <Terminal name={f.name} title="Checks" says="In this order. It answers pass or fail, with a sentence for each problem." text={checksFor(args.package as CheckedName).map(c => `${c.name.padEnd(10)} ${c.says}`).join('\n')} />
+}
+
 /** The package's docs, loaded when first asked for, or nothing while they load or when they are not wanted. */
-function useDocs(pkg: Package, wanted: boolean) {
+function useDocs(pkg: Package | undefined, wanted: boolean) {
   const [docs, setDocs] = useState<{ pkg: Package; docs: Readonly<Record<string, Docs>> } | null>(null)
   useEffect(() => {
-    if (!wanted || !pkg.docs) return
+    if (!wanted || !pkg?.docs) return
     let gone = false
     pkg.docs().then(loaded => { if (!gone) setDocs({ pkg, docs: loaded }) })
     return () => { gone = true }
   }, [pkg, wanted])
-  return docs?.pkg === pkg ? docs.docs : undefined
+  return docs && docs.pkg === pkg ? docs.docs : undefined
 }
