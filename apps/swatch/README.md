@@ -18,7 +18,12 @@ the new data back with `set`, and the controls take their values from it.
 
 Its home, `/`, rides the cards' saved Home terrain (`TERRAINS.home`, shown at `/cards/terrain/home`): one lane of
 tiles round a blob, rising and falling, on dunes whose first crest runs under it, with a package's card standing
-upright at each station. The tiles build in first, then the cards arrive, and the sand follows once its field is made;
+upright at each station. The first time it is shown after the page loads, it opens as the cards' saved opening has it
+(`OPENINGS.home`, shown at `/cards/opening/home`): the loading screen leaves the logo standing in space, the camera
+turns down to the terrain seen from above and falls to the first station, where the cards, the header and the wheel
+menu arrive; a key, a press or a scroll hurries it, and asked for less motion there is none of it. Coming back to the
+home from a package, the tiles build in under the first card, then the cards arrive. Either way the sand follows once
+its field is made;
 scrolling, dragging or the arrow keys ride round without end, the camera goes from one station's shot to the next on a
 rail of its own (Cameras, in the cards README), and settles on the nearest card's tile, whose card hovers over it, and
 the card's button or Enter opens that package (`components/Home.tsx`).

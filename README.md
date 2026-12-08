@@ -54,7 +54,7 @@ pnpm readmes     # write the tables READMEs take from the code: the kinds (item'
 pnpm check       # build, then check swatch in headless Chromium on port 3199: the tile shows by its edge and
                  # redraws when a control moves, the test S card's ribbon is drawn and rebuilt, scrolling (wheel,
                  # keys, touch) rides the camera along it, every item page loads cleanly, every example card is
-                 # drawn or refused by the world's rules, the ring platform is drawn as bent tiles, the home ring builds in and rides between its package cards (a Möbius strip's ride is two laps long), every rule's page
+                 # drawn or refused by the world's rules, the ring platform is drawn as bent tiles, the home opens on the logo in space and falls to its first station, then rides between its package cards (a Möbius strip's ride is two laps long), every rule's page
                  # shows its numbers, cards are drawn as tiles and the draw control switches to the strip, each tile
                  # effect changes the picture and settles, a sphere card is drawn as tiles and rolls any way, without
                  # end, as it is scrolled, dragged or pushed with the arrow keys, its tiles can be laid flat and

@@ -3,8 +3,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
-import { CAMERAS, RINGS, RING_PICKED, TERRAINS, activeOf, buildTerrain, cameraFor, follower, railShot, shownRing, stationsOf } from '@brgv/cards'
-import { LIGHT, cssOnto, light, makeSand, makeTiles, openStage, SAND_CLEAR, sandBedded, sandUnder, tileGrid, undersideOf, type DrawnTiles, type Stage, type Xyz } from '@brgv/loom'
+import { CAMERAS, OPENINGS, RINGS, RING_PICKED, TERRAINS, activeOf, buildTerrain, cameraFor, follower, openingOn, railShot, shownRing, stationsOf, type Framing, type PlayedOpening } from '@brgv/cards'
+import { LIGHT, cssOnto, light, makeSand, makeTiles, openStage, SAND_CLEAR, sandBedded, sandUnder, sheetCorners, tileGrid, undersideOf, type DrawnTiles, type Stage } from '@brgv/loom'
 import { Loading } from '@brgv/logo/loading'
 import { Logo } from '@brgv/logo/react'
 import { MIN_MS } from '@brgv/logo/typing'
@@ -58,6 +58,17 @@ const BUILD = { reach: 140, apart: 0.18, rise: 0.9 } as const
  * the path. Wherever the camera stands, the card of the station in focus is whole. */
 const FAR = 30
 const NEAR = 8
+/** The opening waits for the sand this long after the loading screen's least time, in ms; after that the sand joins
+ * when it is made. */
+const SAND_WAIT = 2000
+/** How long one tile takes to come up as the land builds during the opening, in seconds. */
+const OPEN_RISE = 0.6
+/** How many times faster the opening runs once it is hurried, and how fast it gets there (a share a second). */
+const HURRY = 6
+const HURRY_EASE = 5
+/** Whether the opening has played since the page loaded. It plays the first time the home is shown; coming back to
+ * the home from a package, the tiles build in under the first card as they did before there was an opening. */
+let played = false
 
 
 /** One station a package: where it is on the ring, and where it leads. */
@@ -75,8 +86,16 @@ const STATIONS = PACKAGES.filter(pkg => pkg.items.length > 0).map(pkg => ({
  * card it was thrown toward. Enter opens that package. The cards are thread's, laid into the world by the camera, so
  * they come into view, grow and pass as the tiles do. The terrain is the cards package's saved Home terrain
  * (`TERRAINS.home`): its path, its tiles and its dunes, whose first crest runs under the path. The home adds the
- * cards, the ride, the Ring's camera and its active tile. `?3d=off` forces the no-3D message, with the packages still
- * listed. With no package to ride to, it says so instead. */
+ * cards, the ride, the Ring's camera and its active tile.
+ *
+ * The first time it is shown after the page loads, it opens as the cards package's saved opening has it
+ * (`OPENINGS.home`): the loading screen fades and leaves the logo standing in space where the word was typed, the
+ * camera pushes in on it, turns down until the terrain fills the frame from above, and falls to the first station.
+ * The header, the stations and the wheel menu come once it is there. A key, a press or a scroll hurries it; asked for
+ * less motion, there is none of it.
+ *
+ * `?3d=off` forces the no-3D message, with the packages still listed. With no package to ride to, it says so
+ * instead. */
 export function Home() {
   if (STATIONS.length === 0) return <p className="p-4 type-body">No packages to show.</p>
   return <Ride />
@@ -92,6 +111,9 @@ function Ride() {
   /** The Ring's active state as its page shows it; the home moves its tile to the card in view. */
   const homeActive = useMemo(() => activeOf(shownRing(RINGS.ring, RING_PICKED)), [])
   const host = useRef<HTMLDivElement>(null)
+  /** The logo as the opening shows it, laid into the world, and the loading screen it is left by. */
+  const mark = useRef<HTMLDivElement>(null)
+  const screen = useRef<HTMLDivElement>(null)
   const layer = useRef<HTMLDivElement>(null)
   const board = useRef<HTMLDivElement>(null)
   const tiles = useRef<DrawnTiles | null>(null)
@@ -111,13 +133,31 @@ function Ride() {
   const [typed, setTyped] = useState(false)
   /** Whether the loading screen has faded out and left. */
   const [gone, setGone] = useState(false)
-  const loading = !failed && !(stage && typed)
+  /** Whether this visit plays the opening. */
+  const [opens] = useState(() => !played)
+  /** Whether the opening has begun, which is when the loading screen gives way, and whether it has reached the first
+   * station, which is when the ride takes over. With no opening to play, both from the start. */
+  const [begun, setBegun] = useState(!opens)
+  const [opened, setOpened] = useState(!opens)
+  /** Whether the tiles are made, and whether the sand has been waited for long enough. */
+  const [made, setMade] = useState(false)
+  const [late, setLate] = useState(false)
+  /** Starts the opening; set once the tiles are made. */
+  const start = useRef<(() => void) | null>(null)
+  /** The world is made behind the loading screen when it opens with the opening, and once the word is typed when not. */
+  const go = opens || typed
+  const loading = !failed && !(stage && typed && begun)
 
   // Every visit types brgv and holds the screen its least time. Asked for less motion, the word is there at once, so
   // there is nothing to wait for but the stage.
   useEffect(() => {
-    const timer = setTimeout(() => setTyped(true), window.matchMedia(REDUCED).matches ? 0 : MIN_MS)
-    return () => clearTimeout(timer)
+    const less = window.matchMedia(REDUCED).matches
+    const timer = setTimeout(() => setTyped(true), less ? 0 : MIN_MS)
+    const waiting = setTimeout(() => setLate(true), less ? 0 : MIN_MS + SAND_WAIT)
+    return () => {
+      clearTimeout(timer)
+      clearTimeout(waiting)
+    }
   }, [])
 
   useEffect(() => {
@@ -157,36 +197,155 @@ function Ride() {
     }
   }, [])
 
-  // The ring, drawn as tiles that rise into place the first time.
+  // The ring, drawn as tiles. With the opening, the opening is played over them and builds them in as the land comes
+  // into its frame; without, they rise into place under the first card.
   useEffect(() => {
-    if (!stage || !typed) return
+    if (!stage || !go) return
     const made = makeTiles(stage, built.surface, { width: built.ribbon.width, thickness: built.ribbon.thickness, skin: built.skin, ground: 'world-ground' }, colourOf)
     tiles.current = made
     stage.scene.add(made.object)
     const removeLight = light(stage, 1, LIGHT.bounce)
-    made.play('build', { reduced: window.matchMedia(REDUCED).matches, from: base - built.ride.behind, reach: BUILD.reach, rise: BUILD.rise, spread: (BUILD.reach / built.skin.length) * BUILD.apart })
+    const reduced = window.matchMedia(REDUCED)
     let frame = 0
-    const step = (now: number) => {
-      const moving = made.step(now / 1000)
-      stage.render()
-      frame = moving ? requestAnimationFrame(step) : 0
-      if (!moving) setReady(true)
+    const [box, logo] = [host.current, mark.current]
+    if (!opens || !box || !logo) {
+      made.play('build', { reduced: reduced.matches, from: base - built.ride.behind, reach: BUILD.reach, rise: BUILD.rise, spread: (BUILD.reach / built.skin.length) * BUILD.apart })
+      const step = (now: number) => {
+        const moving = made.step(now / 1000)
+        stage.render()
+        frame = moving ? requestAnimationFrame(step) : 0
+        if (!moving) setReady(true)
+      }
+      frame = requestAnimationFrame(step)
+      return () => {
+        cancelAnimationFrame(frame)
+        removeLight()
+        made.dispose()
+        tiles.current = null
+      }
     }
-    frame = requestAnimationFrame(step)
+
+    const { surface } = built
+    const stations = stationsOf(built.path.length, built.skin.length, STATIONS.length)
+    const tile = Math.floor(base / tileGrid(surface, built.ribbon, built.skin).long)
+    const view = logo.querySelector('svg')?.viewBox.baseVal
+    /** Where the loading screen's word is on the frame: the logo's own drawing, within the terminal's. */
+    let word: Framing | undefined
+    const measure = () => {
+      const typing = screen.current?.isConnected ? screen.current.querySelector('svg') : null
+      const [within, around] = [typing?.viewBox.baseVal, box.getBoundingClientRect()]
+      if (!typing || !within || !view || !within.width || !around.width || !around.height) return
+      const at = typing.getBoundingClientRect()
+      const k = at.width / within.width
+      const [x, y] = [at.left + (view.x - within.x) * k + (view.width * k) / 2 - around.left, at.top + (view.y - within.y) * k + (view.height * k) / 2 - around.top]
+      word = { x: (x - around.width / 2) / (around.width / 2), y: -(y - around.height / 2) / (around.height / 2), wide: (view.width * k) / around.width }
+    }
+    /** The opening laid out for the frame as it is now. */
+    const laid = (): PlayedOpening => {
+      const [width, height] = [box.clientWidth, box.clientHeight]
+      measure()
+      // The logo is laid out as wide as it is seen once pushed in on, so it is drawn sharp there.
+      logo.style.width = `${Math.round(OPENINGS.home.logo.fill * Math.min(width, height))}px`
+      return openingOn(OPENINGS.home, { surface, plan: built.plan, width: built.width, stations, shot: TERRAINS.home.shots[1], aspect: width / Math.max(1, height), word })
+    }
+    let plan = laid()
+    // Where the opening is, in seconds (null before it starts), how fast it runs, and what has happened on the land.
+    let [t, rate, hurried, building, lit, arrived, last] = [null as number | null, 1, false, Infinity, false, false, 0]
+    const draw = () => {
+      const at = t ?? 0
+      const height = box.clientHeight
+      const seen = plan.at(at)
+      stage.look(seen.from, seen.at, seen.up)
+      // The land builds from the first station round, starting as it comes into the frame.
+      const since = at - plan.cues.build
+      if (reduced.matches) made.play('none')
+      else if (since <= 0 || since < building) {
+        made.play('build', { from: base - built.skin.length / 2, reach: surface.length, rise: OPEN_RISE, spread: Math.max(0, plan.cues.built - plan.cues.build - OPEN_RISE) })
+        made.step(0)
+      }
+      if (since > 0) made.step(since)
+      building = since
+      // The first station's tile lights before the fall, a place to fall to.
+      if (at >= plan.cues.light && !lit && homeActive) {
+        lit = true
+        made.activate({ ...homeActive, tile }, { reduced: reduced.matches })
+      }
+      made.ride(base)
+      made.watch(null)
+      // The logo, where the camera sees it; out of sight once it has left by the top of the frame.
+      const tall = view && view.width ? (plan.logo.wide * view.height) / view.width : plan.logo.wide / 3
+      const corners = sheetCorners(plan.logo.at, plan.logo.right, plan.logo.up, plan.logo.wide, tall).map(p => stage.onScreen(p))
+      const inSight = t !== null && seen.beat !== 'station' && corners.every(c => c !== null) && corners.some(c => c!.y > -height / 4)
+      logo.style.visibility = inSight ? 'visible' : 'hidden'
+      if (inSight) logo.style.transform = cssOnto(logo.offsetWidth, logo.offsetHeight, corners as { x: number; y: number }[])
+      box.dataset.t = at.toFixed(2)
+      box.dataset.beat = t === null ? 'load' : seen.beat
+      stage.render()
+    }
+    const hurry = (e: Event) => {
+      // A key held with command, control or option is the browser's, not a hurry.
+      if (e instanceof KeyboardEvent && (e.metaKey || e.ctrlKey || e.altKey)) return
+      hurried = true
+    }
+    const HURRIES = ['pointerdown', 'keydown', 'wheel'] as const
+    const leave = () => HURRIES.forEach(type => window.removeEventListener(type, hurry))
+    const step = (now: number) => {
+      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0
+      last = now
+      // Hurried, it runs faster and faster up to `HURRY` times its speed, so it is never a cut.
+      rate += ((hurried ? HURRY : 1) - rate) * Math.min(1, dt * HURRY_EASE)
+      t = (t ?? 0) + dt * rate
+      draw()
+      if (t < plan.long) {
+        frame = requestAnimationFrame(step)
+        return
+      }
+      // There: the ride takes over from the shot the opening ends on, and the cards arrive.
+      frame = 0
+      arrived = true
+      played = true
+      leave()
+      setOpened(true)
+      setReady(true)
+    }
+    start.current = () => {
+      if (t !== null) return
+      plan = laid()
+      t = reduced.matches ? plan.long : 0
+      setBegun(true)
+      HURRIES.forEach(type => window.addEventListener(type, hurry, { passive: true }))
+      last = 0
+      frame = requestAnimationFrame(step)
+    }
+    draw()
+    setMade(true)
+    const resized = new ResizeObserver(() => {
+      if (arrived) return
+      plan = laid()
+      building = Infinity
+      draw()
+    })
+    resized.observe(box)
     return () => {
       cancelAnimationFrame(frame)
+      resized.disconnect()
+      leave()
+      start.current = null
+      setMade(false)
       removeLight()
       made.dispose()
       tiles.current = null
+      delete box.dataset.t
+      delete box.dataset.beat
     }
-  }, [stage, typed, built, base])
+  }, [stage, go, opens, built, base, homeActive])
 
   // The land under the path: the terrain's dunes, whose first crest runs under it, pressed into a bed where the tiles
   // lie. Its field comes from a worker, so the tiles build in at once and the sand follows.
-  const field = useSandField(typed, 'home', built.path, built.surface, built.sand.range)
+  const field = useSandField(go, 'home', built.path, built.surface, built.sand.range)
   useEffect(() => {
     const box = host.current
-    if (!stage || !typed || !box || !field) return
+    if (!stage || !go || !box || !field) return
     const { sand, surface, ribbon } = built
     const clear = sandUnder(sand, undersideOf(surface, ribbon.width, ribbon.thickness), { x: 0, y: 0 }, field.field) + SAND_CLEAR
     const drawn = makeSand(stage, sand, colourOf, field.field)
@@ -199,13 +358,18 @@ function Ride() {
       drawn.dispose()
       delete box.dataset.sand
     }
-  }, [stage, typed, built, field])
+  }, [stage, go, built, field])
+
+  // The opening starts once the word is typed and the world is behind it: the tiles, and the sand unless it is late.
+  useEffect(() => {
+    if (opens && typed && made && (field || late)) start.current?.()
+  }, [opens, typed, made, field, late])
 
   // The ride: pushes move where the rider is going, the camera glides after it, and once nothing pushes it settles
-  // on the nearest station.
+  // on the nearest station. It takes over once the opening has reached the first station.
   useEffect(() => {
     const [box, pad, cards, surface, ribbon] = [host.current, layer.current, board.current, built.surface, built.ribbon]
-    if (!stage || !box || !pad || !cards) return
+    if (!stage || !opened || !box || !pad || !cards) return
     const grid = tileGrid(surface, ribbon, built.skin)
     const { ride } = built
     const n = STATIONS.length
@@ -442,7 +606,7 @@ function Ride() {
       pad.removeEventListener('pointercancel', up)
       pad.removeEventListener('keydown', key)
     }
-  }, [stage, built, base, router])
+  }, [stage, opened, built, base, router])
 
   // Once the tiles are in, the cards arrive on them.
   useEffect(() => {
@@ -456,6 +620,11 @@ function Ride() {
   return (
     <div className="relative h-full overflow-hidden select-none" style={{ background: colourOf('world-ground') }}>
       <div ref={host} role="img" aria-label={`A terrain of tiles with a station for each of ${STATIONS.length} packages`} hidden={!riding} className="absolute inset-0" />
+      {riding && opens && !opened && (
+        <div ref={mark} aria-hidden="true" className="pointer-events-none invisible absolute top-0 left-0 origin-top-left will-change-transform">
+          <Logo look="brgv-main" motion="still" still className="block h-auto w-full" />
+        </div>
+      )}
       {riding && (
         <div ref={layer} role="region" aria-label="Ride round the packages: arrow keys move between stations, Enter opens one" tabIndex={0}
           className="absolute inset-0 cursor-grab touch-none outline-none active:cursor-grabbing focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset data-auto:focus-visible:ring-0" />
@@ -480,7 +649,9 @@ function Ride() {
         ))}
       </div>
 
-      <header className={cn('pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 pt-6', edge)}>
+      {/* Until the opening is at the first station there is only the world: the header, the stations and the wheel menu come once it is there. */}
+      {riding && !opened && <span {...{ [HOLDS_MENU]: '' }} hidden />}
+      <header className={cn('pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 pt-6 transition-opacity duration-(--time-arrive) ease-(--ease-out)', edge, riding && !opened && 'opacity-0')}>
         <div className="flex items-center gap-3">
           <Logo look="brgv-small" className="h-8 w-auto" />
           <div className="flex flex-col">
@@ -498,7 +669,7 @@ function Ride() {
       <main id="main" tabIndex={-1} className={cn('pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-end gap-6 pb-6 outline-none', edge)}>
         <p aria-live="polite" className="sr-only">Station {at + 1} of {STATIONS.length}: {here.slug}. {here.says}</p>
         <h1 className="sr-only">swatch</h1>
-        <nav aria-label="Stations" className="pointer-events-auto">
+        <nav aria-label="Stations" inert={riding && !opened} className={cn('pointer-events-auto transition-opacity duration-(--time-arrive) ease-(--ease-out)', riding && !opened && 'opacity-0')}>
           <ol className="flex gap-1">
             {STATIONS.map((station, i) => (
               <li key={station.slug}>
@@ -517,7 +688,7 @@ function Ride() {
       {!gone && !failed && (
         // The whole window, over the wheel menu too: nothing to steer until the ring is here. The menu arrives once it
         // has faded out and gone, so its arrival is seen.
-        <div {...{ [HOLDS_MENU]: '' }} aria-hidden={!loading} className={cn('fixed inset-0 z-50 transition-opacity duration-(--time-arrive) ease-(--ease-out)', !loading && 'pointer-events-none opacity-0')}>
+        <div ref={screen} {...{ [HOLDS_MENU]: '' }} aria-hidden={!loading} className={cn('fixed inset-0 z-50 transition-opacity duration-(--time-arrive) ease-(--ease-out)', !loading && 'pointer-events-none opacity-0')}>
           <Loading label="Opening the terrain" />
         </div>
       )}
