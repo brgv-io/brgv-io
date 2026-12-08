@@ -1,4 +1,4 @@
-import type { Item, Level } from '@brgv/item'
+import type { Item, Level, Sections } from '@brgv/item'
 import { ruleItems } from './rules.ts'
 import { exampleItems } from './runs/examples.ts'
 import { ringItems } from './ring/ring.ts'
@@ -9,6 +9,24 @@ export const name = '@brgv/cards'
 export const says = 'Layout card kinds: one schema per card kind, the world’s rules, and example cards.'
 export const icon = 'layers'
 export const levels: readonly Level[] = ['kind', 'group']
+export const sections: Sections = {
+  card: {
+    says: 'Example cards, each drawn as the world it lays out, its values as controls; a refused one says which rule it breaks.',
+    groups: {
+      Paths: 'Runs of straights and bends, open or closed.',
+      Möbius: 'Closed paths whose surface makes half twists.',
+      Platforms: 'Places rather than paths: spheres and rings of tiles.',
+      Terrain: 'Land made in steps: an outline, a path over it, then tiles and dunes.',
+    },
+  },
+  rule: {
+    says: 'The world’s rules: how every card is built, and what a card may not do.',
+    groups: {
+      'Worked out': 'Rules the engine applies to every card: its lean, its easing, its camera.',
+      Enforced: 'Limits a card is refused for breaking.',
+    },
+  },
+}
 
 export const items: readonly Item[] = [...exampleItems, ...sphereItems, ...ringItems, ...terrainItems, ...ruleItems]
 

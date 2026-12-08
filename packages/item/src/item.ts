@@ -7,13 +7,35 @@ export type Control = z.ZodNumber | z.ZodEnum
  * control's default is the value at its path. */
 export type Controls = z.ZodObject<Record<string, z.ZodDefault<Control>>>
 
+/** Every kind of item, with what one item of it is. A kind names what an item is, not how it is drawn, and means the
+ * same in every package that uses it; a viewer has one renderer for each. A new kind is a new line here. */
+export const KINDS = {
+  colour: 'A colour token: a role, its value, and where the value comes from.',
+  type: 'A type style: its typeface, weight, size and line height.',
+  motion: 'A set of motion tokens: how long things take, how they ease, or how far they travel.',
+  component: 'A React part pages are built from, with its demo and its docs.',
+  rule: 'Something that must always hold, with its numbers or the test that guards it.',
+  look: 'The logo drawn live from a set of settings.',
+  file: 'A file that ships as it is, such as a logo or icon SVG.',
+  lab: 'A workshop where every setting of something is changed, saved and exported.',
+  loading: 'A loading screen.',
+  cast: 'The agents together.',
+  agent: 'One agent: its look, its temperament and its voice.',
+  element: 'A piece of the 3D world, as data the engine draws.',
+  card: 'A layout of the 3D world an agent writes: a path, a platform or a terrain.',
+  declaration: 'What a command declares it can do.',
+  command: 'One command and its arguments.',
+} as const
+
+export type Kind = keyof typeof KINDS
+
 /** The one shape every design system package gives its items in. */
 export interface Item<Data = unknown> {
   /** Unique within its package; lower case words and dashes, optionally in parts split by `/`. */
   readonly id: string
   readonly name: string
-  /** Tells a viewer which renderer draws it. */
-  readonly kind: string
+  /** What it is, from `KINDS`. It is also the section it is listed in, and tells a viewer which renderer draws it. */
+  readonly kind: Kind
   /** A heading the item is listed under within its kind. */
   readonly group?: string
   /** One line on what it is. */
@@ -110,6 +132,15 @@ export interface Docs {
 /** An item field a package can be organised by. */
 export type Level = 'kind' | 'group'
 
+/** What one section of a package holds there, in one sentence, and each of its groups in one sentence. */
+export interface Section {
+  readonly says: string
+  readonly groups?: Readonly<Record<string, string>>
+}
+
+/** A package's sections: one for each kind its items are, by kind. */
+export type Sections = Readonly<Partial<Record<Kind, Section>>>
+
 export interface Package {
   readonly name: string
   readonly says: string
@@ -117,6 +148,8 @@ export interface Package {
   readonly icon: string
   /** The item fields the package is organised by, outermost first. An item with no value for one sits a level up. */
   readonly levels: readonly Level[]
+  /** What each section holds here: a sentence for every kind its items are, and for every group within one. */
+  readonly sections: Sections
   readonly items: readonly Item[]
   /** The docs of its items, by item id, loaded when first asked for. */
   readonly docs?: () => Promise<Readonly<Record<string, Docs>>>
@@ -209,14 +242,19 @@ const ID = /^[a-z0-9]+(-[a-z0-9]+)*(\/[a-z0-9]+(-[a-z0-9]+)*)*$/
 const ICON = /^[a-z0-9]+(-[a-z0-9]+)*$/
 const LEVELS: readonly string[] = ['kind', 'group'] satisfies Level[]
 
+/** Whether a text is one sentence: no full stop, question or exclamation mark followed by a new sentence. */
+export const oneSentence = (text: unknown): boolean => typeof text === 'string' && text.trim() !== '' && text.trim().split(/(?<=[.!?])\s+(?=[A-Z0-9“"'‘(])/).length === 1
+
 /** What breaks the item contract in a package, in sentences. Empty when nothing does. */
 export function problems(pkg: Package): string[] {
   const found: string[] = []
   const text = (value: unknown) => typeof value === 'string' && value.trim() !== ''
   if (!text(pkg.name) || !text(pkg.says)) found.push('The package needs a name and a one-line says.')
+  else if (!oneSentence(pkg.says)) found.push('The package says what it is in one sentence.')
   if (!text(pkg.icon) || !ICON.test(pkg.icon)) found.push('The package needs an icon: a name in lower case words and dashes.')
   if (!Array.isArray(pkg.levels)) found.push('The package needs its levels: the item fields it is organised by.')
   else for (const level of pkg.levels) if (!LEVELS.includes(level)) found.push(`The level "${level}" is not kind or group.`)
+  found.push(...sectionProblems(pkg))
   const seen = new Set<string>()
   for (const item of pkg.items) {
     const label = `Item "${item.id}"`
@@ -224,6 +262,7 @@ export function problems(pkg: Package): string[] {
     if (seen.has(item.id)) found.push(`${label}: the id is used twice.`)
     seen.add(item.id)
     for (const key of ['name', 'kind', 'says'] as const) if (!text(item[key])) found.push(`${label}: ${key} is missing.`)
+    if (text(item.kind) && !Object.hasOwn(KINDS, item.kind)) found.push(`${label}: the kind "${item.kind}" is not one of the kinds (KINDS in @brgv/item).`)
     if (item.data === undefined) found.push(`${label}: data is missing.`)
     if (!(item.controls instanceof z.ZodObject)) {
       found.push(`${label}: controls must be a Zod object.`)
@@ -258,5 +297,27 @@ export function problems(pkg: Package): string[] {
       for (const path of paths) if (path !== control && stepped.filter(p => p === path).length !== 1) found.push(`${label}: the control "${path}" must belong to exactly one step.`)
     }
   }
+  return found
+}
+
+/** What is wrong with a package's sections: a kind or group its items use with no sentence on what it holds, a
+ * sentence for one none uses, or a line longer than a sentence. */
+function sectionProblems(pkg: Package): string[] {
+  const sections = pkg.sections as Readonly<Record<string, Section | undefined>> | undefined
+  if (!sections || typeof sections !== 'object') return ['The package needs its sections: a sentence on what each kind its items are holds, and each group within one.']
+  const found: string[] = []
+  const used = new Map<string, Set<string>>()
+  for (const item of pkg.items) {
+    const groups = used.get(item.kind) ?? new Set<string>()
+    if (item.group !== undefined) groups.add(item.group)
+    used.set(item.kind, groups)
+  }
+  for (const [kind, groups] of used) {
+    const section = sections[kind]
+    if (!oneSentence(section?.says)) found.push(`The section "${kind}" needs a says: one sentence on what it holds here.`)
+    for (const group of groups) if (!oneSentence(section?.groups?.[group])) found.push(`The group "${group}" of the section "${kind}" needs a sentence in sections on what it holds.`)
+    for (const group of Object.keys(section?.groups ?? {})) if (!groups.has(group)) found.push(`sections has a sentence for the group "${group}" of "${kind}", which no item is in.`)
+  }
+  for (const kind of Object.keys(sections)) if (!used.has(kind)) found.push(`sections has a sentence for "${kind}", which no item is.`)
   return found
 }

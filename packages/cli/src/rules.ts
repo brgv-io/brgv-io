@@ -54,8 +54,8 @@ export function contractProblems(name: string, choices: Readonly<Record<string, 
   const entries = Object.entries(choices)
   const data = Object.fromEntries(entries.map(([key, choice]) => [key, valueOf(choice)]))
   const controls = controlsFor(data, Object.fromEntries(entries.map(([key, choice]) => [key, controlOf(choice)])))
-  const item = { id: 'choices', name, kind: 'component', says: name, data, controls }
-  return problems({ name, says: name, icon: 'box', levels: [], items: [item] }).map(p => p.replace(/^Item "choices": /, `${name}: `))
+  const item = { id: 'choices', name, kind: 'component' as const, says: name, data, controls }
+  return problems({ name, says: name, icon: 'box', levels: [], sections: { component: { says: 'The component.' } }, items: [item] }).map(p => p.replace(/^Item "choices": /, `${name}: `))
 }
 
 export const choiceProblems = (name: string, choices: Choices, docs: Docs | undefined) => [...propProblems(name, choices, docs), ...contractProblems(name, choices)]

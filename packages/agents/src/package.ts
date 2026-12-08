@@ -1,7 +1,7 @@
 /* @brgv/agents as a package swatch shows: the six together, then each one with its look, what it does and its voice as controls.
    Only this file needs the item contract (@brgv/item); the engine has no dependencies. */
 import { controlsFor, z } from '@brgv/item'
-import type { Docs, Item, Level } from '@brgv/item'
+import type { Docs, Item, Level, Sections } from '@brgv/item'
 import { AGENT_PAINTS } from './agent-colours.ts'
 import { AGENT_SHAPES } from './agent-shape.ts'
 import { AGENT_TEXTURES } from './agent-texture.ts'
@@ -15,6 +15,10 @@ export const name = '@brgv/agents'
 export const says = 'The six agents, drawn live as SVG: Bali, Kino, Zaza, Oru, Mira and Lola, each with its own shape, paint, material, face and voice.'
 export const icon = 'bot'
 export const levels: readonly Level[] = ['kind']
+export const sections: Sections = {
+  cast: { says: 'The six together, each in its nest, with a roll call.' },
+  agent: { says: 'One agent each, its look, temperament and voice as controls, and Speak to hear it.' },
+}
 
 /** One agent as an item draws it: who it is, its look, what it is doing, and its voice and the mood it speaks in. */
 export interface AgentData { id: string; look: CharacterLook; temper: Temperament; doing: Doing; voice: Voice; mood: Mood }

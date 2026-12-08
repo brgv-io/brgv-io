@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import type { Kind } from '@brgv/item'
 import { AgentView, CastView } from './AgentView'
 import { CardView } from './CardView'
 import { ColourView } from './ColourView'
@@ -33,9 +34,10 @@ function PieceView({ data }: { data: unknown }) {
   return (data as { dunes?: unknown }).dunes ? <SandView data={data} /> : <ElementView data={data} />
 }
 
-/** Which renderer draws each kind of item. Each one fills the canvas area. A renderer that changes what it draws by itself
+/** Which renderer draws each kind of item: one for every kind in the item contract's `KINDS`, and no other, which the
+ * type holds. Each one fills the canvas area. A renderer that changes what it draws by itself
  * hands the new data to `set`, so the controls show it too. */
-export const RENDERERS: Record<string, ComponentType<{ data: unknown; set?: (data: unknown) => void }>> = {
+export const RENDERERS: Record<Kind, ComponentType<{ data: unknown; set?: (data: unknown) => void }>> = {
   colour: ColourView,
   type: TypeView,
   motion: MotionView,
@@ -54,6 +56,6 @@ export const RENDERERS: Record<string, ComponentType<{ data: unknown; set?: (dat
 }
 
 /** Which renderer draws one part of an item live, for each kind that has a playground. */
-export const PLAYGROUNDS: Record<string, ComponentType<{ data: unknown; props: Record<string, unknown> }>> = {
+export const PLAYGROUNDS: Partial<Record<Kind, ComponentType<{ data: unknown; props: Record<string, unknown> }>>> = {
   component: ComponentPlayground,
 }

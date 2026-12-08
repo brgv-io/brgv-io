@@ -2,7 +2,7 @@
    the logo lab and the loading screen. Only this file needs the item contract (@brgv/item); the engine has no
    dependencies. */
 import { controlsFor, z } from '@brgv/item';
-import type { Docs, Item, Level } from '@brgv/item';
+import type { Docs, Item, Level, Sections } from '@brgv/item';
 import { ENUMS, RANGES, clean } from './engine.ts';
 import type { NumKey, Settings } from './engine.ts';
 import { GROUPS } from './controls.ts';
@@ -14,6 +14,18 @@ export const name = '@brgv/logo';
 export const says = 'The logo engine: the brand kit’s looks drawn live, the logo files it draws, and the logo lab where looks are made.';
 export const icon = 'pen-tool';
 export const levels: readonly Level[] = ['kind', 'group'];
+export const sections: Sections = {
+  look: { says: 'The logo drawn live by the engine, one for each look of the brand kit, with its main settings as controls.' },
+  file: {
+    says: 'The brand’s SVG files as they ship.',
+    groups: {
+      Logo: 'The logo, drawn by the engine from the kit’s looks, one file for each use.',
+      'App icon': 'The b alone, copied from the kit, for app icons, profile pictures and the browser tab.',
+    },
+  },
+  lab: { says: 'Where looks are made: every setting of the engine, starting points, Surprise me, saving and export.' },
+  loading: { says: 'The loading screen, brgv typed a letter at a time.' },
+};
 
 /** A look as an item draws it: which of the kit's looks it is, and every setting. */
 export interface LookData { look: string; settings: Settings }

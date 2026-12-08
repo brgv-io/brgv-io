@@ -1,9 +1,12 @@
-import type { Level } from '@brgv/item'
+import type { Level, Sections } from '@brgv/item'
 
 export const name = '@brgv/motifs'
 export const says = '3D elements as data: tiles and other elements, each one data the engine draws.'
 export const icon = 'box'
 export const levels: readonly Level[] = ['kind']
+export const sections: Sections = {
+  element: { says: 'Each piece of the world, its shape, size, colour and light as controls: the tile, and the sand under everything.' },
+}
 export const docs = () => import('./docs.ts').then(m => m.docs)
 
 export { items } from './items.ts'

@@ -2,7 +2,7 @@
    controls. Only an argument with a list of values is a control; the choices and a demo's text are free, so the docs
    give them by their schema, never as a made-up example. Nothing here reads a file: it runs in a browser. */
 import { NO_CONTROLS, controlsFor, z } from '@brgv/item'
-import type { Docs, Item, Level, Package, Prop } from '@brgv/item'
+import type { Docs, Item, Level, Package, Prop, Sections } from '@brgv/item'
 import * as thread from '@brgv/thread'
 import { FUNCTIONS, PACKAGES, argumentsOf, byGate, byHand, declaration, lineOf, type Declaration, type Fn, type FunctionName, type PackageName } from './declaration.ts'
 
@@ -10,6 +10,17 @@ export const name = '@brgv/cli'
 export const says = "The brgv command: what the garden declares to Hyperbase's gate, and each command a person or the gate runs."
 export const icon = 'terminal'
 export const levels: readonly Level[] = ['kind', 'group']
+export const sections: Sections = {
+  declaration: { says: 'What the command declares to Hyperbase’s gate: every function, its arguments, and what it needs.' },
+  command: {
+    says: 'Each command, its arguments as controls, the line a person types and the line the gate runs.',
+    groups: {
+      Read: 'Commands that read the garden and change nothing.',
+      Write: 'Commands that change one file of thread, or one line of it.',
+      Check: 'Commands that judge a package, pass or fail.',
+    },
+  },
+}
 
 /** The packages the command works on, as a viewer has them loaded, by short name. */
 export const GARDEN: Readonly<Record<PackageName, Package>> = { thread }

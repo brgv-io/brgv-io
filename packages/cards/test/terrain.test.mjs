@@ -19,9 +19,9 @@ test('the terrain is made in three steps, in order, each control but the step in
   assert.equal(item.steps, cards.TERRAIN_STEPPED)
   assert.deepEqual(item.steps.steps.map(s => s.value), [...cards.TERRAIN_STEPS])
   assert.deepEqual(item.steps.steps.map(s => s.controls.length), [4, 3, 5])
-  assert.deepEqual(problems({ name: 'p', says: 'P.', icon: 'box', levels: [], items: [item] }), [])
+  assert.deepEqual(problems({ name: 'p', says: 'P.', icon: 'box', levels: [], sections: { card: { says: 'The terrain.', groups: { Terrain: 'The terrain.' } } }, items: [item] }), [])
   const broken = { ...item, steps: { ...item.steps, steps: item.steps.steps.map((s, i) => (i === 2 ? { ...s, controls: [...s.controls, 'around'] } : s)) } }
-  assert.deepEqual(problems({ name: 'p', says: 'P.', icon: 'box', levels: [], items: [broken] }), ['Item "terrain/blob": the control "around" must belong to exactly one step.'])
+  assert.deepEqual(problems({ name: 'p', says: 'P.', icon: 'box', levels: [], sections: { card: { says: 'The terrain.', groups: { Terrain: 'The terrain.' } } }, items: [broken] }), ['Item "terrain/blob": the control "around" must belong to exactly one step.'])
 })
 
 test('the first terrain is a whole number of tiles round, bends no tighter than the world allows, and its tiles lean into its bends', () => {
