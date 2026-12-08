@@ -7,7 +7,7 @@ import * as cli from '../package.ts'
 import { BRAND, Screen, mix, type Style } from './screen.ts'
 import { CARD, HOME, treeOf, type Node } from './tree.ts'
 import { NOTCH, Wheel } from './wheel.ts'
-import { logo, sizeAt } from './logo.ts'
+import { logo, sizeAt, type LookName } from './logo.ts'
 
 // Left alone this long, the menu moves on by itself, as the web menu does (ADVANCE in wheel-menu.tsx), in ms.
 const ADVANCE = 2000
@@ -55,6 +55,8 @@ export function startApp(packages: readonly Package[] = [thread as unknown as Pa
   let last = now()
   let loop: ReturnType<typeof setInterval> | undefined
   let advance: ReturnType<typeof setTimeout> | undefined
+  /** The logo's look on home; Tab switches it. */
+  let look: LookName = 'main'
   /** When home last came on screen, for its arrival; undefined while it is not on screen. */
   let homeFrom: number | undefined
   /** Where each layer's column was drawn, for the mouse. */
@@ -125,6 +127,7 @@ export function startApp(packages: readonly Package[] = [thread as unknown as Pa
       }
     } else if (key === '\x1b[D' || key === '\x1bOD' || key === 'h') current = Math.max(0, current - 1)
     else if (key === '\r') press()
+    else if (key === '\t') look = look === 'main' ? 'small' : 'main'
     else if (key === '\x1b') {
       layers.length = 1
       current = 0
@@ -207,7 +210,8 @@ export function startApp(packages: readonly Package[] = [thread as unknown as Pa
     const node = resting(current)
     const says = atHome ? '' : (node.says ?? '')
     screen.text(2, height - 2, says.slice(0, width - 4), { fg: muted })
-    screen.text(2, height - 1, '↑↓ turn   ←→ levels   ⏎ open   esc close   q quit   or scroll', { fg: quiet })
+    const keys = '↑↓ turn   ←→ levels   ⏎ open   esc close   q quit   or scroll'
+    screen.text(2, height - 1, atHome ? `${keys}   tab look: ${look}` : keys, { fg: quiet })
     out.write(screen.toString())
   }
 
@@ -217,7 +221,7 @@ export function startApp(packages: readonly Package[] = [thread as unknown as Pa
     const rows = Math.min(14, room, ...[4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].filter(r => sizeAt(r).cols <= width).slice(-1))
     if (rows < 4) return
     const echo = [0, 1, 2, 3].map(k => easeOut(Math.max(0, Math.min(1, (since - k * ECHO_STAGGER) / ECHO_OUT))))
-    const drawn = logo(rows, echo)
+    const drawn = logo(rows, echo, look)
     const cols = drawn[0]!.length
     const left = x + Math.floor((width - cols) / 2)
     const top = Math.max(2, Math.floor((screen.height - rows - LINES.length - 2) / 2))
