@@ -3,6 +3,7 @@
    passes the package is as protected as anything is. Node only. */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { firstParagraph } from '@brgv/item'
 
 export const ROLES = {
   'design-system': 'What everything is built with, tokens included. Agents build with it; a change to it is a proposal Bhargav merges (D-053).',
@@ -18,6 +19,8 @@ export interface Placed {
   readonly name: string
   readonly path: string
   readonly declared: unknown
+  /** Its one sentence: what it is. */
+  readonly description?: string
 }
 
 export const isRole = (role: unknown): role is Role => typeof role === 'string' && Object.hasOwn(ROLES, role)
@@ -38,8 +41,8 @@ export function packagesOf(root: string): Placed[] {
   return folders
     .filter(path => existsSync(join(root, path, 'package.json')))
     .map(path => {
-      const json = JSON.parse(readFileSync(join(root, path, 'package.json'), 'utf8')) as { name?: string; brgv?: { role?: unknown } }
-      return { name: json.name ?? path, path, declared: json.brgv?.role }
+      const json = JSON.parse(readFileSync(join(root, path, 'package.json'), 'utf8')) as { name?: string; description?: string; brgv?: { role?: unknown } }
+      return { name: json.name ?? path, path, declared: json.brgv?.role, description: json.description }
     })
 }
 
@@ -59,4 +62,21 @@ export function roleOf(packages: readonly Placed[], file: string): Role {
   const inside = packages.filter(p => p.path === '.' || file === p.path || file.startsWith(`${p.path}/`))
   const innermost = inside.sort((a, b) => (b.path === '.' ? 0 : b.path.length) - (a.path === '.' ? 0 : a.path.length))[0]
   return innermost && isRole(innermost.declared) ? innermost.declared : 'rules'
+}
+
+/** The line a README gives its package's role on. */
+export const roleLine = (role: Role) => `Role: \`${role}\``
+
+/** What a package's README does not say that its package.json does: it opens with the package's one sentence, its
+ * description, and says its role. */
+export function readmeProblems(root: string, packages: readonly Placed[]): string[] {
+  return packages.flatMap(({ name, path, declared, description }) => {
+    const file = join(root, path, 'README.md')
+    if (!existsSync(file)) return [`${name} (${path}) has no README.md.`]
+    const readme = readFileSync(file, 'utf8')
+    const found: string[] = []
+    if (firstParagraph(readme) !== description) found.push(`${name}'s README.md does not open with its package.json description, the package's one sentence.`)
+    if (isRole(declared) && !readme.includes(roleLine(declared))) found.push(`${name}'s README.md does not say its role: ${roleLine(declared)}.`)
+    return found
+  })
 }

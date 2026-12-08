@@ -1,7 +1,7 @@
 {
   "name": "swatch",
   "private": true,
-  "description": "swatch: the design system viewer. Renders the items of the packages it is given; owns no content.",
+  "description": "The design system’s viewer: it draws every package’s items, and owns none.",
   "brgv": {
     "role": "design-system"
   },

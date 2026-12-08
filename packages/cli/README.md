@@ -1,6 +1,28 @@
 # @brgv/cli
 
-The `brgv` command: the garden's door, for a person and for Hyperbase's gate (D-049). An agent may only do what the
+The brgv command: what an agent may do to the garden, and the checks its work must pass.
+
+Role: `rules`: it judges the work, and agents never change it. What the roles mean: the root README.
+
+## Sections
+
+What swatch lists, at `/cli/<item id>`: a section for each kind of item (what each kind is: `KINDS` in `@brgv/item`), and its groups.
+
+<!-- sections: made from the package's sections by `pnpm readmes`; do not edit by hand -->
+
+| Section | What it holds |
+|---|---|
+| `declaration` | What the command declares to Hyperbase’s gate: every function, its arguments, and what it needs. |
+| `command` | Each command, its arguments as controls, the line a person types and the line the gate runs. |
+| `command` › Read | Commands that read the garden and change nothing. |
+| `command` › Write | Commands that change one file of thread, or one line of it. |
+| `command` › Check | Commands that judge a package, pass or fail. |
+
+<!-- /sections -->
+
+## What it is
+
+The garden's door, for a person and for Hyperbase's gate (D-049). An agent may only do what the
 garden declares (D-005), and this is where it declares it. M0 does one job with it: giving a thread component its
 variations as controls (D-045, D-048), and checking the work.
 
@@ -95,6 +117,7 @@ Rule 2 is read from the code by scope (`src/rules.ts`). It catches the ways seen
 | `src/text.ts` | An answer as a person reads it |
 | `src/commands/*.ts` | What reads and writes the checkout |
 | `src/package.ts` | The command as swatch shows it (D-050) |
+| `src/roles.ts` | Each package's role, read from its package.json, and the role that holds a file (Node only) |
 
 ## In swatch
 
@@ -103,6 +126,14 @@ at `/cli/command/<command>`, each command with its arguments as controls (packag
 types, the line the gate runs, and what it promises. `item list` and `item show` answer live, from the same code on the
 thread swatch has loaded. `item choices` shows the component's choices now, `demo write` the choices its demo must take,
 and `check` the checks it runs.
+
+## Roles
+
+Every package of the workspace, the top included, says its role in its package.json: `"brgv": { "role": … }`, one of
+`design-system`, `rules` or `app` (what each means: the root README). `src/roles.ts` reads them (`packagesOf`), says in
+sentences what is wrong (`roleProblems`: a package with none, or an unknown one), and gives the role that holds a file
+from its path (`roleOf`: its innermost package's, and `rules` for a package with none). Its test fails when a package has
+no role, or a README that does not open with its package.json description and say its role.
 
 ## Tests
 

@@ -321,3 +321,43 @@ function sectionProblems(pkg: Package): string[] {
   for (const kind of Object.keys(sections)) if (!used.has(kind)) found.push(`sections has a sentence for "${kind}", which no item is.`)
   return found
 }
+
+const SECTIONS_START = '<!-- sections: made from the package\'s sections by `pnpm readmes`; do not edit by hand -->'
+const SECTIONS_END = '<!-- /sections -->'
+
+/** A package's sections as its README shows them: a row for each section in the order its items come, and under it
+ * a row for each of its groups. */
+export function sectionsTable(pkg: Package): string {
+  const kinds = [...new Set(pkg.items.map(item => item.kind))]
+  const rows = kinds.flatMap(kind => {
+    const section = pkg.sections[kind]
+    const groups = [...new Set(pkg.items.filter(item => item.kind === kind).flatMap(item => (item.group === undefined ? [] : [item.group])))]
+    return [`| \`${kind}\` | ${section?.says ?? ''} |`, ...groups.map(group => `| \`${kind}\` › ${group} | ${section?.groups?.[group] ?? ''} |`)]
+  })
+  return ['| Section | What it holds |', '|---|---|', ...rows].join('\n')
+}
+
+/** A package's README with its sections table made afresh. Throws if the README has lost the table's markers. */
+export function withSectionsTable(readme: string, pkg: Package): string {
+  const start = readme.indexOf(SECTIONS_START)
+  const end = readme.indexOf(SECTIONS_END)
+  if (start < 0 || end < start) throw new Error(`${pkg.name}'s README has no sections table markers: ${SECTIONS_START} … ${SECTIONS_END}`)
+  return `${readme.slice(0, start + SECTIONS_START.length)}\n\n${sectionsTable(pkg)}\n\n${readme.slice(end)}`
+}
+
+/** The first paragraph of a README after its heading: where a package says what it is. */
+export const firstParagraph = (readme: string): string => readme.replace(/^#[^\n]*\n+/, '').split(/\n\s*\n/)[0]!.replace(/\s*\n\s*/g, ' ').trim()
+
+const KINDS_START = '<!-- kinds: made from KINDS by `pnpm readmes`; do not edit by hand -->'
+const KINDS_END = '<!-- /kinds -->'
+
+/** The kinds as the item contract's README shows them: a row each, with what one item of it is. */
+export const kindsTable = (): string => ['| Kind | What one item is |', '|---|---|', ...Object.entries(KINDS).map(([kind, says]) => `| \`${kind}\` | ${says} |`)].join('\n')
+
+/** The item contract's README with its kinds table made afresh. Throws if the README has lost the table's markers. */
+export function withKindsTable(readme: string): string {
+  const start = readme.indexOf(KINDS_START)
+  const end = readme.indexOf(KINDS_END)
+  if (start < 0 || end < start) throw new Error(`The README has no kinds table markers: ${KINDS_START} … ${KINDS_END}`)
+  return `${readme.slice(0, start + KINDS_START.length)}\n\n${kindsTable()}\n\n${readme.slice(end)}`
+}

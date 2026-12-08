@@ -7,7 +7,7 @@ import * as thread from '@brgv/thread'
 import { FUNCTIONS, PACKAGES, argumentsOf, byGate, byHand, declaration, lineOf, type Declaration, type Fn, type FunctionName, type PackageName } from './declaration.ts'
 
 export const name = '@brgv/cli'
-export const says = "The brgv command: what the garden declares to Hyperbase's gate, and each command a person or the gate runs."
+export const says = 'The brgv command: what an agent may do to the garden, and the checks its work must pass.'
 export const icon = 'terminal'
 export const levels: readonly Level[] = ['kind', 'group']
 export const sections: Sections = {

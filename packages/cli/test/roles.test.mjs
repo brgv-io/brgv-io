@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
-import { ROLES, packagesOf, roleOf, roleProblems } from '../src/roles.ts'
+import { ROLES, packagesOf, readmeProblems, roleOf, roleProblems } from '../src/roles.ts'
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const packages = packagesOf(ROOT)
@@ -18,6 +18,11 @@ test('tokens, components and the 3D world are the design system; the contract an
   for (const path of ['packages/thread', 'packages/logo', 'packages/agents', 'packages/motifs', 'packages/cards', 'packages/loom', 'apps/swatch']) assert.equal(role[path], 'design-system', path)
   for (const path of ['.', 'packages/item', 'packages/cli']) assert.equal(role[path], 'rules', path)
   for (const path of ['apps/web', 'apps/me']) assert.equal(role[path], 'app', path)
+})
+
+test('every package has a README that opens with its one sentence and says its role', () => {
+  assert.deepEqual(readmeProblems(ROOT, packages), [])
+  for (const p of packages) assert.ok(p.description && !/\.\s+[A-Z]/.test(p.description), `${p.name}: its description is one sentence`)
 })
 
 test("a file takes its innermost package's role", () => {

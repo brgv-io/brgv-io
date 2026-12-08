@@ -1,7 +1,7 @@
 import type { Level, Sections } from '@brgv/item'
 
 export const name = '@brgv/motifs'
-export const says = '3D elements as data: tiles and other elements, each one data the engine draws.'
+export const says = 'The pieces the 3D world is made of, as data the engine draws: the tile and the sand.'
 export const icon = 'box'
 export const levels: readonly Level[] = ['kind']
 export const sections: Sections = {

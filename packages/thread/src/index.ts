@@ -1,7 +1,7 @@
 import type { Level, Sections } from '@brgv/item'
 
 export const name = '@brgv/thread'
-export const says = 'Brand basics: colours, typefaces, motion and the icon, from the approved brand kit.'
+export const says = 'The tokens, the components built on them, and the rules that make them brgv’s.'
 export const icon = 'swatch-book'
 export const levels: readonly Level[] = ['kind', 'group']
 export const sections: Sections = {

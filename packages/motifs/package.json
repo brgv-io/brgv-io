@@ -2,7 +2,7 @@
   "name": "@brgv/motifs",
   "version": "0.1.0",
   "private": true,
-  "description": "3D elements as data: tiles and other elements, each one data the engine draws. Shipped as TypeScript source; apps compile it.",
+  "description": "The pieces the 3D world is made of, as data the engine draws: the tile and the sand.",
   "brgv": {
     "role": "design-system"
   },

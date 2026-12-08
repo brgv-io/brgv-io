@@ -1,7 +1,7 @@
 {
   "name": "brgv-io",
   "private": true,
-  "description": "brgv.io's engine, its design system packages and the viewer that shows them.",
+  "description": "brgv.io’s design system, the engine that draws its 3D world, the viewer that shows them, and the sites built with them.",
   "brgv": {
     "role": "rules"
   },
@@ -15,7 +15,8 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm --filter \"./packages/*\" test",
     "check": "pnpm build && node checks/swatch.mjs",
-    "brgv": "node packages/cli/src/main.ts"
+    "brgv": "node packages/cli/src/main.ts",
+    "readmes": "node --no-warnings checks/readmes.mjs"
   },
   "devDependencies": {
     "@brgv/cli": "workspace:*"

@@ -2,7 +2,7 @@
   "name": "@brgv/item",
   "version": "0.1.0",
   "private": true,
-  "description": "The item contract: the shape a package gives its items in so swatch can list, draw and document them, and the helpers both sides use. Shipped as TypeScript source; apps compile it.",
+  "description": "The item contract: the shape every package gives its items in, what each kind of item is, and the check that holds a package to it.",
   "brgv": {
     "role": "rules"
   },

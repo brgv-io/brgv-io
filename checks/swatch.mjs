@@ -196,7 +196,7 @@ try {
   const blurs = await page.run(rings)
   check(await page.run(grounds) && blurs.length > 1 && blurs.every((blur, i) => blur > (blurs[i - 1] ?? 0)), `the open navigation has no ground of its own: the page behind it is blurred within a curve, in rings that grow stronger towards it (${blurs.join(', ')} px)`)
   const card = `${wheelOf('@brgv/thread')}.firstElementChild`
-  check(await page.run(`${card}.dataset.id === '#card' && ${card}.innerText.includes('@brgv/thread') && ${card}.innerText.includes('Brand basics')`), 'the level begins with the package\'s card: its name and what it is')
+  check(await page.run(`${card}.dataset.id === '#card' && ${card}.innerText.includes('@brgv/thread') && ${card}.innerText.includes('the components built on them')`), 'the level begins with the package\'s card: its name and what it is')
   check(await until(`${restsOn('@brgv/thread')} === '#card' && document.querySelectorAll('nav[aria-label=Packages] ul[aria-label]').length === 2`), 'a package other than the one on screen opens resting on its card, with no further level')
   const rowHeight = `${entry('type')}.parentElement.offsetHeight`
   const cardBox = `${card}.querySelector('.card')`

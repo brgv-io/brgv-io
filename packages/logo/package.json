@@ -2,7 +2,7 @@
   "name": "@brgv/logo",
   "version": "0.1.0",
   "private": true,
-  "description": "The logo engine: settings in, the brgv logo out as SVG text, still or at any moment of its motion, the springs for grab and wiggle, and the live logo that plays them. The kit's logo files are drawn by it and kept in assets/. The engine has no dependencies and is TypeScript that Node and browsers run once its types are stripped, so the website, the logo lab and Node scripts all draw with this one copy; ./react needs React.",
+  "description": "The brgv marks: the logo in each of the brand kit’s looks, the logo and icon files that ship, the lab where looks are made, and the loading screen.",
   "brgv": {
     "role": "design-system"
   },

@@ -2,7 +2,7 @@
   "name": "@brgv/loom",
   "version": "0.1.0",
   "private": true,
-  "description": "The rendering engine: knows how to draw, not what. No website code in it. Shipped as TypeScript source; apps compile it.",
+  "description": "The engine that draws the 3D world from data: it knows how to draw, not what.",
   "brgv": {
     "role": "design-system"
   },

@@ -1,7 +1,7 @@
 {
   "name": "web",
   "private": true,
-  "description": "brgv.io, the website. For now its home is the logo, blending to a new look from a random seed every 1.5 seconds.",
+  "description": "brgv.io, the website.",
   "brgv": {
     "role": "app"
   },

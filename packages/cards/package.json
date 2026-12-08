@@ -2,7 +2,7 @@
   "name": "@brgv/cards",
   "version": "0.1.0",
   "private": true,
-  "description": "Layout card kinds: one schema per card kind, plus example cards. Shipped as TypeScript source; apps compile it.",
+  "description": "The layouts an agent writes for the 3D world (paths, platforms and terrain), and the world’s rules they keep.",
   "brgv": {
     "role": "design-system"
   },

@@ -1,6 +1,38 @@
 # @brgv/thread
 
-brgv's design system basics: colours, typefaces and motion, from the approved brand kit (the logo and the icon are `@brgv/logo`'s), and the components built on them. Where the brand kit has no value for a role yet, the role holds an interim neutral until it does. Dark only: brgv never has a light theme.
+The tokens, the components built on them, and the rules that make them brgv’s.
+
+Role: `design-system`: agents build with it, and a change to it is a proposal Bhargav merges. What the roles mean: the root README.
+
+## Sections
+
+What swatch lists, at `/thread/<item id>`: a section for each kind of item (what each kind is: `KINDS` in `@brgv/item`), and its groups.
+
+<!-- sections: made from the package's sections by `pnpm readmes`; do not edit by hand -->
+
+| Section | What it holds |
+|---|---|
+| `colour` | Every colour role, with its value and where the value comes from. |
+| `colour` › Interface | The roles the components read. |
+| `colour` › Brand | The brand kit’s own colours, by name. |
+| `colour` › 3D world | The roles of the 3D world, named by their job. |
+| `type` | The type styles, one for each use, from hero headlines to labels. |
+| `motion` | How long things take, how they ease and how far they travel; the components that apply them are under component, Motion. |
+| `component` | The parts pages are built from, each with its demo, its docs and its choices as controls. |
+| `component` › Actions | Things to press. |
+| `component` › Inputs | Things to type in, pick from or switch. |
+| `component` › Layout | Boxes that frame, divide, fold and scroll what is in them. |
+| `component` › Navigation | Ways to move between pages, views and commands. |
+| `component` › Overlays | Layers that open over the page. |
+| `component` › Feedback | What the page says back: notes, progress, waiting, and nothing yet. |
+| `component` › Data | Figures, people and labels, shown as they are. |
+| `component` › Chat | The parts of a conversation with an agent. |
+| `component` › Motion | Components that hand the brand’s motion to anything. |
+| `rule` | How the components take the brand: each rule, why it holds, where it does not, and the test that guards it. |
+
+<!-- /sections -->
+
+The colours, typefaces and motion come from the approved brand kit (the logo and the icon are `@brgv/logo`'s). Where the brand kit has no value for a role yet, the role holds an interim neutral until it does. Dark only: brgv never has a light theme.
 
 ## What it gives
 

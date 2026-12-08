@@ -11,7 +11,7 @@ import type { Range } from './controls.ts';
 import { LOOKS } from './kit.ts';
 
 export const name = '@brgv/logo';
-export const says = 'The logo engine: the brand kit’s looks drawn live, the logo files it draws, and the logo lab where looks are made.';
+export const says = 'The brgv marks: the logo in each of the brand kit’s looks, the logo and icon files that ship, the lab where looks are made, and the loading screen.';
 export const icon = 'pen-tool';
 export const levels: readonly Level[] = ['kind', 'group'];
 export const sections: Sections = {

@@ -6,7 +6,7 @@ import { sphereItems } from './sphere/sphere.ts'
 import { terrainItems } from './terrain/terrain.ts'
 
 export const name = '@brgv/cards'
-export const says = 'Layout card kinds: one schema per card kind, the world’s rules, and example cards.'
+export const says = 'The layouts an agent writes for the 3D world (paths, platforms and terrain), and the world’s rules they keep.'
 export const icon = 'layers'
 export const levels: readonly Level[] = ['kind', 'group']
 export const sections: Sections = {

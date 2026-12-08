@@ -12,7 +12,7 @@ import { temperamentOf, type Temperament } from './temperament.ts'
 import { MOODS, VOICES, type Mood, type Voice } from './voice.ts'
 
 export const name = '@brgv/agents'
-export const says = 'The six agents, drawn live as SVG: Bali, Kino, Zaza, Oru, Mira and Lola, each with its own shape, paint, material, face and voice.'
+export const says = 'What the six agents (Bali, Kino, Zaza, Oru, Mira and Lola) look, move and sound like.'
 export const icon = 'bot'
 export const levels: readonly Level[] = ['kind']
 export const sections: Sections = {
