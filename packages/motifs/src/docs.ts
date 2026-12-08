@@ -1,6 +1,7 @@
 import { type Docs } from '@brgv/item'
 import { docsOfData } from '@brgv/thread'
 import { items } from './items.ts'
+import { SAND_FIELD } from './sand/sand.ts'
 import { TILE } from './tile/tile.ts'
 
 const SOURCES = {
@@ -18,6 +19,25 @@ import { TILE } from "@brgv/motifs"
 const stage = await openStage(canvas, { background: colourOf("world-ground") })
 const tile = makeElement(stage, TILE, colourOf)
 stage.scene.add(tile.object)`,
+      },
+    ],
+  },
+  [SAND_FIELD.id]: {
+    name: 'SAND_FIELD',
+    from: '@brgv/motifs',
+    source: 'packages/motifs/src/sand/sand.ts',
+    examples: [
+      {
+        label: 'Draw it',
+        code: `import { SAND_VIEW, makeSand, openStage, sandView } from "@brgv/loom"
+import { colourOf } from "@brgv/thread"
+import { SAND_FIELD } from "@brgv/motifs"
+
+const stage = await openStage(canvas, { background: colourOf("world-ground") })
+const sand = makeSand(stage, SAND_FIELD, colourOf)
+stage.scene.add(sand.object)
+const view = sandView(SAND_FIELD, SAND_VIEW)
+stage.look(view.from, view.at)`,
       },
     ],
   },

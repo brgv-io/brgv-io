@@ -25,6 +25,27 @@ export interface Item<Data = unknown> {
   readonly follow?: (values: Readonly<Record<string, unknown>>) => Record<string, unknown>
   /** Whether the item can be drawn with these values, by its own rules. Without it, every value its controls take is. */
   readonly allows?: (values: Readonly<Record<string, unknown>>) => boolean
+  /** The steps the item is made in, when it is made in steps. */
+  readonly steps?: Steps
+}
+
+/** An item made in steps, one after another: a viewer shows the steps in order, and under them only the controls of
+ * the step it is on. */
+export interface Steps {
+  /** The path of the control that says which step is shown: a list with one value a step, in the steps' order. A
+   * viewer draws it as the steps themselves, not among the controls. */
+  readonly control: string
+  readonly steps: readonly Step[]
+}
+
+export interface Step {
+  /** The step control's value for this step. */
+  readonly value: string
+  readonly title: string
+  /** One line on what the step makes. */
+  readonly says: string
+  /** The paths of the controls that are this step's, in order. Every other control belongs to exactly one step. */
+  readonly controls: readonly string[]
 }
 
 /** One value a part takes: its type, the values allowed, and its default. */
@@ -211,6 +232,16 @@ export function problems(pkg: Package): string[] {
       }
     } catch (error) {
       found.push(`${label}: ${(error as Error).message}`)
+    }
+    if (item.steps) {
+      const { control, steps } = item.steps
+      const paths = Object.keys(item.controls.shape)
+      const options = item.controls.shape[control]?.unwrap()
+      if (!(options instanceof z.ZodEnum) || options.options.join() !== steps.map(step => step.value).join()) found.push(`${label}: the step control "${control}" must be a list with one value a step, in the steps' order.`)
+      for (const step of steps) if (!text(step.title) || !text(step.says)) found.push(`${label}: the step "${step.value}" needs a title and a one-line says.`)
+      const stepped = steps.flatMap(step => step.controls)
+      for (const path of stepped) if (!paths.includes(path) || path === control) found.push(`${label}: a step lists "${path}", which is not one of the item's other controls.`)
+      for (const path of paths) if (path !== control && stepped.filter(p => p === path).length !== 1) found.push(`${label}: the control "${path}" must belong to exactly one step.`)
     }
   }
   return found

@@ -20,6 +20,11 @@ type Props = {
   /** What the item is called where its defaults live, e.g. `motifs/tile`; given, a Copy settings button copies the
    * values that differ from their defaults as a note asking for them to become the defaults. */
   copyAs?: string
+  /** The fields the copied note covers, when they are more than the ones shown: an item made in steps shows one
+   * step's controls and copies every step's. */
+  copyFields?: Field[]
+  /** What the Reset button says, when it does not put every value back. */
+  resetLabel?: string
 }
 
 /** The values that differ from their defaults, as a note to paste into a request to make them the defaults. */
@@ -30,7 +35,7 @@ export function settingsNote(name: string, fields: Field[], values: Record<strin
 }
 
 /** A card for each field, in as many columns as fit, and a button that puts every value back. */
-export function Controls({ label, fields, values, limits = {}, onChange, onReset, copyAs }: Props) {
+export function Controls({ label, fields, values, limits = {}, onChange, onReset, copyAs, copyFields, resetLabel = 'Reset' }: Props) {
   return (
     <fieldset className="flex min-w-0 flex-col gap-5">
       <legend className="sr-only">{label}</legend>
@@ -38,8 +43,8 @@ export function Controls({ label, fields, values, limits = {}, onChange, onReset
         {fields.map(field => <FieldControl key={field.path} field={field} value={values[field.path]} limits={limits[field.path]} onChange={value => onChange(field.path, value)} />)}
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="outline" onClick={onReset}>Reset</Button>
-        {copyAs && <CopySettings note={() => settingsNote(copyAs, fields, values)} />}
+        <Button variant="outline" onClick={onReset}>{resetLabel}</Button>
+        {copyAs && <CopySettings note={() => settingsNote(copyAs, copyFields ?? fields, values)} />}
       </div>
     </fieldset>
   )

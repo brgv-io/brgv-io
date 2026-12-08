@@ -6,6 +6,7 @@ import { ToggleGroup, ToggleGroupItem } from '@brgv/thread/ui/toggle-group'
 import { Controls } from '@/components/Controls'
 import { Docs } from '@/components/Docs'
 import { Page } from '@/components/Page'
+import { Stepper } from '@/components/Stepper'
 import { PLAYGROUNDS, RENDERERS } from '@/components/renderers'
 import { COLUMN, TEXT } from '@/lib/column'
 import { findItem } from '@/lib/items'
@@ -14,6 +15,7 @@ import { findItem } from '@/lib/items'
  * gives them. The column widens on larger screens and the frame grows with it; the text under it keeps a reading
  * width, and the controls fill the column in as many columns as fit. The page keeps clear of the navigation's bar
  * (`--bar`). The frame can be zoomed, to look at the item up close (`Zoom`), and slowed, to watch its motion (`useSlow`).
+ * An item made in steps (`steps`) shows them in order, as a stepper, and under it only the controls of the step it is on.
  * They are the frame's, not the item's: they change nothing but what the frame shows. Control values, the zoom and the
  * speed live here only; nothing is saved. */
 export function Viewer({ pkg, id, docs }: { pkg: string; id: string; docs?: ItemDocs }) {
@@ -41,6 +43,10 @@ export function Viewer({ pkg, id, docs }: { pkg: string; id: string; docs?: Item
   }
   // How far each control can go now, by the item's own rules.
   const limits = useMemo(() => limitsOf(item, values), [item, values])
+  // An item made in steps shows its steps in order and, under them, only the controls of the step it is on.
+  const stepAt = item.steps ? Math.max(0, item.steps.steps.findIndex(step => step.value === values[item.steps!.control])) : 0
+  const step = item.steps?.steps[stepAt]
+  const shown = step ? step.controls.flatMap(path => fields.filter(f => f.path === path)) : fields
   const Renderer = RENDERERS[item.kind]
   const Playground = PLAYGROUNDS[item.kind]
   const played = docs?.playground && Playground && {
@@ -70,7 +76,11 @@ export function Viewer({ pkg, id, docs }: { pkg: string; id: string; docs?: Item
         {fields.length > 0 && (
           <section aria-labelledby="controls" className={`${COLUMN} flex flex-col gap-4 pt-8`}>
             <h2 id="controls" className="type-heading">Controls</h2>
-            <Controls label={`${item.name} controls`} fields={fields} values={values} limits={limits} onChange={change} onReset={() => { setBase(item.data); setValues(v => ({ ...v, ...itemDefaults })) }} copyAs={`${pkg}/${id}`} />
+            {item.steps && step && <Stepper steps={item.steps.steps} at={stepAt} onStep={i => change(item.steps!.control, item.steps!.steps[i]!.value)} />}
+            {step
+              ? <Controls label={`${item.name}, ${step.title} controls`} fields={shown} values={values} limits={limits} onChange={change} resetLabel={`Reset ${step.title.toLowerCase()}`}
+                  onReset={() => setValues(v => ({ ...v, ...Object.fromEntries(shown.map(f => [f.path, itemDefaults[f.path]])) }))} copyAs={`${pkg}/${id}`} copyFields={fields.filter(f => f.path !== item.steps!.control)} />
+              : <Controls label={`${item.name} controls`} fields={fields} values={values} limits={limits} onChange={change} onReset={() => { setBase(item.data); setValues(v => ({ ...v, ...itemDefaults })) }} copyAs={`${pkg}/${id}`} />}
           </section>
         )}
         {docs && <Docs docs={docs} playground={played || undefined} />}

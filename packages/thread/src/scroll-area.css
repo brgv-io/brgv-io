@@ -50,29 +50,48 @@
   }
 }
 
+/* How the blend is drawn, so that nothing is repainted while the box scrolls. Each ring (the thumb's line, its glow,
+   its hatch, each echo) is a window with round ends over two fills: the blend (`data-fill=blend`), painted once as
+   long as the whole bar and slid back by where the window is (`--at`, set as it moves), so the window shows the
+   colours of where it is; and the ground (`data-fill=ground`) laid over its middle, which leaves a ring of the blend
+   as wide as the line. Moving a window then only moves layers. (Each ring was once the blend cut out by a mask and
+   shifted every frame, which repainted and masked every piece on every frame: a phone stuttered, measured
+   2026-12-08.) An echo's middle is the ground too, so a nearer echo lies over a further one. */
 [data-slot='scroll-area-shape'] > [data-part],
 [data-slot='scroll-area-echo'] {
   position: absolute;
   inset: 0;
   border-radius: 9999px;
-  background-image: var(--blend);
-  background-size: 100% var(--track, 100%);
-  background-position: 0 calc(-1 * var(--at, 0px));
+  overflow: hidden;
   pointer-events: none;
-  [data-orientation='horizontal'] & {
-    background-size: var(--track, 100%) 100%;
-    background-position: calc(-1 * var(--at, 0px)) 0;
-  }
 }
 
-/* An outline: the blend, kept only in a ring as wide as the line. */
-[data-slot='scroll-area-shape'] > [data-part='line'],
-[data-slot='scroll-area-shape'] > [data-part='glow'],
-[data-slot='scroll-area-echo'] {
-  padding: calc(var(--scroll-line) * var(--thin, 1));
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
+[data-slot='scroll-area-scrollbar'] [data-fill] {
+  position: absolute;
+  display: block;
+}
+
+[data-slot='scroll-area-scrollbar'] [data-fill='blend'] {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--track, 100%);
+  background-image: var(--blend);
+  /* `--in`: how far the window lies inside the piece `--at` is measured for. */
+  transform: translate3d(0, calc(-1 * var(--at, 0px) - var(--in, 0px)), 0);
+  will-change: transform;
+}
+
+[data-slot='scroll-area-scrollbar'][data-orientation='horizontal'] [data-fill='blend'] {
+  width: var(--track, 100%);
+  height: 100%;
+  transform: translate3d(calc(-1 * var(--at, 0px) - var(--in, 0px)), 0, 0);
+}
+
+[data-slot='scroll-area-scrollbar'] [data-fill='ground'] {
+  inset: calc(var(--scroll-line) * var(--thin, 1));
+  border-radius: 9999px;
+  background: var(--scroll-ground);
 }
 
 [data-slot='scroll-area-shape'] > [data-part='glow'] {
@@ -80,9 +99,16 @@
   opacity: 0.6;
 }
 
+/* The hatch: the blend inside the line, under the ground in stripes that leave one px in each `--scroll-hatch`. */
 [data-slot='scroll-area-shape'] > [data-part='hatch'] {
   inset: var(--scroll-line);
-  mask: repeating-linear-gradient(45deg, #000 0 1px, transparent 1px var(--scroll-hatch));
+  --in: var(--scroll-line);
+}
+
+[data-slot='scroll-area-shape'] > [data-part='hatch'] > [data-fill='ground'] {
+  inset: 0;
+  border-radius: 0;
+  background: repeating-linear-gradient(45deg, transparent 0 1px, var(--scroll-ground) 1px var(--scroll-hatch));
 }
 
 [data-slot='scroll-area-echo'] {
@@ -93,9 +119,14 @@
   will-change: transform, opacity;
 }
 
+/* The thumb lies over its echoes, which are stacked nearest on top (`z-index`, set on each). */
+[data-slot='scroll-area-scrollbar'] > [data-slot='scroll-area-thumb'] {
+  z-index: 100;
+}
+
 /* The other looks. */
-[data-slot='scroll-area-scrollbar'][data-thumb='filled'] > [data-slot='scroll-area-thumb'] > [data-slot='scroll-area-shape'] > [data-part='hatch'] {
-  mask: none;
+[data-slot='scroll-area-scrollbar'][data-thumb='filled'] > [data-slot='scroll-area-thumb'] > [data-slot='scroll-area-shape'] > [data-part='hatch'] > [data-fill='ground'] {
+  display: none;
 }
 
 [data-slot='scroll-area-scrollbar'][data-thumb='outlined'] > [data-slot='scroll-area-thumb'] > [data-slot='scroll-area-shape'] > [data-part='hatch'],
@@ -104,10 +135,10 @@
 }
 
 /* Fixed on the thumb: each part and each echo has the whole blend over its own length. */
-[data-slot='scroll-area-scrollbar'][data-blend='fixed'] > [data-slot='scroll-area-thumb'] > [data-slot='scroll-area-shape'] > [data-part],
-[data-slot='scroll-area-scrollbar'][data-blend='fixed'] > [data-slot='scroll-area-echo'] {
-  background-size: 100% 100%;
-  background-position: 0 0;
+[data-slot='scroll-area-scrollbar'][data-blend='fixed'] [data-fill='blend'] {
+  width: 100%;
+  height: 100%;
+  transform: none;
 }
 
 /* Leaving: once scrolling has stopped a while, the thumb closes up the way the box was last scrolled, as a stretched

@@ -8,5 +8,6 @@ export const docs = () => import('./docs.ts').then(m => m.docs)
 
 export { items } from './items.ts'
 export { TILE_SIZE, TILE_THICKNESS } from './measures.ts'
+export { SAND_FIELD, SAND_LIGHTS, sandRound } from './sand/sand.ts'
 export { SEGMENTS } from './skins/segments.ts'
 export { TILE } from './tile/tile.ts'
