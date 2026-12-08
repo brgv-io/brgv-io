@@ -180,7 +180,7 @@ export const RINGS = {
 } satisfies Record<string, Ring>
 
 export const ringItems = [
-  ringItem('ring', 'Ring', 'One lane of tiles round a 200 m circle, leaning 16° into it: swatch’s home rides it, with a package standing on every fifth tile.', RINGS.ring, RING_PICKED),
+  ringItem('ring', 'Ring', 'One lane of tiles round a 200 m circle, leaning 16° into it. Swatch’s home takes its camera and its active tile from it.', RINGS.ring, RING_PICKED),
   ringItem('large', 'Large ring', 'Forty-eight tiles round, 480 m: it bends less, so it leans less and the tiles lie nearly level.', RINGS.large),
   ringItem('too-small', 'Refused: too small', 'Ten tiles round, fewer than a ring may have.', RINGS.tooSmall),
 ]

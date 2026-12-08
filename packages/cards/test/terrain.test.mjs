@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { fieldsOf, problems } from '@brgv/item'
+import { fieldsOf, problems, stepControls } from '@brgv/item'
 import { sandHeight, sandUnder, SAND_CLEAR } from '@brgv/loom'
 import * as cards from '../src/index.ts'
 
@@ -10,15 +10,18 @@ test('the terrain is a card under Terrain, with a step and controls for each ste
   assert.equal(item.group, 'Terrain')
   assert.equal(item.data, cards.TERRAIN_BLOB)
   const fields = fieldsOf(item.controls)
-  assert.deepEqual(fields.map(f => f.path), ['step', 'around', 'blob.seed', 'blob.lobes', 'blob.depth', 'crest.rise', 'crest.waves', 'crest.seed', 'tiles.bank', 'tiles.gap', 'dunes.height', 'dunes.length', 'dunes.wander'])
-  assert.deepEqual(fields[0].options, ['outline', 'path', 'land'])
+  assert.deepEqual(fields.map(f => f.path), ['step', 'around', 'blob.seed', 'blob.lobes', 'blob.depth', 'crest.rise', 'crest.waves', 'crest.seed', 'tiles.bank', 'tiles.gap', 'dunes.height', 'dunes.length', 'dunes.wander', 'dunes.surface', 'station', ...['1', '2', '3', '4', '5'].flatMap(n => ['turn', 'away', 'height', 'aim'].map(part => `shots.${n}.${part}`)), 'camera'])
+  assert.deepEqual(fields[0].options, ['outline', 'path', 'land', 'shots', 'ride'])
   assert.equal(fields[0].default, 'outline')
 })
 
-test('the terrain is made in three steps, in order, each control but the step in exactly one of them', () => {
+test('the terrain is made in five steps, in order, each control but the step in exactly one of them', () => {
   assert.equal(item.steps, cards.TERRAIN_STEPPED)
   assert.deepEqual(item.steps.steps.map(s => s.value), [...cards.TERRAIN_STEPS])
-  assert.deepEqual(item.steps.steps.map(s => s.controls.length), [4, 3, 5])
+  assert.deepEqual(item.steps.steps.map(s => s.controls.length), [4, 3, 6, 0, 1])
+  const shots = item.steps.steps[3]
+  assert.equal(shots.pick.control, 'station')
+  assert.deepEqual(stepControls(shots, { station: '3' }), ['station', 'shots.3.turn', 'shots.3.away', 'shots.3.height', 'shots.3.aim'])
   assert.deepEqual(problems({ name: 'p', says: 'P.', icon: 'box', levels: [], sections: { card: { says: 'The terrain.', groups: { Terrain: 'The terrain.' } } }, items: [item] }), [])
   const broken = { ...item, steps: { ...item.steps, steps: item.steps.steps.map((s, i) => (i === 2 ? { ...s, controls: [...s.controls, 'around'] } : s)) } }
   assert.deepEqual(problems({ name: 'p', says: 'P.', icon: 'box', levels: [], sections: { card: { says: 'The terrain.', groups: { Terrain: 'The terrain.' } } }, items: [broken] }), ['Item "terrain/blob": the control "around" must belong to exactly one step.'])
@@ -55,4 +58,11 @@ test('the sand\'s first crest runs under the path: set under the tiles it is und
   assert.ok(Math.abs(Math.min(...gaps) - SAND_CLEAR) < 1e-9)
   const below = frames.map(f => f.at.z - (z + sandHeight(built.sand, f.at.x, f.at.y, field)))
   assert.ok(Math.max(...below) < 2, `the crest is at most ${Math.max(...below).toFixed(2)} m under the path`)
+})
+
+test('the home terrain is saved by name, has its own card, and is the first terrain but for its crest', () => {
+  const home = cards.items.find(i => i.id === 'terrain/home')
+  assert.equal(home.data, cards.TERRAINS.home)
+  assert.deepEqual({ ...home.data, step: 'outline', crest: cards.TERRAINS.blob.crest, shots: cards.TERRAINS.blob.shots }, cards.TERRAINS.blob)
+  assert.deepEqual(home.data.crest, { rise: 22, waves: 3, seed: 36 })
 })

@@ -3,12 +3,11 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
-import { RINGS, RING_PICKED, activeOf, buildRing, shownRing, trialsOf } from '@brgv/cards'
-import { LIGHT, flatPlate, light, makeSand, makeTiles, openStage, sandUnder, tileGrid, undersideOf, type DrawnTiles, type Stage, type Xyz } from '@brgv/loom'
+import { CAMERAS, RINGS, RING_PICKED, TERRAINS, activeOf, buildTerrain, cameraFor, follower, railShot, shownRing, stationsOf } from '@brgv/cards'
+import { LIGHT, light, makeSand, makeTiles, openStage, SAND_CLEAR, sandBedded, sandUnder, tileGrid, undersideOf, type DrawnTiles, type Stage, type Xyz } from '@brgv/loom'
 import { Loading } from '@brgv/logo/loading'
 import { Logo } from '@brgv/logo/react'
 import { MIN_MS } from '@brgv/logo/typing'
-import { sandRound } from '@brgv/motifs'
 import { colourOf } from '@brgv/thread'
 import { Arrive } from '@brgv/thread/ui/arrive'
 import { Button } from '@brgv/thread/ui/button'
@@ -16,6 +15,7 @@ import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@brgv/
 import { Kbd } from '@brgv/thread/ui/kbd'
 import { cn } from '@brgv/thread/lib/utils'
 import { HOLDS_MENU } from '@/components/Shell'
+import { useSandField } from '@/lib/field'
 import { hrefOf, slugOf } from '@/lib/items'
 import { PACKAGES } from '@/packages'
 
@@ -31,11 +31,10 @@ const STEP_AT = 24
 /** Scrolling that pauses this many milliseconds has ended its gesture; a touchpad's momentum after the step is part of
  * the gesture it came from, not a new one. */
 const GESTURE_GAP = 180
-/** How long the ride from one station to the next takes, in seconds, and how much longer each further station adds,
- * up to `TRAVEL_MOST`. The ride eases in and out (a quintic curve), and keeps its speed when sent on mid-way. */
-const TRAVEL = 0.8
-const TRAVEL_MORE = 0.18
-const TRAVEL_MOST = 1.4
+/** The ride from one station to the next takes as long as the camera says (its `travel`); each further station adds
+ * `TRAVEL_MORE` of that, up to `TRAVEL_MOST` of it. The ride eases in and out (a quintic curve), and keeps its speed when sent on mid-way. */
+const TRAVEL_MORE = 0.225
+const TRAVEL_MOST = 1.75
 /** A drag let go is thrown on this many seconds of its speed when choosing the station it rides to; it reaches at most
  * one station past the one it was nearest. */
 const THROW = 0.25
@@ -51,12 +50,15 @@ const HOVER = 0.5
 const HOVER_REACH = 20
 /** Once the focus has passed a card's tile, the card fades out over this many metres, before it comes too close. */
 const PASS = 8
-/** Cards further than this many metres away are not shown; they fade in from `FAR` to `NEAR`. */
-const FAR = 44
-const NEAR = 30
+/** How the tiles build in: one by one from just behind the first card, each `apart` seconds after the one before and
+ * `rise` seconds coming up, as far as `reach` metres ahead; the tiles past that come with the last. Provisional. */
+const BUILD = { reach: 140, apart: 0.18, rise: 0.9 } as const
 
-/** How many places round the ring its underside is measured at, to set the sand under it. */
-const SAND_SAMPLES = 72
+/** A card comes into view as the focus nears its tile: it fades in from `FAR` to `NEAR` metres before the tile, along
+ * the path. Wherever the camera stands, the card of the station in focus is whole. */
+const FAR = 30
+const NEAR = 8
+
 
 /** One station a package: where it is on the ring, and where it leads. */
 const STATIONS = PACKAGES.filter(pkg => pkg.items.length > 0).map(pkg => ({
@@ -111,14 +113,13 @@ function cssOnto(width: number, height: number, corners: readonly { x: number; y
   return `matrix3d(${[n[0], n[3], 0, n[6], n[1], n[4], 0, n[7], 0, 0, 1, 0, n[2], n[5], 0, n[8]].map(v => v!.toFixed(8)).join(',')})`
 }
 
-/** Swatch's home: one lane round a ring of tiles, and on every fifth tile a package's card standing, with its name,
+/** Swatch's home: one lane of tiles round a terrain, and at each station a package's card standing, with its name,
  * what it is and a way in. Scrolling (a touchpad, a wheel), dragging or the arrow keys ride the camera round, without
  * start or end, one station a gesture, easing in and out; a drag follows the pointer and, let go, glides on to the
- * card it was thrown toward. Enter opens that package. The cards are thread's, laid
- * into the world by the camera, so they come into view, grow and pass as the tiles do. The ring is the cards
- * package's Ring platform as its page shows it by default (bent tiles half a metre apart, its banking and its camera);
- * the home adds the cards, the camera, the ride and the land: sand in rings (motifs' `sandRound`), the ring lying on
- * its first crest. `?3d=off` forces the no-3D message, with the packages still
+ * card it was thrown toward. Enter opens that package. The cards are thread's, laid into the world by the camera, so
+ * they come into view, grow and pass as the tiles do. The terrain is the cards package's saved Home terrain
+ * (`TERRAINS.home`): its path, its tiles and its dunes, whose first crest runs under the path. The home adds the
+ * cards, the ride, the Ring's camera and its active tile. `?3d=off` forces the no-3D message, with the packages still
  * listed. With no package to ride to, it says so instead. */
 export function Home() {
   if (STATIONS.length === 0) return <p className="p-4 type-body">No packages to show.</p>
@@ -127,8 +128,12 @@ export function Home() {
 
 function Ride() {
   const router = useRouter()
-  const built = useMemo(() => buildRing(RINGS.ring, trialsOf(shownRing(RINGS.ring, RING_PICKED))), [])
-  /** The ring's active state as its page shows it; the home moves its tile to the card in view. */
+  /** The saved home terrain, with the world's ride settings for its width. */
+  const built = useMemo(() => {
+    const land = buildTerrain(TERRAINS.home)
+    return { ...land, ribbon: { width: land.width, thickness: land.thickness }, ride: cameraFor(land.width) }
+  }, [])
+  /** The Ring's active state as its page shows it; the home moves its tile to the card in view. */
   const homeActive = useMemo(() => activeOf(shownRing(RINGS.ring, RING_PICKED)), [])
   const host = useRef<HTMLDivElement>(null)
   const layer = useRef<HTMLDivElement>(null)
@@ -141,7 +146,7 @@ function Ride() {
   const [at, setAt] = useState(0)
   const here = STATIONS[at]!
   /** Where along the ring the first card's tile has its middle, which is where the camera's focus rests. */
-  const base = built.skin.length / 2
+  const base = stationsOf(built.path.length, built.skin.length, STATIONS.length).first
   /** Whether the tiles have built in: the cards come only after. */
   const [ready, setReady] = useState(false)
   /** Draws the ride as it is now; set once the ride is running. */
@@ -198,12 +203,12 @@ function Ride() {
 
   // The ring, drawn as tiles that rise into place the first time.
   useEffect(() => {
-    if (!stage || !typed || !built.ribbon || !built.surface) return
-    const made = makeTiles(stage, built.surface, { width: built.ribbon.width, thickness: built.ribbon.thickness, skin: built.skin, ground: 'world-ground', flat: built.flat }, colourOf)
+    if (!stage || !typed) return
+    const made = makeTiles(stage, built.surface, { width: built.ribbon.width, thickness: built.ribbon.thickness, skin: built.skin, ground: 'world-ground' }, colourOf)
     tiles.current = made
     stage.scene.add(made.object)
     const removeLight = light(stage, 1, LIGHT.bounce)
-    made.play('build', { reduced: window.matchMedia(REDUCED).matches, from: base - built.ride.behind, reach: 3 * (built.ride.behind + built.ride.ahead) })
+    made.play('build', { reduced: window.matchMedia(REDUCED).matches, from: base - built.ride.behind, reach: BUILD.reach, rise: BUILD.rise, spread: (BUILD.reach / built.skin.length) * BUILD.apart })
     let frame = 0
     const step = (now: number) => {
       const moving = made.step(now / 1000)
@@ -220,33 +225,31 @@ function Ride() {
     }
   }, [stage, typed, built, base])
 
-  // The land under the ring: sand whose crests run in rings, the first one under the ring, set as high as it can be
-  // with every tile's underside still over it. The ring leans, so its inner edge is what comes nearest the sand.
+  // The land under the path: the terrain's dunes, whose first crest runs under it, pressed into a bed where the tiles
+  // lie. Its field comes from a worker, so the tiles build in at once and the sand follows.
+  const field = useSandField(typed, 'home', built.path, built.surface, built.sand.range)
   useEffect(() => {
-    const [box, surface, ribbon] = [host.current, built.surface, built.ribbon]
-    if (!stage || !typed || !box || !surface || !ribbon) return
-    const frames = Array.from({ length: SAND_SAMPLES }, (_, i) => surface.frameAt((i / SAND_SAMPLES) * surface.length))
-    const middle = { x: frames.reduce((sum, f) => sum + f.at.x, 0) / frames.length, y: frames.reduce((sum, f) => sum + f.at.y, 0) / frames.length }
-    const sand = sandRound(surface.length / (2 * Math.PI))
-    const under = undersideOf(surface, ribbon.width, ribbon.thickness)
-    const drawn = makeSand(stage, sand, colourOf)
-    drawn.object.position.set(middle.x, middle.y, sandUnder(sand, under, middle))
+    const box = host.current
+    if (!stage || !typed || !box || !field) return
+    const { sand, surface, ribbon } = built
+    const clear = sandUnder(sand, undersideOf(surface, ribbon.width, ribbon.thickness), { x: 0, y: 0 }, field.field) + SAND_CLEAR
+    const drawn = makeSand(stage, sand, colourOf, field.field)
+    drawn.object.position.z = Math.min(sandBedded(sand, field.low, ribbon.thickness), clear)
     stage.scene.add(drawn.object)
     box.dataset.sand = drawn.object.position.z.toFixed(2)
+    redraw.current()
     stage.render()
     return () => {
       drawn.dispose()
       delete box.dataset.sand
     }
-  }, [stage, typed, built])
+  }, [stage, typed, built, field])
 
   // The ride: pushes move where the rider is going, the camera glides after it, and once nothing pushes it settles
   // on the nearest station.
   useEffect(() => {
     const [box, pad, cards, surface, ribbon] = [host.current, layer.current, board.current, built.surface, built.ribbon]
-    // The ring's own camera, as its page shows it by default: it sees the card on the tile in focus square on.
-    const squareOn = built.shotAt
-    if (!stage || !box || !pad || !cards || !surface || !ribbon || !squareOn) return
+    if (!stage || !box || !pad || !cards) return
     const grid = tileGrid(surface, ribbon, built.skin)
     const { ride } = built
     const n = STATIONS.length
@@ -255,6 +258,12 @@ function Ride() {
     const wrap = (s: number) => ((s % surface.length) + surface.length) % surface.length
     const stationOf = (s: number) => ((Math.round((s - base) / apart) % n) + n) % n
     let [s, target, frame] = [base, base, 0]
+    // The camera the terrain is saved with, and the terrain's shot of each station.
+    const camera = CAMERAS[TERRAINS.home.camera]
+    const shots = Object.values(TERRAINS.home.shots)
+    const stations = { first: base, apart }
+    const follows = follower(camera, base)
+    let last = 0
     /** The ride under way: from where and how fast it set out, to where, when, and for how long. */
     let travel: { from: number; speed: number; to: number; start: number; long: number } | null = null
     /** Where the rider is and how fast it goes, in metres a second, along the travel under way at `now`. */
@@ -279,7 +288,7 @@ function Ride() {
         s = to
         travel = null
       } else {
-        const long = Math.min(TRAVEL_MOST, TRAVEL + TRAVEL_MORE * Math.max(0, Math.abs(distance) / apart - 1))
+        const long = camera.travel * Math.min(TRAVEL_MOST, 1 + TRAVEL_MORE * Math.max(0, Math.abs(distance) / apart - 1))
         // Speed the other way, or so much it would overshoot, is not carried.
         let v = speed ?? going.speed
         v = Math.sign(v) !== Math.sign(distance) ? 0 : Math.sign(v) * Math.min(Math.abs(v), (1.5 * Math.abs(distance)) / long)
@@ -298,7 +307,7 @@ function Ride() {
     const tileOf = (station: number) => Math.floor((base + station * apart) / grid.long)
     let held: { id: number; x: number; y: number; at: number; v: number; from: number } | null = null
     const show = () => {
-      const shot = squareOn(wrap(s))
+      const shot = railShot(surface, stations, shots, camera, s, follows.at)
       tiles.current?.ride(wrap(s))
       tiles.current?.watch(wrap(s))
       stage.look(shot.from, shot.at, shot.up)
@@ -317,8 +326,9 @@ function Ride() {
         // so it reads square on however the ring bends. As its tile comes to the focus it rises a little off it and
         // hovers.
         const middleAt = base + i * apart
-        // Where the tile's top is under its middle: on the plate when the tiles lie flat, else on the path.
-        const f = built.flat ? flatPlate(surface, grid, Math.floor(middleAt / grid.long), 0) : surface.frameAt(middleAt)
+        // Where the tile's top is under its middle.
+        // The card stands straight up, as the camera's horizon is level, however its tile leans or climbs.
+        const f = { at: surface.frameAt(middleAt).at, up: { x: 0, y: 0, z: 1 } }
         // How far the focus is past the card's tile, the shorter way round: - before it, + past it.
         const past = ((((s - middleAt) % surface.length) + surface.length * 1.5) % surface.length) - surface.length / 2
         const close = Math.max(0, 1 - Math.abs(past) / HOVER_REACH)
@@ -340,14 +350,14 @@ function Ride() {
         const half = CARD_WIDTH / 2
         const corners = [point(half, tall), point(-half, tall), point(-half, 0), point(half, 0)].map(p => onScreen(stage, p, width, height))
         const middle = onScreen(stage, point(0, tall / 2), width, height)
-        const seen = middle && past < PASS && corners.every(Boolean) && middle.depth < FAR
+        const seen = middle && past < PASS && past > -FAR && corners.every(Boolean)
         card.style.visibility = seen ? 'visible' : 'hidden'
         card.inert = !seen
         card.dataset.near = String(i === near)
         card.dataset.hover = hover.toFixed(2)
         if (!seen) return
         card.style.transform = cssOnto(card.offsetWidth, card.offsetHeight, corners as { x: number; y: number }[])
-        card.style.opacity = String(Math.min(1, Math.max(0, (FAR - middle.depth) / (FAR - NEAR)), 1 - Math.max(0, past) / PASS))
+        card.style.opacity = String(Math.min(1, Math.max(0, (FAR + past) / (FAR - NEAR)), 1 - Math.max(0, past) / PASS))
         card.style.zIndex = String(Math.round(1000 - middle.depth))
       })
       pad.dataset.s = wrap(s).toFixed(2)
@@ -362,8 +372,13 @@ function Ride() {
         still = going.done
       }
       const easing = tiles.current?.step(now / 1000) ?? false
+      // Asked for less motion, the camera is where the rider is.
+      if (reduced.matches) follows.reset(s)
+      else follows.step(s, last ? (now - last) / 1000 : 0)
+      last = now
       show()
-      const done = still && !held && !easing
+      const done = still && !held && !easing && follows.settled
+      if (done) last = 0
       frame = done ? 0 : requestAnimationFrame(step)
       if (done) delete pad.dataset.riding
     }
@@ -479,14 +494,15 @@ function Ride() {
     if (ready) redraw.current()
   }, [ready])
 
-  const riding = !failed && built.problems.length === 0
+  // A terrain that breaks a rule is drawn all the same, so it is ridden all the same.
+  const riding = !failed
   const edge = 'pl-[calc(var(--bar)+1.5rem)] pr-6'
 
   return (
     <div className="relative h-full overflow-hidden select-none" style={{ background: colourOf('world-ground') }}>
-      <div ref={host} role="img" aria-label={`A ring of tiles with a station for each of ${STATIONS.length} packages`} hidden={!riding} className="absolute inset-0" />
+      <div ref={host} role="img" aria-label={`A terrain of tiles with a station for each of ${STATIONS.length} packages`} hidden={!riding} className="absolute inset-0" />
       {riding && (
-        <div ref={layer} role="region" aria-label="Ride the ring of packages: arrow keys move between stations, Enter opens one" tabIndex={0}
+        <div ref={layer} role="region" aria-label="Ride round the packages: arrow keys move between stations, Enter opens one" tabIndex={0}
           className="absolute inset-0 cursor-grab touch-none outline-none active:cursor-grabbing focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset data-auto:focus-visible:ring-0" />
       )}
       <div ref={board} hidden={!riding} className="pointer-events-none absolute inset-0 isolate [perspective:none]">
@@ -547,7 +563,7 @@ function Ride() {
         // The whole window, over the wheel menu too: nothing to steer until the ring is here. The menu arrives once it
         // has faded out and gone, so its arrival is seen.
         <div {...{ [HOLDS_MENU]: '' }} aria-hidden={!loading} className={cn('fixed inset-0 z-50 transition-opacity duration-(--time-arrive) ease-(--ease-out)', !loading && 'pointer-events-none opacity-0')}>
-          <Loading label="Opening the ring" />
+          <Loading label="Opening the terrain" />
         </div>
       )}
     </div>

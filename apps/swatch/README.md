@@ -16,13 +16,12 @@ the new data back with `set`, and the controls take their values from it.
 
 ## Its home
 
-Its home, `/`, is the cards' Ring platform as its page shows it by default (bent tiles 0.5 m apart, banked 16°), with a
-card for each package standing upright on it, evenly apart round the ring: the tiles build in first, then the cards
-arrive; scrolling, dragging or the arrow keys ride round without end, the camera stands on the ring behind the tile in
-focus and looks level at its card, so the card is seen straight on, and settles on the nearest card's tile, whose card
-hovers over it, and the card's button or Enter opens that package (`components/Home.tsx`). Under the ring is land:
-motifs' sand with its crests in rings (`sandRound`), the ring lying on the first crest, set as high as it goes with
-every tile still over it (`sandUnder`).
+Its home, `/`, rides the cards' saved Home terrain (`TERRAINS.home`, shown at `/cards/terrain/home`): one lane of
+tiles round a blob, rising and falling, on dunes whose first crest runs under it, with a package's card standing
+upright at each station. The tiles build in first, then the cards arrive, and the sand follows once its field is made;
+scrolling, dragging or the arrow keys ride round without end, the camera goes from one station's shot to the next on a
+rail of its own (Cameras, in the cards README), and settles on the nearest card's tile, whose card hovers over it, and
+the card's button or Enter opens that package (`components/Home.tsx`).
 
 ## Pages beside the items
 

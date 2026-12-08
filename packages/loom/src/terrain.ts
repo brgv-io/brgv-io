@@ -1,3 +1,4 @@
+import { fieldFrom } from './field.ts'
 import { STEP, type Frame, type Path } from './path.ts'
 import type { SandField } from './sand.ts'
 import type { Point, Xyz } from './space.ts'
@@ -206,40 +207,28 @@ export function steepestClimb(path: Path, every = 1): number {
   return Math.asin(Math.min(1, most))
 }
 
-/** Square metres added to a distance squared, so that a place on the path itself has a weight that can be counted. */
-const NEAR = 0.01
+/** What `lineOf` reads a lean from: a surface along the same path, whose left leans as what lies on the path does. */
+type Leaning = { frameAt(s: number): { readonly left: Xyz } }
+
+/** A path's line for `fieldFrom`: its places every `TERRAIN.every` metres, as x, y, z and tilt one after another.
+ * The tilt is how much `surface`, which lies along the path, rises for each metre to its left; 0 without one. */
+export function lineOf(path: Path, surface?: Leaning): Float32Array {
+  const count = Math.max(8, Math.round(path.length / TERRAIN.every))
+  const line = new Float32Array(count * 4)
+  for (let i = 0; i < count; i++) {
+    const s = (i / count) * path.length
+    const { at } = path.frameAt(s)
+    const left = surface?.frameAt(s).left
+    line.set([at.x, at.y, at.z, left ? left.z / Math.max(1e-6, Math.hypot(left.x, left.y)) : 0], 4 * i)
+  }
+  return line
+}
 
 /** What a path gives the sand so that its first crest runs under the path: for each cell of a square `span` metres
  * across, centred on x 0, y 0, how far the cell is from the path seen from above (+ to its left, - to its right, so
- * that the number passes smoothly through 0 on the path), and how high the path is at its
- * nearest place, over the path's lowest. */
-export function fieldOf(path: Path, span: number, cells: number = TERRAIN.cells): SandField {
-  const count = Math.max(8, Math.round(path.length / TERRAIN.every))
-  const line = Array.from({ length: count }, (_, i) => path.frameAt((i / count) * path.length).at)
-  const low = Math.min(...line.map(p => p.z))
-  const data = new Float32Array(cells * cells * 2)
-  for (let j = 0; j < cells; j++) {
-    for (let i = 0; i < cells; i++) {
-      const [x, y] = [((i + 0.5) / cells - 0.5) * span, ((j + 0.5) / cells - 0.5) * span]
-      // The height is shared between the places near the cell, the nearest by far the most, so that it does not jump
-      // where the nearest place changes from one side of the blob to another.
-      let [best, side, lifts, weights] = [Infinity, 1, 0, 0]
-      for (let k = 0; k < count; k++) {
-        const [a, b] = [line[k]!, line[(k + 1) % count]!]
-        const [dx, dy] = [b.x - a.x, b.y - a.y]
-        const t = Math.min(1, Math.max(0, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)))
-        const d = (x - a.x - dx * t) ** 2 + (y - a.y - dy * t) ** 2
-        const weight = 1 / (d + NEAR) ** 3
-        lifts += weight * (a.z + (b.z - a.z) * t - low)
-        weights += weight
-        if (d < best) [best, side] = [d, dx * (y - a.y) - dy * (x - a.x) >= 0 ? 1 : -1]
-      }
-      data[2 * (j * cells + i)] = side * Math.sqrt(best)
-      data[2 * (j * cells + i) + 1] = lifts / weights
-    }
-  }
-  return { cells, span, data }
-}
+ * that the number passes smoothly through 0 on the path), how high the path is near it, over the path's lowest, and
+ * how `surface`, lying on the path, leans there. */
+export const fieldOf = (path: Path, span: number, cells: number = TERRAIN.cells, surface?: Leaning): SandField => fieldFrom(lineOf(path, surface), span, cells)
 
 /** A path's line seen from above, as points every `every` metres. */
 export const planOf = (path: Path, every = 1): Point[] =>

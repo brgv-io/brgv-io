@@ -14,6 +14,7 @@ export const SAND_FIELD: Sand = {
   haze: { height: 2 },
   light: { swatch: 'blue', strength: 1 },
   body: 'line',
+  surface: 'texture',
 }
 
 /** The sand a round platform lies on: its crests run in rings, the first one `radius` metres out, under the platform,

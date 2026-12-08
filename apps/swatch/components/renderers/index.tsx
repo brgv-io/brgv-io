@@ -1,6 +1,9 @@
-import type { ComponentType } from 'react'
+'use client'
+import { useMemo, type ComponentType } from 'react'
 import type { Kind } from '@brgv/item'
 import { AgentView, CastView } from './AgentView'
+import { buildTerrain, CAMERAS, TERRAINS, type Terrain } from '@brgv/cards'
+import { CameraView } from './CameraView'
 import { CardView } from './CardView'
 import { ColourView } from './ColourView'
 import { CommandView } from './CommandView'
@@ -12,6 +15,7 @@ import { LoadingView } from './LoadingView'
 import { LogoView } from './LogoView'
 import { LookView } from './LookView'
 import { MotionView } from './MotionView'
+import { RideView } from './RideView'
 import { RingView } from './RingView'
 import { RuleView } from './RuleView'
 import { SandView } from './SandView'
@@ -25,6 +29,8 @@ function LayoutView({ data }: { data: unknown }) {
   const kind = (data as { kind?: string }).kind
   if (kind === 'sphere') return <SphereView data={data} />
   if (kind === 'ring') return <RingView data={data} />
+  if (kind === 'camera') return <CameraView data={data} />
+  if (kind === 'terrain' && ['shots', 'ride'].includes((data as Terrain).step)) return <TerrainRide terrain={data as Terrain} />
   if (kind === 'terrain') return <TerrainView data={data} />
   return <CardView data={data} />
 }
@@ -32,6 +38,17 @@ function LayoutView({ data }: { data: unknown }) {
 /** A piece of the world is drawn by its own view: the sand as the ground it is, any other element as an object to turn. */
 function PieceView({ data }: { data: unknown }) {
   return (data as { dunes?: unknown }).dunes ? <SandView data={data} /> : <ElementView data={data} />
+}
+
+/** A terrain's last two steps, seen through a camera. Shots: the frame rides to the station whose shot is being set
+ * and rests there. Ride: it goes from shot to shot, on the rail of the camera the terrain is saved with. */
+function TerrainRide({ terrain }: { terrain: Terrain }) {
+  const { step, station, camera, shots, ...shape } = terrain
+  const made = JSON.stringify(shape)
+  const built = useMemo(() => buildTerrain({ ...TERRAINS.blob, ...(JSON.parse(made) as typeof shape) }), [made])
+  const framed = JSON.stringify(shots)
+  const list = useMemo(() => Object.values(JSON.parse(framed) as Terrain['shots']), [framed])
+  return <RideView key={made} built={built} made={made} camera={CAMERAS[camera]} shots={list} rest={step === 'shots' ? Number(station) - 1 : undefined} />
 }
 
 /** Which renderer draws each kind of item: one for every kind in the item contract's `KINDS`, and no other, which the

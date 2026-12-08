@@ -27,8 +27,6 @@ const EDGE_BAND = 24
 const EDGE_LIFT = 8
 // A control has changed the picture when more than this share of the canvas's pixels differ.
 const CHANGED = 0.01
-// How far round the home page's ring its lane is, in metres.
-const RING_LENGTH = 200
 
 const answers = async () => { try { return (await fetch(BASE, { signal: AbortSignal.timeout(2000) })).ok } catch { return false } }
 if (await answers()) {
@@ -724,10 +722,10 @@ try {
   // and the first card faces the rider; the arrow keys, the wheel and a number ride to the stations and settle before
   // a card, one station a scroll; a card's button opens its package; nothing scrolls sideways at phone width.
   const fromHome = page.logs.length
-  const RING = `document.querySelector('[role=region][aria-label^="Ride the ring"]')`
-  const ringAt = `${RING}.dataset.s`
+  const RING = `document.querySelector('[role=region][aria-label^="Ride round the packages"]')`
   const nearCard = `document.querySelector('[data-slot=card][data-near=true]')`
-  const settledAt = (s, tries = 60) => until(`${ringAt} === ${JSON.stringify(s)} && !('riding' in ${RING}.dataset)`, tries)
+  // At rest on station k, counted from 0 (-1 is the last): the ride has stopped and that station's card is the near one.
+  const settledOn = (k, tries = 60) => until(`!('riding' in ${RING}.dataset) && [...document.querySelectorAll('[data-slot=card]')].at(${k}) === ${nearCard}`, tries)
   const lowerShare = shot => {
     let n = 0
     for (let y = Math.floor(shot.height * 0.75); y < shot.height; y++) for (let x = 0; x < shot.width; x++) if (shot.at(x, y).some(v => v > 8)) n++
@@ -736,37 +734,34 @@ try {
   await page.resize(LAPTOP.width, LAPTOP.height)
   const shownFrom = Date.now()
   await page.goto(`${BASE}/`)
-  const LOADING = `document.querySelector('[role=status][aria-label="Opening the ring"]')`
+  const LOADING = `document.querySelector('[role=status][aria-label="Opening the terrain"]')`
   check(await page.run(`!!${LOADING} && !${LOADING}.hasAttribute('data-typed') && ${LOADING}.querySelectorAll('svg use[data-l]').length === 4`), 'the home page opens on the loading screen, where brgv is typed a letter at a time')
-  check(await until(`!!document.querySelector('[role=img]')?.dataset.backend && !!${RING}`, 80), 'the home page opens the stage, with the ring to ride over it')
+  check(await until(`!!document.querySelector('[role=img]')?.dataset.backend && !!${RING}`, 80), 'the home page opens the stage, with the terrain to ride over it')
   check(await until(`!${LOADING}`, 80) && Date.now() - shownFrom >= 2500, 'the loading screen stays its 3 s, then leaves once the stage is open')
   await wait(3500)
   await page.run(`${NAV}.style.visibility = 'hidden'`)
   const homeStart = await page.shot()
   const ground = lowerShare(homeStart)
-  check(ground > 0.3 && await settledAt('5.00'), `the ring's tiles have built in under the rider (${(ground * 100).toFixed(0)}% of the lowest quarter is tiles), resting on the first card's tile`)
+  check(ground > 0.3 && await settledOn(0), `the terrain's tiles have built in under the rider (${(ground * 100).toFixed(0)}% of the lowest quarter is tiles), resting on the first card's tile`)
   check(await page.run(`${nearCard}?.getAttribute('aria-label') === 'Station 1: thread' && ${nearCard}.dataset.hover === '0.50' && [...document.querySelectorAll('[data-slot=card]:not([data-near=true])')].every(c => c.dataset.hover === '0.00') && getComputedStyle(${nearCard}).visibility === 'visible' && ${nearCard}.getBoundingClientRect().width > 150`), 'once the tiles are in, thread’s card stands on its tile’s middle, square to the view, hovering 0.5 m over it, near enough to read')
   page.save(picture('home-desktop.png'), homeStart.png)
   await page.run(`${NAV}.style.visibility = ''`)
-  // The stations stand evenly round the ring's lane, one a package, the first 5 m along it.
+  // A station a package, in the bar's order, round the terrain's lane.
   const stations = await page.run(`[...document.querySelectorAll('[data-slot=card]')].map(c => c.getAttribute('aria-label').replace(/^Station \\d+: /, ''))`)
-  const apart = RING_LENGTH / stations.length
-  const station = k => (((5 + k * apart) % RING_LENGTH + RING_LENGTH) % RING_LENGTH).toFixed(2)
-  const metres = `${+apart.toFixed(2)} m`
   await page.run(`${RING}.focus()`)
   await page.press('ArrowRight')
-  check(await settledAt(station(1)) && await page.run(`${nearCard}?.getAttribute('aria-label') === 'Station 2: ${stations[1]}' && document.querySelector('main [aria-live]').textContent.startsWith('Station 2 of ${stations.length}: ${stations[1]}')`), `the right arrow rides to the next station, ${metres} on, and the ${stations[1]} card is the near one`)
+  check(await settledOn(1) && await page.run(`${nearCard}?.getAttribute('aria-label') === 'Station 2: ${stations[1]}' && document.querySelector('main [aria-live]').textContent.startsWith('Station 2 of ${stations.length}: ${stations[1]}')`), `the right arrow rides to the next station, and the ${stations[1]} card is the near one`)
   const [ringX, ringY] = [LAPTOP.width * 0.75, LAPTOP.height * 0.85]
   await page.wheel(ringX, ringY, 0, 300)
-  check(await settledAt(station(2)), `one scroll rides one station on, ${metres}, and settles before the ${stations[2]} card`)
+  check(await settledOn(2), `one scroll rides one station on, and settles before the ${stations[2]} card`)
   await page.press('1')
-  check(await settledAt(station(0)), `the 1 key rides back to the ${stations[0]} card, the shorter way round`)
+  check(await settledOn(0), `the 1 key rides back to the ${stations[0]} card, the shorter way round`)
   await page.wheel(ringX, ringY, 0, -1000)
-  check(await settledAt(station(-1)), 'one scroll back, however far, rides one station back, past the start, round the ring without end')
+  check(await settledOn(-1), 'one scroll back, however far, rides one station back, past the start, round the lane without end')
   await page.wheel(ringX, ringY, 0, 300)
-  await settledAt(station(0))
+  await settledOn(0)
   await page.press('ArrowRight')
-  await settledAt(station(1))
+  await settledOn(1)
   const open = await page.run(`(r => [r.x + r.width / 2, r.y + r.height / 2])(${nearCard}.querySelector('a').getBoundingClientRect())`)
   await page.click(...open)
   check(await until(`location.pathname === '/logo/look/main'`), 'pressing Open on logo’s card goes to its first item')

@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { SAND_TILT, SAND_VIEW, describeSand, makeSand, openStage, sandView, type Sand, type SandAngle, type Stage } from '@brgv/loom'
+import { SAND_TILT, SAND_VIEW, describeSand, makeSand, openStage, sandView, type DrawnSand, type Sand, type SandAngle, type Stage } from '@brgv/loom'
 import { colourOf } from '@brgv/thread'
 
 const NO_3D = '3D can’t run in this browser.'
@@ -51,16 +51,24 @@ export function SandView({ data }: { data: unknown }) {
     }
   }, [])
 
+  const drawn = useRef<DrawnSand | null>(null)
   useEffect(() => {
     const box = host.current
     if (!stage || !box) return
-    const drawn = makeSand(stage, sand, colourOf)
-    Object.assign(box.dataset, { sheets: String(drawn.sheets), triangles: String(drawn.triangles) })
-    stage.scene.add(drawn.object)
+    // A change of numbers goes to the sand that is there; only another kind of sand is made again.
+    if (!drawn.current?.update(sand)) {
+      drawn.current?.dispose()
+      drawn.current = makeSand(stage, sand, colourOf)
+      stage.scene.add(drawn.current.object)
+    }
+    Object.assign(box.dataset, { sheets: String(drawn.current.sheets), triangles: String(drawn.current.triangles) })
     const view = sandView(sand, angle.current)
     stage.look(view.from, view.at)
-    return () => drawn.dispose()
   }, [stage, sand])
+  useEffect(() => () => {
+    drawn.current?.dispose()
+    drawn.current = null
+  }, [stage])
 
   const turnTo = (next: SandAngle) => {
     angle.current = { turn: next.turn, tilt: Math.max(SAND_TILT.least, Math.min(SAND_TILT.most, next.tilt)) }

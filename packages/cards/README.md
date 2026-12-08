@@ -17,6 +17,7 @@ What swatch lists, at `/cards/<item id>`: a section for each kind of item (what 
 | `card` › Möbius | Closed paths whose surface makes half twists. |
 | `card` › Platforms | Places rather than paths: spheres and rings of tiles. |
 | `card` › Terrain | Land made in steps: an outline, a path over it, then tiles and dunes. |
+| `card` › Cameras | How the camera rides between stations: from one shot to the next on a rail of its own. |
 | `rule` | The world’s rules: how every card is built, and what a card may not do. |
 | `rule` › Worked out | Rules the engine applies to every card: its lean, its easing, its camera. |
 | `rule` › Enforced | Limits a card is refused for breaking. |
@@ -34,6 +35,7 @@ card, each with its example cards:
 | `sphere` | How many tiles go round its equator | `src/sphere/sphere.ts` |
 | `ring` | How many tiles go round one lane closed on a circle | `src/ring/ring.ts` |
 | `terrain` | A blob's outline, its crests, and the land laid on it | `src/terrain/terrain.ts` |
+| `camera` | How the home's camera rides between stations' shots: its travel, the rail's swing and lift, and its lag | `src/camera/camera.ts` |
 
 The world's rules, every number in one place, are `src/rules.ts`, with what follows from them in `src/world.ts`.
 `src/ride.ts` holds the viewer's own settings for a card (how it is drawn, its effect, its view), which are not rules.
@@ -88,3 +90,33 @@ rides, is banked 16° instead (`RING_PICKED`).
 A card says only where a path goes. How it gets there (easing, lean, camera) and what is allowed are the world's
 rules, each number in one place: `packages/cards/src/rules.ts`. Swatch lists them under cards, rule. A card may also
 say how many half twists its surface makes (`twists`); where the twist happens is a rule (`TWIST_PLACE`).
+
+## Terrain
+
+A terrain is made in three steps, each seen by itself on one page, `/cards/terrain/blob`. An item can say it is made
+in steps (`steps` in the item contract): swatch then shows the steps in order as a stepper, with Back and Next, and
+under it only the controls of the step it is on (`components/Stepper.tsx`). The terrain has controls for each step (`packages/cards/src/terrain/terrain.ts`; the maths in `loom/src/terrain.ts`). **Outline:** a
+blob, a circle pushed in and out by a few seeded waves (`blobRadius`), sized so that the path is a whole number of
+tiles round; where it bends tighter than the tightest-bend rule it is drawn in red and says so, but is still built.
+**Path:** the outline in space, rising and falling as its crest says (`crestHeight`, `blobPath`, a `Path` like any
+other). **Land:** tiles laid along the path, leaning into its bends, on sand whose first crest runs under the path:
+the path gives the sand a field (`fieldOf`, a `SandField`: how far each place is from the path and how high the path
+is there), and `makeSand` bends its sheet by it. The field is the slow part, so swatch makes it in a worker
+(`apps/swatch/workers/field.ts`, running `loom/src/field.ts`, which stands alone): the tiles change at once and the
+sand follows, and no control waits. A path steeper than 30° is said as a problem too. The sand is drawn as grains or as a texture (`dunes.surface`), and under the tiles it is pressed into a bed that leans as they lean (`Sand.bed`), so they rest in it. A terrain worth keeping is saved by name in `TERRAINS` and gets its own card under Terrain; swatch's home rides `TERRAINS.home`. Every number is provisional.
+
+## Cameras
+
+The home's camera does not ride the tiles' path. Each station has a **shot**, the terrain's own (`Terrain.shots`, set
+on the terrain's Shots step, one station at a time): where the camera stands, said from the station's tile on the
+level (`turn` round it from straight behind, `away`, `height`) and how high over the tile it looks (`aim`). Between
+two stations the camera travels a **rail** of its own from one shot to the next (`railShot` in
+`packages/cards/src/camera/camera.ts`): the straight line between the two places, bowed out from the middle of the
+land (`swing`) and raised half way (`lift`), while what it looks at goes from one station's aim to the next. The
+horizon is always level, and the home's cards stand straight up. A camera is a saved thing with a page under Cameras,
+`/cards/camera/home` (`CAMERAS`): how long the ride between stations takes (`travel`), the rail's `swing` and `lift`,
+and `lag`, how long the camera takes to catch up (`follower`), its aim going first. Its page rides a saved terrain
+from shot to shot (`components/renderers/RideView.tsx`); which terrain is the frame's choice. A terrain names the
+camera it is ridden with (`camera`), and its last step, Ride, shows it. A step of an item can set the same controls
+for each of several parts, one at a time (`Step.pick` in the item contract), which is how the Shots step shows one
+station's shot. `CAMERAS.direct` goes straight from shot to shot, to compare with. Every number is provisional.

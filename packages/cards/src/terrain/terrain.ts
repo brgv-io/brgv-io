@@ -1,11 +1,23 @@
-import { SAND, blobPath, fieldOf, planOf, steepestClimb, surfaceAlong, tighterThan, tightestBend, type Along, type Blob, type Crest, type Path, type Point, type Sand, type SandField, type Segments } from '@brgv/loom'
+import { SAND, SAND_SURFACES, blobPath, fieldOf, planOf, steepestClimb, surfaceAlong, tighterThan, tightestBend, type Along, type Blob, type Crest, type Path, type Point, type Sand, type SandField, type Segments } from '@brgv/loom'
 import { controlsFor, z, type Item, type Steps } from '@brgv/item'
 import { SEGMENTS, TILE_THICKNESS, sandRound } from '@brgv/motifs'
+import { CAMERA_NAMES, SHOT, type CameraName, type Shot, type Stations } from '../camera/camera.ts'
 import { MAX_LEAN_RULE, TILE, tightestFor, widthOf } from '../world.ts'
 
 /** The steps a terrain is made in, each seen by itself: the blob's outline from above; the outline as a path in
- * space, rising and falling; and the land, tiles laid along the path and dunes whose first crest runs under it. */
-export const TERRAIN_STEPS = ['outline', 'path', 'land'] as const
+ * space, rising and falling; the land, tiles laid along the path and dunes whose first crest runs under it; the
+ * shots, how each station is framed; and the ride, from shot to shot through the terrain's camera. */
+export const TERRAIN_STEPS = ['outline', 'path', 'land', 'shots', 'ride'] as const
+
+/** A terrain's stations: five, evenly round the path, the first a fifth of the way round. Provisional. */
+export const TERRAIN_STATIONS = ['1', '2', '3', '4', '5'] as const
+export type TerrainStation = (typeof TERRAIN_STATIONS)[number]
+const FIRST_STATION = 1
+
+/** Where `count` stations are along a path `length` metres round with tiles `tile` metres long: each on the middle
+ * of a tile. A terrain has five; a ride with another number spaces its own the same way. */
+export const stationsOf = (length: number, tile: number, count: number = TERRAIN_STATIONS.length): Stations =>
+  ({ first: tile / 2 + FIRST_STATION * (length / count), apart: length / count })
 
 export type TerrainStep = (typeof TERRAIN_STEPS)[number]
 
@@ -32,7 +44,14 @@ export interface Terrain {
     readonly height: number
     readonly length: number
     readonly wander: number
+    /** How the sand itself is drawn: as grains or as a texture. */
+    readonly surface: Sand['surface']
   }
+  /** Step 4: how each station is framed, and which station's shot is being set (a viewer's, not the terrain's). */
+  readonly shots: Readonly<Record<TerrainStation, Shot>>
+  readonly station: TerrainStation
+  /** Step 5: which of the saved cameras it is ridden with. The camera's own numbers are set on the camera's page. */
+  readonly camera: CameraName
 }
 
 const DEGREE = Math.PI / 180
@@ -86,14 +105,14 @@ export function buildTerrain(terrain: Terrain): BuiltTerrain {
   const base = sandRound(0)
   // Wide enough that the dunes are whole a crest's length past the path.
   const range = Math.ceil((2 * (reach + terrain.dunes.length)) / SAND.edge / 10) * 10
-  const sand: Sand = { ...base, says: 'Dunes whose first crest runs under a path.', range, dunes: { height: terrain.dunes.height, length: terrain.dunes.length }, crests: { ...base.crests, wander: terrain.dunes.wander } }
+  const sand: Sand = { ...base, says: 'Dunes whose first crest runs under a path.', range, dunes: { height: terrain.dunes.height, length: terrain.dunes.length }, crests: { ...base.crests, wander: terrain.dunes.wander }, surface: terrain.dunes.surface, bed: { width, tilt: 0 } }
   let field: SandField | null = null
   return {
     path, plan, reach, tightest, allowed, tight, surface, width,
     thickness: TILE_THICKNESS,
     skin: { ...SEGMENTS, lanes: 1, gap: terrain.tiles.gap },
     sand,
-    field: () => (field ??= fieldOf(path, range)),
+    field: () => (field ??= fieldOf(path, range, undefined, surface)),
     problems: steep > STEEPEST
       ? [`The path climbs as steep as ${Math.round(steep / DEGREE)}°, and it climbs no steeper than ${STEEPEST_DEGREES}°. Rise less, in fewer waves, or put more tiles round it.`]
       : tight.length
@@ -110,11 +129,14 @@ export const TERRAIN_BLOB: Terrain = {
   blob: { seed: 1, lobes: 3, depth: 0.25 },
   crest: { rise: 6, waves: 2, seed: 1 },
   tiles: { bank: 10, gap: 0.5 },
-  dunes: { height: 12, length: 60, wander: 10 },
+  dunes: { height: 12, length: 60, wander: 10, surface: 'texture' },
+  shots: { 1: SHOT, 2: SHOT, 3: SHOT, 4: SHOT, 5: SHOT },
+  station: '1',
+  camera: 'home',
 }
 
 const terrainControls = (terrain: Terrain) => controlsFor(terrain, {
-  step: z.enum(TERRAIN_STEPS).meta({ title: 'Step', description: 'Which step of making the terrain is shown: the blob’s outline from above, the outline as a path in space, or the land, with tiles on the path and dunes round it.' }),
+  step: z.enum(TERRAIN_STEPS).meta({ title: 'Step', description: 'Which step of making the terrain is shown: the blob’s outline from above, the outline as a path in space, the land, with tiles on the path and dunes round it, the shot of each station, or the ride from shot to shot.' }),
   around: z.number().min(SMALLEST_TERRAIN).max(LARGEST_TERRAIN).multipleOf(1).meta({ title: 'Tiles round', description: 'How many 10 m tiles go round the path. The blob is sized to fit them exactly.' }),
   'blob.seed': z.number().min(1).max(99).multipleOf(1).meta({ title: 'Seed', description: 'Which blob of the many. The same seed is always the same blob.' }),
   'blob.lobes': z.number().min(1).max(6).multipleOf(1).meta({ title: 'Lobes', description: 'How many waves push the circle in and out. One is an oval; more make more bays and headlands.' }),
@@ -127,6 +149,15 @@ const terrainControls = (terrain: Terrain) => controlsFor(terrain, {
   'dunes.height': z.number().min(0).max(40).multipleOf(1).meta({ title: 'Dune height (m)', description: 'How high a crest stands over the troughs. The first crest runs under the path, at this height all along.' }),
   'dunes.length': z.number().min(30).max(200).multipleOf(5).meta({ title: 'Dune length (m)', description: 'How far one crest is from the next, going away from the path.' }),
   'dunes.wander': z.number().min(0).max(40).multipleOf(1).meta({ title: 'Dune wander (m)', description: 'How far the other crests stray from the path’s shape. The crest under the path never strays.' }),
+  'dunes.surface': z.enum(SAND_SURFACES).meta({ title: 'Sand surface', description: 'How the sand itself is drawn: as grains, points of light on black, or as a texture, a rippled surface with only the glow over its crests as haze.' }),
+  station: z.enum(TERRAIN_STATIONS).meta({ title: 'Station', description: 'Which station’s shot is being set. The frame rides there.' }),
+  ...Object.fromEntries(TERRAIN_STATIONS.flatMap(n => [
+    [`shots.${n}.turn`, z.number().min(-180).max(180).multipleOf(5).meta({ title: 'Turn (°)', description: `How far round station ${n}’s tile the camera stands, from straight behind it. Above 0 is round to the path’s left, below 0 to its right.` })],
+    [`shots.${n}.away`, z.number().min(8).max(80).multipleOf(1).meta({ title: 'Away (m)', description: `How far from station ${n}’s tile the camera stands.` })],
+    [`shots.${n}.height`, z.number().min(0.5).max(40).multipleOf(0.5).meta({ title: 'Height (m)', description: `How high over station ${n}’s tile the camera stands. From behind, over a hump, it is raised further until it sees the tile.` })],
+    [`shots.${n}.aim`, z.number().min(0).max(12).multipleOf(0.5).meta({ title: 'Aim (m)', description: `How high over station ${n}’s tile the camera looks.` })],
+  ])),
+  camera: z.enum(CAMERA_NAMES).meta({ title: 'Camera', description: 'Which saved camera the terrain is ridden with. A camera’s own numbers are set on its page, under Cameras.' }),
 })
 
 /** The terrain's steps, in order, each with the controls that are its own. */
@@ -135,13 +166,35 @@ export const TERRAIN_STEPPED: Steps = {
   steps: [
     { value: 'outline', title: 'Outline', says: 'Shape the blob. Its outline is the path the terrain is built on.', controls: ['around', 'blob.seed', 'blob.lobes', 'blob.depth'] },
     { value: 'path', title: 'Path', says: 'See the outline in space, and set how its crest rises and falls.', controls: ['crest.rise', 'crest.waves', 'crest.seed'] },
-    { value: 'land', title: 'Land', says: 'Lay tiles along the path, and dunes whose first crest runs under it.', controls: ['tiles.bank', 'tiles.gap', 'dunes.height', 'dunes.length', 'dunes.wander'] },
+    { value: 'land', title: 'Land', says: 'Lay tiles along the path, and dunes whose first crest runs under it.', controls: ['tiles.bank', 'tiles.gap', 'dunes.height', 'dunes.length', 'dunes.wander', 'dunes.surface'] },
+    { value: 'shots', title: 'Shots', says: 'Frame each station: where the camera stands and where it looks, with the horizon level.', controls: [],
+      pick: { control: 'station', controls: Object.fromEntries(TERRAIN_STATIONS.map(n => [n, ['turn', 'away', 'height', 'aim'].map(part => `shots.${n}.${part}`)])) } },
+    { value: 'ride', title: 'Ride', says: 'Ride from shot to shot, on the rail of the camera it is saved with.', controls: ['camera'] },
   ],
 }
 
 export const terrainItem = (id: string, name: string, says: string, terrain: Terrain): Item<Terrain> =>
   ({ id: `terrain/${id}`, name, kind: 'card', group: 'Terrain', says, data: terrain, controls: terrainControls(terrain), steps: TERRAIN_STEPPED })
 
+/** The terrain swatch's home rides: the first terrain with a crest that rises 22 m three times a lap. Saved from its
+ * page; it opens on the land. Every number is provisional. */
+export const TERRAIN_HOME: Terrain = {
+  ...TERRAIN_BLOB,
+  step: 'land',
+  crest: { rise: 22, waves: 3, seed: 36 },
+  shots: {
+    1: { turn: 25, away: 24, height: 6, aim: 4 },
+    2: { turn: -30, away: 26, height: 6, aim: 4 },
+    3: { turn: 20, away: 24, height: 7, aim: 4 },
+    4: { turn: -20, away: 26, height: 6, aim: 4 },
+    5: { turn: 35, away: 24, height: 7, aim: 4 },
+  },
+}
+
+/** The saved terrains, by name. */
+export const TERRAINS = { blob: TERRAIN_BLOB, home: TERRAIN_HOME } satisfies Record<string, Terrain>
+
 export const terrainItems = [
-  terrainItem('blob', 'Terrain', 'A terrain made in three steps: a blob’s outline, the outline as a path that rises and falls, then tiles on the path and dunes whose first crest runs under it.', TERRAIN_BLOB),
+  terrainItem('blob', 'Terrain', 'A terrain made in three steps: a blob’s outline, the outline as a path that rises and falls, then tiles on the path and dunes whose first crest runs under it.', TERRAINS.blob),
+  terrainItem('home', 'Home terrain', 'The terrain swatch’s home rides: forty tiles round the first blob, its crest rising 22 m three times a lap, with a package standing at each station.', TERRAINS.home),
 ]

@@ -1,7 +1,8 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { buildTerrain, type Terrain } from '@brgv/cards'
-import { LIGHT, light, makeSand, makeTiles, openStage, ribbon, sandUnder, undersideOf, type Stage, type Xyz } from '@brgv/loom'
+import { LIGHT, light, makeSand, makeTiles, openStage, ribbon, SAND_CLEAR, sandBedded, sandUnder, undersideOf, type DrawnSand, type Stage, type Xyz } from '@brgv/loom'
+import { useSandField } from '@/lib/field'
 import { colourOf } from '@brgv/thread'
 
 const NO_3D = '3D can’t run in this browser.'
@@ -106,13 +107,8 @@ export function TerrainView({ data }: { data: unknown }) {
       const tiles = makeTiles(stage, built.surface, { width: built.width, thickness: built.thickness, skin: built.skin, ground: 'world-ground' }, colourOf)
       tiles.play('none')
       tiles.watch(null)
-      const field = built.field()
-      const under = undersideOf(built.surface, built.width, built.thickness)
-      const sand = makeSand(stage, built.sand, colourOf, field)
-      sand.object.position.z = sandUnder(built.sand, under, { x: 0, y: 0 }, field)
-      stage.scene.add(tiles.object, sand.object)
-      box.dataset.sand = sand.object.position.z.toFixed(2)
-      cleanups.push(light(stage, 1, LIGHT.bounce), () => tiles.dispose(), () => sand.dispose(), () => { delete box.dataset.sand })
+      stage.scene.add(tiles.object)
+      cleanups.push(light(stage, 1, LIGHT.bounce), () => tiles.dispose())
     }
     box.dataset.step = step
     look(stage, angle.current)
@@ -123,6 +119,42 @@ export function TerrainView({ data }: { data: unknown }) {
     // `look` reads only what `built` and `rise` hold.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, built, step, flat, rise])
+
+  // The sand's field is the slow part of a terrain, so a worker makes it and the page never waits: the tiles change at
+  // once and the sand follows. A field is kept for as long as the path and the sand's range stay the same.
+  const wanted = step === 'land'
+  const range = built.sand.range
+  // What a field is made from: the path's shape, how the tiles lean, and how far the sand reaches.
+  const fresh = useSandField(wanted, JSON.stringify([terrain.around, terrain.blob, terrain.crest, terrain.tiles.bank, range]), built.path, built.surface, range)
+
+  // The sand, under the tiles: made again when its field or its dunes change. While a new field is on its way the
+  // sand before it stays.
+  const [sandOf, surface, width, thickness] = [built.sand, built.surface, built.width, built.thickness]
+  const waiting = wanted && !fresh
+  const drawn = useRef<DrawnSand | null>(null)
+  useEffect(() => {
+    const box = host.current
+    if (!stage || !box || !wanted || !fresh) return
+    // A change of numbers goes to the sand that is there; only another kind of sand is made again.
+    if (!drawn.current?.update(sandOf, fresh.field)) {
+      drawn.current?.dispose()
+      drawn.current = makeSand(stage, sandOf, colourOf, fresh.field)
+      stage.scene.add(drawn.current.object)
+    }
+    // The tiles rest in the sand's bed; and wherever the bed would not be enough, the sand is still under them.
+    const clear = sandUnder(sandOf, undersideOf(surface, width, thickness), { x: 0, y: 0 }, fresh.field) + SAND_CLEAR
+    drawn.current.object.position.z = Math.min(sandBedded(sandOf, fresh.low, thickness), clear)
+    box.dataset.sand = drawn.current.object.position.z.toFixed(2)
+    stage.render()
+  }, [stage, wanted, fresh, sandOf, surface, width, thickness])
+  useEffect(() => {
+    const box = host.current
+    return () => {
+      drawn.current?.dispose()
+      drawn.current = null
+      if (box) delete box.dataset.sand
+    }
+  }, [stage, wanted])
 
   const turnTo = (next: Angle) => {
     angle.current = { turn: next.turn, tilt: Math.max(TILT.least, Math.min(TILT.most, next.tilt)) }
@@ -153,6 +185,7 @@ export function TerrainView({ data }: { data: unknown }) {
         role="img"
         aria-label={`Terrain, the ${step}: ${says}. Drag or use the arrow keys to see it from any side; Home goes back.`}
         hidden={failed || flat}
+        data-waiting={waiting || undefined}
         tabIndex={0}
         className="absolute inset-0 cursor-grab touch-none outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing"
         onPointerDown={e => {
