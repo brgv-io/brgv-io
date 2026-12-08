@@ -5,7 +5,7 @@ import { CHECKS, FUNCTIONS, byGate, byHand, type Fn, type PackageName } from '@b
 import { GARDEN, type CommandData } from '@brgv/cli/package'
 import { choicesOf, itemList, itemShow } from '@brgv/cli/read'
 import { needsText, textOf } from '@brgv/cli/text'
-import { ScrollArea, ScrollBar } from '@brgv/thread/ui/scroll-area'
+import { ScrollArea } from '@brgv/thread/ui/scroll-area'
 import { FILL } from '@/lib/scroll'
 
 /** One function of the brgv command, as its arguments set it: the line a person types and the one the gate runs, what
@@ -34,7 +34,6 @@ export function CommandView({ data }: { data: unknown }) {
         </dl>
         <Outcome f={f} pkg={pkg} args={args} />
       </div>
-      <ScrollBar orientation="horizontal" />
     </ScrollArea>
   )
 }
@@ -48,6 +47,12 @@ function Fact({ term, children }: { term: string; children: ReactNode }) {
   )
 }
 
+/** A box as wide as the frame, whose contents scroll sideways inside it when they are wider: a terminal's lines are
+ * not wrapped, and must not widen the frame's other text. */
+export function Wide({ children }: { children: ReactNode }) {
+  return <div className="w-0 min-w-full overflow-x-auto pb-2">{children}</div>
+}
+
 /** Under a heading, text as the terminal shows it. */
 function Terminal({ title, says, text, name }: { title: string; says: string; text: string; name: string }) {
   return (
@@ -56,7 +61,9 @@ function Terminal({ title, says, text, name }: { title: string; says: string; te
         <h3 className="type-label text-muted-foreground">{title}</h3>
         <p className="type-caption text-muted-foreground">{says}</p>
       </header>
-      <pre data-answer={name} className="type-mono text-sm leading-relaxed whitespace-pre text-foreground">{text}</pre>
+      <Wide>
+        <pre data-answer={name} className="type-mono text-sm leading-relaxed whitespace-pre text-foreground">{text}</pre>
+      </Wide>
     </section>
   )
 }

@@ -1,9 +1,10 @@
 'use client'
 import type { Declaration } from '@brgv/cli'
 import { needsText } from '@brgv/cli/text'
-import { ScrollArea, ScrollBar } from '@brgv/thread/ui/scroll-area'
+import { ScrollArea } from '@brgv/thread/ui/scroll-area'
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@brgv/thread/ui/table'
 import { FILL } from '@/lib/scroll'
+import { Wide } from './CommandView'
 
 /** The garden's declaration (D-028), as the gate loads it: a table of its functions and what each promises, then the
  * declaration itself, word for word. */
@@ -44,10 +45,11 @@ export function DeclarationView({ data }: { data: unknown }) {
         </Table>
         <section aria-label="The declaration" className="flex flex-col gap-3 border-t pt-6">
           <h3 className="type-label text-muted-foreground">As JSON, word for word</h3>
-          <pre data-declaration className="type-mono text-sm leading-relaxed whitespace-pre text-foreground">{JSON.stringify(declared, null, 2)}</pre>
+          <Wide>
+            <pre data-declaration className="type-mono text-sm leading-relaxed whitespace-pre text-foreground">{JSON.stringify(declared, null, 2)}</pre>
+          </Wide>
         </section>
       </div>
-      <ScrollBar orientation="horizontal" />
     </ScrollArea>
   )
 }
