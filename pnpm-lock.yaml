@@ -190,6 +190,9 @@ importers:
       '@brgv/item':
         specifier: workspace:*
         version: link:../item
+      '@brgv/logo':
+        specifier: workspace:*
+        version: link:../logo
       '@brgv/thread':
         specifier: workspace:*
         version: link:../thread

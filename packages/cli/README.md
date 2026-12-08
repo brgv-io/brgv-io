@@ -29,7 +29,7 @@ variations as controls (D-045, D-048), and checking the work.
 Run it from the repository's top. Node 22 runs it as it is: no build step.
 
 ```sh
-pnpm brgv                                         # what it can do, one line each
+pnpm brgv                                         # in a terminal, the app (below); piped, what it can do, one line each
 pnpm brgv capabilities --json                     # the declaration the gate loads (D-028)
 pnpm brgv item list thread                        # thread's sections, what each holds, its items and their choices
 pnpm brgv item show thread component/toggle       # one item: its choices, its parts' real props, its demo
@@ -41,6 +41,26 @@ pnpm brgv check me --all-lines                    # the design rules on every li
 ```
 
 `pnpm -s brgv …` leaves out pnpm's own first lines, for piping. The gate runs `pnpm exec brgv …`, which prints none.
+
+## The app
+
+`brgv` alone, typed in a terminal, opens an app: the command's home, and what it provides. Arguments, pipes and the
+gate never reach it (`src/main.ts` opens it only when stdin and stdout are both a terminal), so they get the commands
+as before. It shows the command and nothing else: the garden is swatch's to show, and the work agents do on it is
+Hyperbase's.
+
+- **Home** is the logo, drawn live from `@brgv/logo` in braille: the small look, its echoes coming out letter by letter.
+  Tab shows the main look.
+- **The wheel** is thread's wheel menu in a terminal, one layer at a time: up and down turn it, with the web wheel's
+  timings; right or Enter goes in, left goes back, Escape to the top. The mouse wheel turns it too.
+- **Each command** opens to its arguments and **▶ run**, and beside it its page, all from the declaration: the line a
+  person types, filled in as arguments are picked, what it is for, its arguments, what it writes and needs, and the
+  line the gate runs.
+- **Arguments** are picked from wheels: a declared list (`package`, `lines`), thread's components by group, or every
+  item by section and group. Text on stdin (`choices`, a demo) is written in the person's editor (`$VISUAL`, then
+  `$EDITOR`, then `nano`), opened on what the garden holds now.
+- **Run** starts the command in its own process, as a person runs it, and shows how it went and its answer. A command
+  that writes shows its change line by line first, and writes only on a second Enter.
 
 ## The commands
 
@@ -174,6 +194,14 @@ its file and line, its reason, the rules it passes, and whether the branch adds 
 | `src/commands/*.ts` | What reads and writes the checkout |
 | `src/package.ts` | The command as swatch shows it (D-050) |
 | `src/roles.ts` | Each package's role, read from its package.json, and the role that holds a file (Node only) |
+| `src/app/app.ts` | The app: input, layers, drawing and its loop |
+| `src/app/wheel.ts` | One wheel's motion, with the web wheel's timings, in entries |
+| `src/app/tree.ts` | What the wheel turns through: home, the commands, their arguments and values |
+| `src/app/command.ts` | A command's page, from the declaration |
+| `src/app/runs.ts` | What is picked for each command, and its runs, each in its own process |
+| `src/app/diff.ts` | The change a write will make, line by line |
+| `src/app/logo.ts` | The logo in braille, from the logo engine's letters |
+| `src/app/screen.ts` | The grid a frame is drawn in, in thread's brand colours |
 
 ## In swatch
 
@@ -194,4 +222,6 @@ no role, or a README that does not open with its package.json description and sa
 ## Tests
 
 `pnpm --filter @brgv/cli test`. The commands that write run on a copy of thread in a temporary folder (`BRGV_ROOT`), so
-the real one is never touched.
+the real one is never touched. `test/app.test.mjs` holds the app's parts to what they promise: the wheel's motion, the
+tree of commands and values, picking and running, the change shown, the logo and a command's page. What the app draws
+as a whole is checked by eye, in a terminal.
