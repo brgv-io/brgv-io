@@ -10,10 +10,18 @@ async function stdin(): Promise<string | undefined> {
   return Buffer.concat(chunks).toString('utf8')
 }
 
-const outcome = await run(process.argv.slice(2), { stdin })
-// A reader that stops early, such as head, closes the pipe: that is not a failure of the command.
-process.stdout.on('error', error => {
-  if ((error as NodeJS.ErrnoException).code !== 'EPIPE') throw error
-})
-process.stdout.write(`${outcome.out}\n`)
-process.exitCode = outcome.code
+// `brgv` alone, typed by a person in a terminal, opens the app. Arguments, pipes and the gate get the commands.
+if (process.argv.length === 2 && process.stdin.isTTY && process.stdout.isTTY) {
+  const { startApp } = await import('./app/app.ts')
+  startApp()
+} else await command()
+
+async function command() {
+  const outcome = await run(process.argv.slice(2), { stdin })
+  // A reader that stops early, such as head, closes the pipe: that is not a failure of the command.
+  process.stdout.on('error', error => {
+    if ((error as NodeJS.ErrnoException).code !== 'EPIPE') throw error
+  })
+  process.stdout.write(`${outcome.out}\n`)
+  process.exitCode = outcome.code
+}
