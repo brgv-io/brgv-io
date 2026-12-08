@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import { colourOf } from '@brgv/thread'
 import { openGraph, site } from '@/lib/site'
+import '@brgv/thread/tokens.css'
 import './globals.css'
 
 // The defaults every page starts from. The pictures and icons are files in app/ (see lib/site.ts for where each comes
@@ -23,7 +24,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" style={{ background: colourOf('background') }}>
+    <html lang="en">
       <body>{children}</body>
     </html>
   )

@@ -5,6 +5,10 @@ html, body {
   margin: 0;
   height: 100%;
 }
+/* thread's ground, from its tokens (tokens.css, loaded by the layout). */
+html {
+  background: var(--background);
+}
 main {
   display: grid;
   grid-template-rows: minmax(0, 1fr);
