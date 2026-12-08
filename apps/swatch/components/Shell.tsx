@@ -45,8 +45,9 @@ export function Shell({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
-      <WheelMenu tree={TREE} selected={selected} onGo={href => router.push(href)} link={Link} onSearch={() => setSearching(true)} held={held} />
-      <div className="min-h-0 min-w-0 flex-1">{children}</div>
+      <WheelMenu tree={TREE} selected={selected} onGo={href => router.push(href)} link={Link} home="/" onSearch={() => setSearching(true)} held={held} />
+      {/* Its own stacking layer, so nothing a page raises (a pinned frame) can stand over the menu. */}
+      <div className="isolate min-h-0 min-w-0 flex-1">{children}</div>
       <Search tree={TREE} open={searching} onOpenChange={setSearching} />
     </div>
   )

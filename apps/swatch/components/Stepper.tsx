@@ -4,12 +4,13 @@ import { Button } from '@brgv/thread/ui/button'
 
 /** The steps an item is made in, in a short row at the left, in order: each a number and its name, joined by a short line, with
  * two small arrows beside it. The step shown is
- * filled in blue, the one colour of state; the ones before it are ticked. Any step can be gone to by pressing it, and
+ * filled in blue, the one colour of state; the ones before it are ticked. Where the row is narrow, as in the column beside
+ * the frame, only the step shown keeps its name. Any step can be gone to by pressing it, and
  * the arrows go one step back or on. Under the row, what the step shown makes. */
 export function Stepper({ steps, at, onStep }: { steps: readonly Step[]; at: number; onStep: (index: number) => void }) {
   const step = steps[at]!
   return (
-    <nav aria-label="Steps" data-stepper className="flex flex-col gap-2">
+    <nav aria-label="Steps" data-stepper className="@container flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <ol className="flex items-center gap-2">
         {steps.map((s, i) => (
@@ -19,8 +20,9 @@ export function Stepper({ steps, at, onStep }: { steps: readonly Step[]; at: num
               <span className="grid size-7 shrink-0 place-items-center rounded-full border border-border type-mono text-muted-foreground group-hover:border-foreground group-data-[state=current]:border-selected group-data-[state=current]:bg-selected group-data-[state=current]:text-selected-foreground group-data-[state=done]:border-selected group-data-[state=done]:text-foreground">
                 {i < at ? <Check aria-hidden="true" className="size-3.5" /> : i + 1}
               </span>
-              <span className="truncate type-label text-muted-foreground group-hover:text-foreground group-data-[state=current]:text-foreground">
-                <span className="sr-only">Step {i + 1} of {steps.length}: </span>{s.title}
+              <span className="sr-only">Step {i + 1} of {steps.length}: {s.title}</span>
+              <span aria-hidden="true" className="hidden truncate type-label text-muted-foreground group-hover:text-foreground group-data-[state=current]:inline group-data-[state=current]:text-foreground @[30rem]:inline">
+                {s.title}
               </span>
             </button>
             {i < steps.length - 1 && <span aria-hidden="true" data-state={i < at ? 'done' : 'ahead'} className="h-px w-6 bg-border data-[state=done]:bg-selected" />}

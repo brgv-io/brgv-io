@@ -6,3 +6,8 @@ export const COLUMN = 'mx-auto w-full max-w-3xl px-4 sm:px-8 lg:max-w-[96rem] mi
 
 /** A section of text under the frame: each child keeps the reading width. */
 export const TEXT = '*:max-w-3xl'
+
+/** The width of an item's page that keeps its frame beside its controls: as `COLUMN` up to 90rem, and from there clear
+ * of the open level on the left only, filling the rest of the page, so the frame does not narrow to make room on the
+ * right for a level that is not there. */
+export const SIDE = 'mx-auto w-full max-w-3xl px-4 sm:px-8 lg:max-w-[96rem] min-[90rem]:ml-(--level-max) min-[90rem]:max-w-[calc(100%_-_var(--level-max))]'

@@ -13128,6 +13128,12 @@
             "says": "Hides the menu and holds its arrival while a screen covers it; it arrives once let go."
           },
           {
+            "name": "home",
+            "type": "string",
+            "required": false,
+            "says": "The address of the home page, for a home button above the bar."
+          },
+          {
             "name": "hover",
             "type": "boolean",
             "default": "true",

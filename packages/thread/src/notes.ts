@@ -152,6 +152,7 @@ export const NOTES: Readonly<Record<string, Readonly<Record<string, string>>>> =
     keepFrom: 'The media query of screens wide enough to keep the current level beside the closed bar without covering the page.',
     link: 'The link component to use, such as Next’s Link.',
     onGo: 'Called with an address when an item is chosen by key or scroll.',
+    home: 'The address of the home page, for a home button above the bar.',
     onSearch: 'Called when search is asked for.',
     'Wheel.label': 'The wheel’s name, read aloud by screen readers.',
     children: 'The entries of the wheel.',
