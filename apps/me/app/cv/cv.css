@@ -29,6 +29,7 @@
 .cv .skills dd { margin: 0; }
 .cv .summary { max-width: 65ch; }
 @media screen {
+  /* brgv-allow: the desk the sheet lies on, on screen only: a shade off black, so the black sheet shows as paper; thread has no colour between background and card */
   body:has(.cv) { background: #0a0a0a; padding: 24px 0; }
   .cv { background: var(--background); outline: 1px solid var(--card); }
 }
