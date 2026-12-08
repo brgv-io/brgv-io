@@ -73,6 +73,13 @@ export const AGENT_FACE: readonly FaceSlot[] = [
       // His, 2026-10-01: "I should also be able to set the color of the eyes". Ink is what they have always been drawn
       // in (`eyeColours`), so a look saved before they had a colour draws as it did.
       { id: "eye-colour", label: "Colour", touches: "What they are drawn in: the eye, the pupil in a light one, or the eye under a catchlight", type: "colour", options: COLOUR_NAMES, default: "ink", set: "look" },
+      // 2026-12-08: an eye can be an almond, slanted and pointed, and wear a rim in its body's deep colour. Round
+      // and rimless are what eyes have always been, so a look saved before draws as it did.
+      { id: "eye-shape", label: "Shape", touches: "Round, or an almond pointed at both ends", type: "choice", options: [{ value: "round", label: "Round" }, { value: "almond", label: "Almond" }], default: "round", set: "look" },
+      { id: "eye-point", label: "Point", touches: "How pointed an almond's ends are, 0 an oval", type: "number", unit: "share", min: 0, max: 1, step: 0.01, default: 0.6, set: "look" },
+      { id: "eye-slant", label: "Slant", touches: "An almond's outer end up +, or down −", type: "number", unit: "share", min: -1, max: 1, step: 0.01, default: 0, set: "look", pose: true },
+      { id: "eye-rim", label: "Rim", touches: "A rim round each eye, of the eye's radius; 0 none", type: "number", unit: "eye", min: 0, max: 0.5, step: 0.01, default: 0, set: "look" },
+      { id: "eye-rim-colour", label: "Rim colour", touches: "What the rim is drawn in: its body's shade by default", type: "colour", options: COLOUR_NAMES, default: "shade", set: "look" },
       { id: "look-x", label: "Look X", touches: "Where they look, left − or right +, as far as an eye can go", type: "number", unit: "share", min: -1, max: 1, step: 0.01, default: 0, set: "motion" },
       { id: "look-y", label: "Look Y", touches: "Where they look, down − or up +", type: "number", unit: "share", min: -1, max: 1, step: 0.01, default: 0, set: "motion" },
       { id: "look", label: "Look ahead", touches: "How far they look where it is going", type: "number", unit: "share", min: 0, max: 1, step: 0.01, default: 0.8, set: "motion" },

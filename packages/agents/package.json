@@ -20,7 +20,8 @@
     "./speak": "./src/speak.ts",
     "./sphere": "./src/sphere-motion.ts",
     "./temperament": "./src/temperament.ts",
-    "./voice": "./src/voice.ts"
+    "./voice": "./src/voice.ts",
+    "./three": "./src/three.ts"
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",
@@ -30,13 +31,19 @@
     "@types/node": "22.20.7",
     "@types/react": "19.3.3",
     "react": "19.3.1",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "three": "0.187.0",
+    "@types/three": "0.187.0"
   },
   "peerDependencies": {
-    "react": "19.3.1"
+    "react": "19.3.1",
+    "three": "0.187.0"
   },
   "peerDependenciesMeta": {
     "react": {
+      "optional": true
+    },
+    "three": {
       "optional": true
     }
   },

@@ -37,7 +37,7 @@ export const AGENT_SHAPES = ["sphere", "cube", "pyramid", "hemisphere", "cylinde
 export type AgentShape = (typeof AGENT_SHAPES)[number]
 export const isAgentShape = (s: unknown): s is AgentShape => (AGENT_SHAPES as readonly unknown[]).includes(s)
 
-import { drawTexture, type Patch, type TextureGroup, type TextureLook, type UV } from "./agent-texture.ts"
+import { drawTexture, SPHERE_PATCH, type Patch, type TextureGroup, type TextureLook, type UV } from "./agent-texture.ts"
 
 /** A face of a shape: a closed SVG path (one or many subpaths, filled nonzero), and its tone (0 paint, −1 its dark side, above 0 toward white). */
 export type ShapeFace = { d: string; tone: number }
@@ -415,6 +415,11 @@ const roundabout = (n = ROUNDS) => Array.from({ length: n }, (_, i) => (2 * Math
 const quarter = (at: V, from: V, to: V, rho: number) => Array.from({ length: RIM + 1 }, (_, k) => add(at, slerp(from, to, k / RIM), rho))
 
 const SOLIDS = new Map<Exclude<AgentShape, "sphere">, Solid>()
+
+/** `shape`'s surface as the patches its texture is drawn on, in its own units unturned (the 3D draws its marks on these). */
+export function patchesOf(shape: AgentShape): Patch[] {
+  return shape === "sphere" ? [SPHERE_PATCH] : solidOf(shape).patches
+}
 
 /** The solid `shape` is, made once: its sizes are its outer ones, the core grown by `RHO` reaching them. */
 function solidOf(shape: Exclude<AgentShape, "sphere">): Solid {

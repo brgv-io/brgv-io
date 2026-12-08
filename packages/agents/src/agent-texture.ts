@@ -365,7 +365,7 @@ function smooth(pts: P[]): string {
 }
 
 /** How wide a texture's lines are stroked, of a cell. */
-const STROKE: Partial<Record<AgentTexture, number>> = {
+export const STROKE: Partial<Record<AgentTexture, number>> = {
   meridians: 0.08, latitudes: 0.08, contours: 0.08, spiral: 0.09, waves: 0.09, chevron: 0.08, hatch: 0.08, grid: 0.08,
   scales: 0.07, honeycomb: 0.07, crackle: 0.05, woodgrain: 0.06, marble: 0.07,
 }

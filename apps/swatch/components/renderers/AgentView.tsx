@@ -3,8 +3,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { CAST } from '@brgv/agents/cast'
 import type { AgentData, CastData } from '@brgv/agents/package'
 import { AgentStage, type StageControls } from '@brgv/agents/react'
+import { madeIn3D } from '@brgv/agents/three'
 import { CALLS, LINES, VOICES } from '@brgv/agents/voice'
 import { Button } from '@brgv/thread/ui/button'
+import { Agent3DView } from './Agent3DView'
 
 /** The stage's sound, on or off: off until it is pressed, as a browser plays no sound before. On, each agent makes its
  * small sounds as things happen to it. */
@@ -30,13 +32,12 @@ function useSaid() {
   return [said, show] as const
 }
 
-/** One agent in its nest, on a field of empty ones, doing what its controls say: itself, by its temperament, it
- * notices the pointer anywhere on the page. Speak has it say its next line aloud, in noises, in the voice and the mood
+/** One agent in 3D, resting on a tile of the world, doing what its controls say: itself, by its temperament, it
+ * notices the pointer over it. Speak has it say its next line aloud, in noises, in the voice and the mood
  * its controls hold, and the line is written under it for as long as it takes. With its sounds on it also makes its
  * small sounds: as it notices the pointer, or whatever else it does. */
 export function AgentView({ data }: { data: unknown }) {
   const { look, temper, doing, id, voice, mood } = data as AgentData
-  const agents = useMemo(() => [{ look, doing, temper, voice, calls: CALLS[id] }], [look, doing, temper, voice, id])
   const stage = useRef<StageControls>(null)
   const lines = LINES[id] ?? []
   const next = useRef(0)
@@ -48,7 +49,10 @@ export function AgentView({ data }: { data: unknown }) {
   }
   return (
     <div className="relative grid h-full place-items-center bg-background p-8 text-foreground">
-      <AgentStage agents={agents} field={{ across: 2, down: 1 }} label={id} controls={stage} className="h-full max-h-96 w-full" />
+      <Agent3DView look={look} temper={temper} doing={doing} voice={voice} calls={CALLS[id]} controls={stage} label={CAST.find(m => m.id === id)?.name ?? id} />
+      {!madeIn3D(String(look.body.shape)) && (
+        <p className="pointer-events-none absolute top-4 left-4 type-caption text-muted-foreground">Drawn as a sphere until the {look.body.shape} is made in 3D.</p>
+      )}
       {voice && lines.length > 0 && doing === 'itself' && (
         <>
           <p aria-live="polite" className="absolute bottom-6 left-4 right-56 type-caption text-muted-foreground">{said && `“${said}”`}</p>

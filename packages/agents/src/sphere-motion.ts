@@ -44,6 +44,7 @@ export type SphereBody = "ball" | "jelly" | "slime"
 
 /** The face's styles (Motion.md M20), as `./agent-face` declares them. */
 export type SpherePupils = "none" | "dot" | "shine"
+export type SphereEyeShape = "round" | "almond"
 export type SphereUpperLids = "plain" | "heavy"
 export type SphereLowerLids = "none" | "plain"
 export type SphereBrows = "none" | "line" | "arch" | "bushy"
@@ -156,6 +157,13 @@ export type SphereMotion = {
   breath: number
   /** How far a breath spreads it more, as a share of its height. */
   breathDepth: number
+  // ── Give, in 3D: how it gives as it moves, each of what its material gives (`GIVE` in three.ts), 1 as made ──
+  /** How far speed stretches it along its way. */
+  giveStretch: number
+  /** How flat a landing squashes it. */
+  giveSquash: number
+  /** How long it wobbles after: 0 it stops at once, 2 twice as long. */
+  giveWobble: number
   // ── Surface (Orbit.md C10, 2026-09-30): look only ──
   /**
    * Its surface (C14, C15): what it is drawn with — hand-drawn marks (`./agent-texture`), `none` plain — a cell of them
@@ -193,6 +201,13 @@ export type SphereMotion = {
   pupils: SpherePupils
   /** What the eyes are drawn in, by name (2026-10-01): the eye, the pupil in a light one, or the eye under a catchlight; `ink` as they always were (`eyeColours`). */
   eyeColour: ColourName
+  /** Round, or an almond (2026-12-08): how pointed its ends are, 0 an oval; its outer end up + or down −; and a rim
+   * round it, of its radius, 0 none, in its colour (the body's shade unless set). */
+  eyeShape: SphereEyeShape
+  eyePoint: number
+  eyeSlant: number
+  eyeRim: number
+  eyeRimColour: ColourName
   pupilSize: number
   shineSize: number
   shineAngle: number
@@ -276,6 +291,9 @@ export const SPHERE_START = {
   spread: 0.11,
   breath: 4000,
   breathDepth: 0.1,
+  giveStretch: 1,
+  giveSquash: 1,
+  giveWobble: 1,
   // Its shape and surface: the sphere, plain.
   shape: "sphere",
   rotateX: 0,
@@ -300,6 +318,11 @@ export const SPHERE_START = {
   lookY: 0,
   pupils: "none",
   eyeColour: "ink",
+  eyeShape: "round",
+  eyePoint: 0.6,
+  eyeSlant: 0,
+  eyeRim: 0,
+  eyeRimColour: "shade",
   pupilSize: 0.55,
   shineSize: 0.3,
   shineAngle: -45,
@@ -464,6 +487,9 @@ export function sphereMotionFrom(src: SphereSource): SphereMotion {
     spread: clamp(n("spread", S.spread), 0, 0.6),
     breath: ms("breath", S.breath),
     breathDepth: clamp(n("breath-depth", S.breathDepth), 0, 0.3),
+    giveStretch: clamp(n("give-stretch", S.giveStretch), 0, 2),
+    giveSquash: clamp(n("give-squash", S.giveSquash), 0, 2),
+    giveWobble: clamp(n("give-wobble", S.giveWobble), 0, 2),
     texture: ((w) => (isAgentTexture(w) ? w : S.texture))(src.word("texture")),
     textureSize: clamp(n("texture-size", S.textureSize), 0.04, 0.5),
     textureWobble: clamp01(n("texture-wobble", S.textureWobble)),
@@ -485,14 +511,14 @@ export function sphereMotionFrom(src: SphereSource): SphereMotion {
 /** The face's fields, read by their declaration; the eyes are read above. */
 type Face13 = Pick<
   SphereMotion,
-  | "lookX" | "lookY" | "pupils" | "eyeColour" | "pupilSize" | "shineSize" | "shineAngle" | "upperLids" | "lidOpen" | "lidSlant"
+  | "lookX" | "lookY" | "pupils" | "eyeColour" | "eyeShape" | "eyePoint" | "eyeSlant" | "eyeRim" | "eyeRimColour" | "pupilSize" | "shineSize" | "shineAngle" | "upperLids" | "lidOpen" | "lidSlant"
   | "lidCurve" | "lowerLids" | "lowerRaise" | "lowerSlant" | "lowerCurve" | "brows" | "browHeight" | "browAngle"
   | "browArch" | "browLength" | "browThickness" | "browColour" | "symbol" | "symbolSize" | "symbolAt" | "symbolColour"
   | "right"
   | "uploads"
 >
 const FACE_13 = new Set([
-  "lookX", "lookY", "pupils", "eyeColour", "pupilSize", "shineSize", "shineAngle", "upperLids", "lidOpen", "lidSlant", "lidCurve",
+  "lookX", "lookY", "pupils", "eyeColour", "eyeShape", "eyePoint", "eyeSlant", "eyeRim", "eyeRimColour", "pupilSize", "shineSize", "shineAngle", "upperLids", "lidOpen", "lidSlant", "lidCurve",
   "lowerLids", "lowerRaise", "lowerSlant", "lowerCurve", "brows", "browHeight", "browAngle", "browArch", "browLength",
   "browThickness", "browColour", "symbol", "symbolSize", "symbolAt", "symbolColour",
 ])
@@ -1466,6 +1492,13 @@ export type SphereEye = {
   pupil: { x: number; y: number; r: number } | null
   shine: { x: number; y: number; r: number } | null
   lid: { band: string; edge: string; width: number; hood: number } | null
+  /**
+   * Its outline about its centre when it is not a plain circle: an almond, or a round eye with a rim. Its pupil and
+   * catchlight are cut to it. Absent, the eye is the circle it always was.
+   */
+  outline?: string
+  /** Its rim's width, px, stroked on its outline in its rim colour; 0 none. */
+  rim?: number
 }
 
 /** A brow on the box: a path to stroke `width` wide (a line), or to fill (an arch, bushy) when `width` is null. */
@@ -1818,6 +1851,7 @@ function faceAt(
       pupil: dot ? { x: lx * (r - pr) * 0.9, y: -ly * (r - pr) * 0.9, r: pr } : null,
       shine:
         m.pupils === "shine" ? { x: Math.sin(sa) * (r - sr) * 0.55, y: -Math.cos(sa) * (r - sr) * 0.55, r: sr } : null,
+      ...eyeOutline(m.eyeShape, r, m.eyePoint, (m.eyeSlant * EYE_SLANT * inner * Math.PI) / 180, m.eyeRim * r),
       lid: heavy
         ? {
             band,
@@ -1857,6 +1891,42 @@ function faceAt(
 }
 
 type Point = { x: number; y: number }
+
+/** How far an almond slants at most, degrees. */
+const EYE_SLANT = 30
+/** An almond's length and height, of the round eye's radius: as much eye as the circle, longer than it is tall. */
+const ALMOND = { long: 1.25, tall: 0.8 }
+
+/**
+ * An eye's outline about its centre, when it is not the plain circle. An almond is the oval `ALMOND` measures,
+ * drawn toward the lens two circles make between its ends by `point` (0 the oval, 1 pointed), and turned `turn`
+ * radians, its outer end up for more; `rim` px is the rim stroked on it.
+ */
+function eyeOutline(shape: SphereEyeShape, r: number, point: number, turn: number, rim: number): Pick<SphereEye, "outline" | "rim"> {
+  if (shape !== "almond") return rim > 0 ? { outline: `M ${f2(r)} 0 A ${f2(r)} ${f2(r)} 0 1 0 ${f2(-r)} 0 A ${f2(r)} ${f2(r)} 0 1 0 ${f2(r)} 0 Z`, rim } : {}
+  const a = r * ALMOND.long
+  const b = r * ALMOND.tall
+  const rho = (a * a + b * b) / (2 * b)
+  const d = rho - b
+  const half = (x: number) => {
+    const oval = b * Math.sqrt(Math.max(0, 1 - (x / a) ** 2))
+    const lens = Math.sqrt(Math.max(0, rho * rho - x * x)) - d
+    return oval + (Math.max(0, lens) - oval) * clamp01(point)
+  }
+  const N = 32
+  const pts: Point[] = []
+  for (let i = 0; i <= N; i++) {
+    const x = -a + (2 * a * i) / N
+    pts.push({ x, y: -half(x) })
+  }
+  for (let i = N - 1; i > 0; i--) {
+    const x = -a + (2 * a * i) / N
+    pts.push({ x, y: half(x) })
+  }
+  const [c, s] = [Math.cos(turn), Math.sin(turn)]
+  const d2 = pts.map((p, i) => `${i ? "L" : "M"} ${f2(p.x * c - p.y * s)} ${f2(p.x * s + p.y * c)}`).join(" ")
+  return { outline: `${d2} Z`, rim }
+}
 
 /**
  * The uploaded drawings `m` wears, placed: an eye's part (pupils, lids) on its eye, a brow on the brow's place, a symbol
