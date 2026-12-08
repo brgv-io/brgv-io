@@ -755,12 +755,12 @@ try {
   const metres = `${+apart.toFixed(2)} m`
   await page.run(`${RING}.focus()`)
   await page.press('ArrowRight')
-  check(await settledAt(station(1)) && await page.run(`${nearCard}?.getAttribute('aria-label') === 'Station 2: ${stations[1]}' && document.querySelector('main [aria-live]').textContent.startsWith('Station 2 of ${stations.length}: ${stations[1]}')`), `the right arrow rides to the next station, ${metres} on, and ${stations[1]}’s card is the near one`)
+  check(await settledAt(station(1)) && await page.run(`${nearCard}?.getAttribute('aria-label') === 'Station 2: ${stations[1]}' && document.querySelector('main [aria-live]').textContent.startsWith('Station 2 of ${stations.length}: ${stations[1]}')`), `the right arrow rides to the next station, ${metres} on, and the ${stations[1]} card is the near one`)
   const [ringX, ringY] = [LAPTOP.width * 0.75, LAPTOP.height * 0.85]
   await page.wheel(ringX, ringY, 0, 300)
-  check(await settledAt(station(2)), `one scroll rides one station on, ${metres}, and settles before ${stations[2]}’s card`)
+  check(await settledAt(station(2)), `one scroll rides one station on, ${metres}, and settles before the ${stations[2]} card`)
   await page.press('1')
-  check(await settledAt(station(0)), `the 1 key rides back to ${stations[0]}’s card, the shorter way round`)
+  check(await settledAt(station(0)), `the 1 key rides back to the ${stations[0]} card, the shorter way round`)
   await page.wheel(ringX, ringY, 0, -1000)
   check(await settledAt(station(-1)), 'one scroll back, however far, rides one station back, past the start, round the ring without end')
   await page.wheel(ringX, ringY, 0, 300)
