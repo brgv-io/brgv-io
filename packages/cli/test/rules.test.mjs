@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { choiceProblems, contractProblems, demoProblems, propProblems } from '../src/rules.ts'
+import { choiceProblems, contractProblems, demoProblems, playgroundProblems, propProblems } from '../src/rules.ts'
 import { choicesNow } from '../src/commands/choices.ts'
 import { COMPONENTS } from '../../thread/src/components.ts'
 import { TOGGLE_BEFORE } from './copy.mjs'
@@ -73,4 +73,17 @@ export default function ProgressDemo({ value }: { value: number }) {
   assert.deepEqual(progress(helper.replace('<Bar value={25} />', '')), [])
   const played = `${live}\nexport function Playground(props: object) { return <Toggle variant="outline" {...props} /> }`
   assert.deepEqual(toggle(played), [])
+})
+
+test('a component with choices has no Playground, because its choices are its live controls; one without may keep its own', () => {
+  const choices = choicesNow(COMPONENTS.toggle)
+  const played = `${live}\nexport function Playground(props: object) { return <Toggle {...props} /> }`
+  const line = played.split('\n').length
+  assert.deepEqual(playgroundProblems({ name: 'Toggle', file: 'demos/toggle.tsx', code: played, choices }), [
+    `Toggle: its demo exports a Playground (demos/toggle.tsx:${line}), but Toggle has choices. Its choices are its live controls, so a Playground repeats them: leave it out of the demo, and brgv demo write takes it out of PLAYGROUNDS.`,
+  ])
+  assert.deepEqual(playgroundProblems({ name: 'Toggle', file: 'demos/toggle.tsx', code: live, choices }), [])
+  const badge = readFileSync(new URL('../../thread/src/demos/badge.tsx', import.meta.url), 'utf8')
+  assert.ok(badge.includes('export function Playground'))
+  assert.deepEqual(playgroundProblems({ name: 'Badge', file: 'demos/badge.tsx', code: badge, choices: choicesNow(COMPONENTS.badge) }), [], 'Badge has no choices, so it keeps its Playground')
 })

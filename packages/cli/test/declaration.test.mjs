@@ -33,7 +33,7 @@ test('a function writes only the files it says it writes', () => {
     item_list: [],
     item_show: [],
     item_choices: ['packages/thread/src/components.ts'],
-    demo_write: ['packages/thread/src/demos/<component>.tsx', 'packages/thread/src/docs.json'],
+    demo_write: ['packages/thread/src/demos/<component>.tsx', 'packages/thread/src/demos/index.ts', 'packages/thread/src/docs.json'],
     check: [],
   })
 })

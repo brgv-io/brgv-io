@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { problems } from '@brgv/item'
 import { CHECKS } from '../declaration.ts'
 import { fromTop, loadComponents, loadThread, readDocs, type Garden } from '../garden.ts'
-import { demoProblems, propProblems } from '../rules.ts'
+import { demoProblems, playgroundProblems, propProblems } from '../rules.ts'
 import { choicesNow } from './choices.ts'
 import { docsMade } from './demo.ts'
 
@@ -33,7 +33,8 @@ export async function check(_args: { package: 'thread' }, garden: Garden) {
       return {
         problems: Object.entries(await loadComponents(garden.components)).flatMap(([file, entry]) => {
           const demo = join(garden.demos, `${file}.tsx`)
-          return demoProblems({ name: entry.name, file: fromTop(garden, demo), code: readFileSync(demo, 'utf8'), choices: choicesNow(entry), parts: docs[`component/${file}`]?.parts ?? [] })
+          const shown = { name: entry.name, file: fromTop(garden, demo), code: readFileSync(demo, 'utf8'), choices: choicesNow(entry), parts: docs[`component/${file}`]?.parts ?? [] }
+          return [...demoProblems(shown), ...playgroundProblems(shown)]
         }),
       }
     },

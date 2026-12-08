@@ -71,6 +71,16 @@ export interface DemoCase {
   readonly parts: readonly Part[]
 }
 
+/** A component with choices has no Playground: its choices are its live controls, so a Playground would set the same
+ * props a second way. Bhargav's call, after D-048. */
+export function playgroundProblems(demo: Pick<DemoCase, 'name' | 'file' | 'code' | 'choices'>): string[] {
+  if (Object.keys(demo.choices).length === 0) return []
+  const file = new Project({ useInMemoryFileSystem: true, compilerOptions: { jsx: ts.JsxEmit.Preserve } }).createSourceFile('demo.tsx', demo.code)
+  const [playground] = file.getExportedDeclarations().get('Playground') ?? []
+  if (!playground) return []
+  return [`${demo.name}: its demo exports a Playground (${demo.file}:${playground.getStartLineNumber()}), but ${demo.name} has choices. Its choices are its live controls, so a Playground repeats them: leave it out of the demo, and brgv demo write takes it out of PLAYGROUNDS.`]
+}
+
 type Element = JsxOpeningElement | JsxSelfClosingElement
 
 /** Rule 2. (a) The demo's default export takes every choice, by name or in a `...rest` it passes on, and uses it.

@@ -26,7 +26,7 @@ pnpm brgv check thread                            # check it all
 | `item list <package>` | Every item: id, name, kind, group, and the names of its choices | nothing | yes |
 | `item show <package> <id>` | One item: what it is, its choices now in the form `item choices` takes, its docs (each part's real props, their types, values and defaults), and for a component its demo's code | nothing | yes |
 | `item choices <package> <component>` | Replaces a component's choices with the ones given on stdin. `{}` removes them | its line in `packages/thread/src/components.ts` | yes: the same choices again change nothing |
-| `demo write <package> <component>` | Replaces the component's demo with the text given on stdin, then remakes `docs.json` | `packages/thread/src/demos/<component>.tsx`, `packages/thread/src/docs.json` | yes: the same text again changes nothing |
+| `demo write <package> <component>` | Replaces the component's demo with the text given on stdin, then remakes `docs.json`. When the component has choices and its demo drops its Playground, it takes the Playground's line out of `PLAYGROUNDS` | `packages/thread/src/demos/<component>.tsx`, that one line of `packages/thread/src/demos/index.ts`, `packages/thread/src/docs.json` | yes: the same text again changes nothing |
 | `check <package>` | Six checks, in order: docs, contract, props, demos, tests, typecheck. Pass or fail, a sentence for each problem | nothing | yes |
 
 Every function is at level **allowed** (D-035). What each needs (memory, disk, time, a checkout) is in the declaration,
@@ -77,7 +77,8 @@ back, then puts it in place in one step, so a crash leaves the old file or the n
 | A choice keeps the item contract: a title, and a says of one or two sentences | `item choices`, `check` |
 | The demo takes every choice as a prop and uses it, and every element of the part a choice sets takes it from the choice: no row per value, no value set by hand | `check` (D-048 rule 2); `item choices` says what the demo still needs |
 | A demo is only `packages/thread/src/demos/<component>.tsx`, an existing file and not a link | `demo write` |
-| A demo parses, keeps its default export and its `Playground` if it had one, and imports only React, thread's own dependencies and files in thread's `src`: nothing from Node | `demo write` |
+| A component with choices has no `Playground`: its choices are its live controls, so a Playground would repeat them | `demo write`, `check` |
+| A demo parses, keeps its default export (and its `Playground` if it had one and the component has no choices), and imports only React, thread's own dependencies and files in thread's `src`: nothing from Node | `demo write` |
 
 Rule 2 is read from the code by scope (`src/rules.ts`). It catches the ways seen so far; a reviewer catches the rest.
 

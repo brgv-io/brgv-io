@@ -88,10 +88,15 @@ export const TOGGLE_BEFORE = [
   '}',
 ].join('\n') + '\n'
 
-/** Puts Toggle in a copy back as it was before the command first ran on it, with no choices and its old demo, so the
- * tests that write start where that run started, whatever Toggle is now. */
+/** Puts Toggle in a copy back as it was before the command first ran on it, with no choices, its old demo and its
+ * Playground in PLAYGROUNDS, so the tests that write start where that run started, whatever Toggle is now. */
 export function toggleAsBefore(copy) {
   const components = join(copy.thread, 'src', 'components.ts')
   writeFileSync(components, writeChoices(readFileSync(components, 'utf8'), 'toggle', {}, choicesNow(COMPONENTS.toggle)).source)
   writeFileSync(join(copy.thread, 'src', 'demos', 'toggle.tsx'), TOGGLE_BEFORE)
+  const index = join(copy.thread, 'src', 'demos', 'index.ts')
+  const badge = "  badge: playground(() => import('./badge.tsx')),\n"
+  const text = readFileSync(index, 'utf8')
+  if (!text.includes(badge)) throw new Error("demos/index.ts has no line for Badge's Playground to put Toggle's after.")
+  if (!text.includes("  toggle: playground(")) writeFileSync(index, text.replace(badge, `${badge}  toggle: playground(() => import('./toggle.tsx')),\n`))
 }

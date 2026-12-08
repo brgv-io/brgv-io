@@ -140,7 +140,7 @@ export const FUNCTIONS = [
     name: 'demo_write',
     command: ['demo', 'write'],
     group: 'Write',
-    description: "Replaces one thread component's demo (packages/thread/src/demos/<component>.tsx) with the content given, then remakes docs.json. The demo takes each of the component's choices as a prop and draws its specimens with them: no row of pictures for a value a choice controls. It keeps its default export, and its Playground if it has one. It may import only React, thread's own dependencies and files in thread's src. It writes no other file.",
+    description: "Replaces one thread component's demo (packages/thread/src/demos/<component>.tsx) with the content given, then remakes docs.json. The demo takes each of the component's choices as a prop and draws its specimens with them: no row of pictures for a value a choice controls. It keeps its default export. A component with choices has no Playground, because its choices are the live controls: the demo may not export one, and when it drops one, demo write takes its line out of PLAYGROUNDS (packages/thread/src/demos/index.ts). A component without choices keeps its Playground if it has one. It may import only React, thread's own dependencies and files in thread's src. It writes no other file, and in index.ts only that one line.",
     args: z.strictObject({
       package: pkg,
       component,
@@ -152,7 +152,7 @@ export const FUNCTIONS = [
     repeat: 'The same content gives the same file and the same docs; each file is replaced in one step.',
     level: 'allowed',
     needs: { memoryMb: 1024, diskMb: 0, seconds: 10, checkout: true },
-    writes: ['packages/thread/src/demos/<component>.tsx', 'packages/thread/src/docs.json'],
+    writes: ['packages/thread/src/demos/<component>.tsx', 'packages/thread/src/demos/index.ts', 'packages/thread/src/docs.json'],
   }),
   fn({
     name: 'check',
@@ -176,7 +176,7 @@ export const CHECKS = [
   { name: 'docs', says: 'docs.json is what the code makes.' },
   { name: 'contract', says: 'Every item keeps the item contract.' },
   { name: 'props', says: 'Every choice is a real prop of its component.' },
-  { name: 'demos', says: 'Every demo uses its choices and draws no pictures of them.' },
+  { name: 'demos', says: 'Every demo uses its choices, draws no pictures of them, and has no Playground beside them.' },
   { name: 'tests', says: "thread's tests pass." },
   { name: 'typecheck', says: 'thread typechecks.' },
 ] as const

@@ -1349,14 +1349,6 @@
   },
   "component/bubble": {
     "import": "import { BubbleGroup, Bubble, BubbleContent, BubbleReactions } from \"@brgv/thread/ui/bubble\"",
-    "playground": {
-      "part": "Bubble",
-      "props": [
-        "variant",
-        "align"
-      ],
-      "code": "<BubbleGroup className=\"w-80\">\n  <Bubble {...props}>\n    <BubbleContent>See you at nine.</BubbleContent>\n  </Bubble>\n</BubbleGroup>"
-    },
     "parts": [
       {
         "name": "BubbleGroup",
@@ -7037,14 +7029,6 @@
   },
   "component/item": {
     "import": "import { Item, ItemMedia, ItemContent, ItemActions, ItemGroup, ItemSeparator, ItemTitle, ItemDescription, ItemHeader, ItemFooter } from \"@brgv/thread/ui/item\"",
-    "playground": {
-      "part": "Item",
-      "props": [
-        "variant",
-        "size"
-      ],
-      "code": "<Item className=\"max-w-md\" {...props}>\n  <ItemMedia variant=\"icon\">\n    <InboxIcon />\n  </ItemMedia>\n  <ItemContent>\n    <ItemTitle>Inbox</ItemTitle>\n    <ItemDescription>Three new messages.</ItemDescription>\n  </ItemContent>\n</Item>"
-    },
     "parts": [
       {
         "name": "Item",
@@ -12076,13 +12060,6 @@
   },
   "component/tabs": {
     "import": "import { Tabs, TabsList, TabsTrigger, TabsContent, tabsListVariants } from \"@brgv/thread/ui/tabs\"",
-    "playground": {
-      "part": "TabsList",
-      "props": [
-        "variant"
-      ],
-      "code": "<Tabs defaultValue=\"preview\">\n  <TabsList {...props}>\n    <TabsTrigger value=\"preview\">Preview</TabsTrigger>\n    <TabsTrigger value=\"code\">Code</TabsTrigger>\n  </TabsList>\n</Tabs>"
-    },
     "parts": [
       {
         "name": "Tabs",
@@ -12306,14 +12283,6 @@
   },
   "component/toggle": {
     "import": "import { Toggle, toggleVariants } from \"@brgv/thread/ui/toggle\"",
-    "playground": {
-      "part": "Toggle",
-      "props": [
-        "variant",
-        "size"
-      ],
-      "code": "<Toggle aria-label=\"Bold\" {...props}>\n  <BoldIcon />\n</Toggle>"
-    },
     "parts": [
       {
         "name": "Toggle",

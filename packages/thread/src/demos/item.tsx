@@ -1,4 +1,3 @@
-import type { ComponentProps } from 'react'
 import { ChevronRightIcon, InboxIcon } from 'lucide-react'
 import { Button } from '@brgv/thread/ui/button'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemSeparator, ItemTitle } from '@brgv/thread/ui/item'
@@ -71,20 +70,5 @@ export default function ItemDemo({ size }: ChoicesOf<'item'>) {
         </ItemGroup>
       </Row>
     </Specimen>
-  )
-}
-
-/** One Item, its props set from the viewer's controls. */
-export function Playground(props: Pick<ComponentProps<typeof Item>, 'variant' | 'size'>) {
-  return (
-    <Item className="max-w-md" {...props}>
-      <ItemMedia variant="icon">
-        <InboxIcon />
-      </ItemMedia>
-      <ItemContent>
-        <ItemTitle>Inbox</ItemTitle>
-        <ItemDescription>Three new messages.</ItemDescription>
-      </ItemContent>
-    </Item>
   )
 }

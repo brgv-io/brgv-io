@@ -66,7 +66,7 @@ export function textOf(answer: Answer, name?: string): string {
         a.next,
       ].join('\n')
     case 'demo_write':
-      return `${a.changed ? `Wrote ${a.file}` : `${a.file} is already this`}; docs.json ${a.docs === 'remade' ? 'remade' : 'unchanged'}.`
+      return `${a.changed ? `Wrote ${a.file}` : `${a.file} is already this`}${a.playground === 'removed' ? `; took its Playground out of PLAYGROUNDS in ${a.index}` : ''}; docs.json ${a.docs === 'remade' ? 'remade' : 'unchanged'}.`
     case 'check': {
       const checks = a.checks as readonly { name: string; says: string; ok: boolean; problems?: string[]; ran?: number }[]
       const failed = checks.filter(c => !c.ok).length

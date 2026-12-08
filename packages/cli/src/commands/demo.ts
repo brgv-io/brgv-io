@@ -1,8 +1,9 @@
-/* demo write: replaces one component's demo, and only that file, then remakes docs.json from the code. */
+/* demo write: replaces one component's demo, and only that file, then remakes docs.json from the code. When the
+   component has choices and its demo drops its Playground, it also takes the Playground's line out of PLAYGROUNDS. */
 import { existsSync, lstatSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { builtinModules } from 'node:module'
 import { basename, dirname, join, resolve, sep } from 'node:path'
-import { Node, Project, SyntaxKind, ts } from 'ts-morph'
+import { Node, Project, SyntaxKind, ts, type PropertyAssignment } from 'ts-morph'
 import { fromTop, loadComponents, loadFresh, type Garden } from '../garden.ts'
 
 export async function demoWrite({ component, content }: { package: 'thread'; component: string; content: string }, garden: Garden) {
@@ -14,13 +15,41 @@ export async function demoWrite({ component, content }: { package: 'thread'; com
   const wrongPlace = placeProblems(garden, file, at)
   if (wrongPlace.length) return { ok: false, problems: wrongPlace }
   const old = readFileSync(file, 'utf8')
-  const refused = contentProblems(garden, file, content, old).map(p => `${entry.name}'s demo ${p}`)
+  const hasChoices = Object.keys(entry.choices ?? {}).length > 0
+  const refused = contentProblems(garden, file, content, old, hasChoices ? entry.name : undefined).map(p => `${entry.name}'s demo ${p}`)
   if (refused.length) return { ok: false, problems: refused }
   const changed = old !== content
   if (changed) replace(file, content)
-  // Remade even when the demo is the same, so a repeat after a crash between the two finishes the work.
+  // A component with choices has no Playground, so its line in PLAYGROUNDS goes with it. Like docs.json, done even when
+  // the demo is the same, so a repeat after a crash between the steps finishes the work.
+  const index = join(garden.demos, 'index.ts')
+  const without = hasChoices ? withoutPlayground(readFileSync(index, 'utf8'), component) : undefined
+  if (without !== undefined) replace(index, without)
   const docs = (await remakeDocs(garden)) ? 'remade' : 'unchanged'
-  return { ok: true, changed, file: at, docs }
+  return { ok: true, changed, file: at, ...(without !== undefined ? { playground: 'removed', index: fromTop(garden, index) } : {}), docs }
+}
+
+/** The name a property is written under, quoted or not. */
+const keyOf = (property: PropertyAssignment) => {
+  const name = property.getNameNode()
+  return Node.isStringLiteral(name) ? name.getLiteralText() : name.getText()
+}
+
+/** `demos/index.ts` without the component's line in `PLAYGROUNDS`, or nothing when it has no line there. Only that
+ * line goes, and only when it is a line of its own. */
+export function withoutPlayground(index: string, component: string): string | undefined {
+  const file = new Project({ useInMemoryFileSystem: true }).createSourceFile('index.ts', index)
+  let table: Node | undefined = file.getVariableDeclaration('PLAYGROUNDS')?.getInitializer()
+  while (table && (Node.isSatisfiesExpression(table) || Node.isAsExpression(table))) table = table.getExpression()
+  if (!table || !Node.isObjectLiteralExpression(table)) throw new Error('demos/index.ts has no PLAYGROUNDS written out, so a Playground cannot be taken out of it.')
+  const entry = table.getProperties().find((p): p is PropertyAssignment => Node.isPropertyAssignment(p) && keyOf(p) === component)
+  if (!entry) return undefined
+  const start = index.lastIndexOf('\n', entry.getStart()) + 1
+  const newline = index.indexOf('\n', entry.getEnd())
+  const end = newline === -1 ? index.length : newline + 1
+  const line = index.slice(start, end).trim()
+  if (line !== entry.getText() && line !== `${entry.getText()},`) throw new Error(`${component}'s line in PLAYGROUNDS shares its line with something else, so it is not taken out.`)
+  return index.slice(0, start) + index.slice(end)
 }
 
 /** The demo is a file that is already there, itself, in thread's demos: no new file, no link that leads elsewhere. */
@@ -33,8 +62,9 @@ function placeProblems(garden: Garden, file: string, at: string): string[] {
   return []
 }
 
-/** What the new text may not do, as the ends of sentences that start with the demo's name. */
-export function contentProblems(garden: Garden, file: string, content: string, old: string): string[] {
+/** What the new text may not do, as the ends of sentences that start with the demo's name. `choicesOf` is the
+ * component's name when it has choices: then the demo may not export a Playground. */
+export function contentProblems(garden: Garden, file: string, content: string, old: string, choicesOf?: string): string[] {
   const project = new Project({ useInMemoryFileSystem: true, compilerOptions: { jsx: ts.JsxEmit.Preserve } })
   const source = project.createSourceFile(basename(file), content)
   const broken = project.getProgram().compilerObject.getSyntacticDiagnostics(source.compilerNode)
@@ -43,8 +73,12 @@ export function contentProblems(garden: Garden, file: string, content: string, o
   }
   const found: string[] = []
   if (!source.getDefaultExportSymbol()) found.push('needs a default export: the demo itself.')
+  const [playground] = source.getExportedDeclarations().get('Playground') ?? []
+  if (choicesOf && playground) {
+    found.push(`exports a Playground (line ${playground.getStartLineNumber()}), but ${choicesOf} has choices: they are its live controls, so a Playground repeats them. Leave it out.`)
+  }
   const before = project.createSourceFile(`old-${basename(file)}`, old)
-  if (before.getExportedDeclarations().has('Playground') && !source.getExportedDeclarations().has('Playground')) {
+  if (!choicesOf && before.getExportedDeclarations().has('Playground') && !playground) {
     found.push('must keep exporting Playground: demos/index.ts loads it.')
   }
   const thread = JSON.parse(readFileSync(join(garden.thread, 'package.json'), 'utf8'))

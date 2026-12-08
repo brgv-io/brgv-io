@@ -1,4 +1,3 @@
-import type { ComponentProps } from 'react'
 import { BoldIcon, BookmarkIcon } from 'lucide-react'
 import { Toggle } from '@brgv/thread/ui/toggle'
 import type { ChoicesOf } from '../components.ts'
@@ -37,14 +36,5 @@ export default function ToggleDemo({ variant, size }: ChoicesOf<'toggle'>) {
         </Toggle>
       </Row>
     </Specimen>
-  )
-}
-
-/** One Toggle, its props set from the viewer's controls. */
-export function Playground(props: Pick<ComponentProps<typeof Toggle>, 'variant' | 'size'>) {
-  return (
-    <Toggle aria-label="Bold" {...props}>
-      <BoldIcon />
-    </Toggle>
   )
 }

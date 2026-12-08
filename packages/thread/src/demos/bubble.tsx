@@ -1,4 +1,3 @@
-import type { ComponentProps } from 'react'
 import { Bubble, BubbleContent, BubbleGroup, BubbleReactions } from '@brgv/thread/ui/bubble'
 import type { ChoicesOf } from '../components.ts'
 import { Row, Specimen } from './specimen.tsx'
@@ -56,16 +55,5 @@ export default function BubbleDemo({ align }: ChoicesOf<'bubble'>) {
         </Bubble>
       </Row>
     </Specimen>
-  )
-}
-
-/** One Bubble, its props set from the viewer's controls. */
-export function Playground(props: Pick<ComponentProps<typeof Bubble>, 'variant' | 'align'>) {
-  return (
-    <BubbleGroup className="w-80">
-      <Bubble {...props}>
-        <BubbleContent>See you at nine.</BubbleContent>
-      </Bubble>
-    </BubbleGroup>
   )
 }

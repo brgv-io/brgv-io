@@ -1,4 +1,3 @@
-import type { ComponentProps } from 'react'
 import { CodeIcon, EyeIcon, SettingsIcon } from 'lucide-react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@brgv/thread/ui/tabs'
 import type { ChoicesOf } from '../components.ts'
@@ -46,17 +45,5 @@ export default function TabsDemo({ orientation }: ChoicesOf<'tabs'>) {
         <Views orientation={orientation} disabled="settings" />
       </Row>
     </Specimen>
-  )
-}
-
-/** One TabsList, its props set from the viewer's controls. */
-export function Playground(props: Pick<ComponentProps<typeof TabsList>, 'variant'>) {
-  return (
-    <Tabs defaultValue="preview">
-      <TabsList {...props}>
-        <TabsTrigger value="preview">Preview</TabsTrigger>
-        <TabsTrigger value="code">Code</TabsTrigger>
-      </TabsList>
-    </Tabs>
   )
 }

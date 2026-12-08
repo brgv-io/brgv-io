@@ -77,18 +77,15 @@ type Playground = ComponentType<Record<string, unknown>>
 
 const playground = (load: () => Promise<{ Playground: unknown }>) => lazy(() => load().then(m => ({ default: m.Playground as Playground })))
 
-/** The demos that also draw one part live, with props a viewer sets: each demo's `Playground`. */
+/** The demos that also draw one part live, with props a viewer sets: each demo's `Playground`. Only a component
+ * without choices has one: a component's choices are its live controls, and a Playground would repeat them. */
 export const PLAYGROUNDS: { readonly [Name in ComponentName]?: LazyExoticComponent<Playground> } = {
   button: playground(() => import('./button.tsx')),
   badge: playground(() => import('./badge.tsx')),
-  toggle: playground(() => import('./toggle.tsx')),
   switch: playground(() => import('./switch.tsx')),
   alert: playground(() => import('./alert.tsx')),
   card: playground(() => import('./card.tsx')),
-  item: playground(() => import('./item.tsx')),
   avatar: playground(() => import('./avatar.tsx')),
-  tabs: playground(() => import('./tabs.tsx')),
-  bubble: playground(() => import('./bubble.tsx')),
   marker: playground(() => import('./marker.tsx')),
   separator: playground(() => import('./separator.tsx')),
 }

@@ -17,8 +17,9 @@ const variant = { title: 'Variant', says: 'How it looks: plain, or with a border
 const size = { title: 'Size', says: 'Default for words; icon for a square that holds only an icon.', options: ['default', 'icon'] }
 const choicesCall = choices => ['item', 'choices', '--json', JSON.stringify({ package: 'thread', component: 'toggle', choices })]
 
-const LIVE = `import type { ComponentProps } from 'react'
-import { BoldIcon } from 'lucide-react'
+const PLAYED = () => `${LIVE}\n/** One Toggle, its props set from the viewer's controls. */\nexport function Playground(props: object) {\n  return <Toggle aria-label="Bold" {...props} />\n}\n`
+const playgroundLine = () => PLAYED().split('\n').findIndex(line => line.startsWith('export function Playground')) + 1
+const LIVE = `import { BoldIcon } from 'lucide-react'
 import { Toggle } from '@brgv/thread/ui/toggle'
 import type { ChoicesOf } from '../components.ts'
 import { Row, Specimen } from './specimen.tsx'
@@ -38,14 +39,6 @@ export default function ToggleDemo({ variant, size }: ChoicesOf<'toggle'>) {
   )
 }
 
-/** One Toggle, its props set from the viewer's controls. */
-export function Playground(props: Pick<ComponentProps<typeof Toggle>, 'variant' | 'size'>) {
-  return (
-    <Toggle aria-label="Bold" {...props}>
-      <BoldIcon />
-    </Toggle>
-  )
-}
 `
 
 test('item list and item show answer from the checkout', () => {
@@ -72,7 +65,7 @@ test("item choices writes Toggle's line, and the same choices again change nothi
   const first = brgv(copy.root, choicesCall({ variant, size }))
   assert.equal(first.code, 0, JSON.stringify(first.answer))
   assert.equal(first.answer.changed, true)
-  assert.equal(first.answer.next, 'Its demo does not follow the choices yet: give it variant and size as props with brgv demo write thread toggle.')
+  assert.equal(first.answer.next, 'Its demo does not follow the choices yet: give it variant and size as props and leave out its Playground (the choices replace it) with brgv demo write thread toggle.')
   const after = read('src/components.ts')
   assert.ok(after.includes(`  ${first.answer.wrote},\n`))
   assert.equal(after.split('\n').filter((line, i) => line !== before.split('\n')[i]).length, 1, 'one line changed')
@@ -116,7 +109,9 @@ test('demo write refuses every file but the one demo, and code that reaches past
     "Toggle's demo imports ../../../../secret.ts (line 2), which is outside thread's src.",
   ])
   assert.deepEqual(problems(LIVE.replace('export default function', 'export function')), ["Toggle's demo needs a default export: the demo itself."])
-  assert.deepEqual(problems(LIVE.slice(0, LIVE.indexOf('/** One Toggle'))), ["Toggle's demo must keep exporting Playground: demos/index.ts loads it."])
+  assert.deepEqual(problems(PLAYED()), [`Toggle's demo exports a Playground (line ${playgroundLine()}), but Toggle has choices: they are its live controls, so a Playground repeats them. Leave it out.`])
+  const badge = read('src/demos/badge.tsx')
+  assert.deepEqual(problems(badge.slice(0, badge.indexOf('/** One Badge')), 'badge'), ["Badge's demo must keep exporting Playground: demos/index.ts loads it."], 'Badge has no choices, so it keeps its Playground')
   assert.match(problems('export default function (')[0], /^Toggle's demo does not parse: /)
   assert.match(problems(`${LIVE}\nconst later = () => import('./card.tsx')`)[0], /loads a module while it runs/)
 })
@@ -136,9 +131,12 @@ test('demo write will not follow a link out of the demos', () => {
 
 test("demo write replaces Toggle's demo and remakes docs.json; the same again changes nothing; then check passes", () => {
   const docsBefore = read('src/docs.json')
+  const indexBefore = read('src/demos/index.ts')
+  assert.ok(indexBefore.includes("  toggle: playground(() => import('./toggle.tsx')),\n"))
   const first = brgv(copy.root, ['demo', 'write', 'thread', 'toggle', '--json'], LIVE)
-  assert.deepEqual(first.answer, { ok: true, changed: true, file: 'packages/thread/src/demos/toggle.tsx', docs: 'remade' })
+  assert.deepEqual(first.answer, { ok: true, changed: true, file: 'packages/thread/src/demos/toggle.tsx', playground: 'removed', index: 'packages/thread/src/demos/index.ts', docs: 'remade' })
   assert.equal(read('src/demos/toggle.tsx'), LIVE)
+  assert.equal(read('src/demos/index.ts'), indexBefore.replace("  toggle: playground(() => import('./toggle.tsx')),\n", ''), 'only its line in PLAYGROUNDS goes')
   assert.notEqual(read('src/docs.json'), docsBefore)
   const again = brgv(copy.root, ['demo', 'write', '--json', JSON.stringify({ package: 'thread', component: 'toggle', content: LIVE })])
   assert.deepEqual(again.answer, { ok: true, changed: false, file: 'packages/thread/src/demos/toggle.tsx', docs: 'unchanged' })
@@ -149,6 +147,20 @@ test("demo write replaces Toggle's demo and remakes docs.json; the same again ch
   assert.deepEqual(checked.answer.checks.map(c => [c.name, c.ok]), [['docs', true], ['contract', true], ['props', true], ['demos', true], ['tests', true], ['typecheck', true]])
 })
 
+test('check refuses a Playground brought back beside choices, with a sentence saying why', () => {
+  const file = join(copy.thread, 'src', 'demos', 'toggle.tsx')
+  const demo = read('src/demos/toggle.tsx')
+  writeFileSync(file, PLAYED())
+  try {
+    const checked = brgv(copy.root, ['check', 'thread', '--json'])
+    assert.equal(checked.code, 1)
+    const demos = checked.answer.checks.find(c => c.name === 'demos')
+    assert.deepEqual(demos.problems, [`Toggle: its demo exports a Playground (packages/thread/src/demos/toggle.tsx:${playgroundLine()}), but Toggle has choices. Its choices are its live controls, so a Playground repeats them: leave it out of the demo, and brgv demo write takes it out of PLAYGROUNDS.`])
+  } finally {
+    writeFileSync(file, demo)
+  }
+})
+
 test('check fails with sentences, and changes nothing', () => {
   const demo = read('src/demos/toggle.tsx')
   writeFileSync(join(copy.thread, 'src', 'demos', 'toggle.tsx'), demo.replace('<Toggle variant={variant} size={size} defaultPressed', '<Toggle variant="outline" size={size} defaultPressed'))
@@ -157,11 +169,11 @@ test('check fails with sentences, and changes nothing', () => {
   assert.equal(checked.code, 1)
   const failed = Object.fromEntries(checked.answer.checks.filter(c => !c.ok).map(c => [c.name, c.problems]))
   assert.deepEqual(Object.keys(failed), ['docs', 'demos', 'tests'])
-  assert.deepEqual(failed.demos, ['Toggle: its demo sets variant on Toggle to "outline" by hand (packages/thread/src/demos/toggle.tsx:14), a value the variant control already shows.'])
+  assert.deepEqual(failed.demos, ['Toggle: its demo sets variant on Toggle to "outline" by hand (packages/thread/src/demos/toggle.tsx:13), a value the variant control already shows.'])
   assert.match(failed.tests[0], /^The test "docs\.json is exactly what the code makes/)
   assert.equal(read('src/docs.json'), docs, 'check wrote nothing')
   const text = brgv(copy.root, ['check', 'thread'])
-  assert.match(text.answer, /✗ demos {6}Every demo uses its choices and draws no pictures of them\.\n {4}Toggle: its demo sets variant/)
+  assert.match(text.answer, /✗ demos {6}Every demo uses its choices, draws no pictures of them, and has no Playground beside them\.\n {4}Toggle: its demo sets variant/)
   assert.match(text.answer, /thread fails 3 of 6 checks\.$/m)
   writeFileSync(join(copy.thread, 'src', 'demos', 'toggle.tsx'), demo)
 })

@@ -6,7 +6,7 @@ import { entryText, sameChoices, writeChoices } from '../choices.ts'
 import type { Choice, Choices } from '../declaration.ts'
 import { fromTop, loadComponents, readDocs, type ComponentEntry, type ComponentsTable, type Garden } from '../garden.ts'
 import { choiceOf } from '../read.ts'
-import { choiceProblems, demoProblems } from '../rules.ts'
+import { choiceProblems, demoProblems, playgroundProblems } from '../rules.ts'
 
 /** A component's choices now, in the form `item choices` takes them. */
 export function choicesNow(entry: ComponentEntry): Record<string, Choice> {
@@ -62,7 +62,8 @@ function nextStep(garden: Garden, entry: ComponentEntry, component: string, want
   const keys = Object.keys(wanted)
   const doc = docs[`component/${component}`]
   const file = join(garden.demos, `${component}.tsx`)
-  const problems = demoProblems({ name: entry.name, file: fromTop(garden, file), code: readFileSync(file, 'utf8'), choices: wanted, parts: doc?.parts ?? [] })
-  if (problems.length === 0) return keys.length ? `Its demo already takes ${keys.join(' and ')}. Check it with brgv check thread.` : 'Check it with brgv check thread.'
-  return `Its demo does not follow the choices yet: give it ${keys.join(' and ')} as props with brgv demo write thread ${component}.`
+  const shown = { name: entry.name, file: fromTop(garden, file), code: readFileSync(file, 'utf8'), choices: wanted, parts: doc?.parts ?? [] }
+  const todo = [...(demoProblems(shown).length ? [`give it ${keys.join(' and ')} as props`] : []), ...(playgroundProblems(shown).length ? ['leave out its Playground (the choices replace it)'] : [])]
+  if (todo.length === 0) return keys.length ? `Its demo already takes ${keys.join(' and ')}. Check it with brgv check thread.` : 'Check it with brgv check thread.'
+  return `Its demo does not follow the choices yet: ${todo.join(' and ')} with brgv demo write thread ${component}.`
 }
