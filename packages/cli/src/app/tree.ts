@@ -13,9 +13,8 @@ export interface Node {
   readonly children: readonly Node[]
 }
 
-/** The id of the bar's home entry, and of a bar entry's card: the first entry of its wheel. */
+/** The id of the bar's home entry. */
 export const HOME = '#home'
-export const CARD = '#card'
 
 function saysOf(pkg: Package, level: Level, value: string, item: Item): string | undefined {
   const section = pkg.sections[item.kind]
@@ -32,12 +31,9 @@ function under(pkg: Package, items: readonly Item[], [level, ...deeper]: readonl
   )
 }
 
-/** The bar: home, then a package each. A package's wheel starts with its card. */
+/** The bar: home, then a package each. One layer shows at a time, its title saying what it is, so a package's
+ * wheel needs no card of its own as the web menu's does. */
 export const treeOf = (packages: readonly Package[]): Node[] => [
   { id: HOME, name: 'home', says: 'Product engineer. Thinking in systems; building with agents.', children: [] },
-  ...packages.map(pkg => {
-    const name = shortName(pkg)
-    const card: Node = { id: CARD, name, says: pkg.says, children: [] }
-    return { id: name, name, says: pkg.says, children: [card, ...under(pkg, pkg.items, pkg.levels)] }
-  }),
+  ...packages.map(pkg => ({ id: shortName(pkg), name: shortName(pkg), says: pkg.says, children: under(pkg, pkg.items, pkg.levels) })),
 ]
