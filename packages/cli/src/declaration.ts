@@ -8,6 +8,15 @@ import cli from '../package.json' with { type: 'json' }
 export const PACKAGES = ['thread'] as const
 export type PackageName = (typeof PACKAGES)[number]
 
+/** The packages `check` checks, by short name: thread, and every package whose role is app (D-054). A test holds the
+ * list to the roles the packages declare, so a new app cannot be left out. */
+export const CHECKED = ['thread', 'web', 'me'] as const
+export type CheckedName = (typeof CHECKED)[number]
+
+/** Which lines the design rules read: those the branch changes since main, or all of them, for an audit. */
+export const LINES = ['changed', 'all'] as const
+export type Lines = (typeof LINES)[number]
+
 /** A file name in thread's `ui/`: lower case words and dashes. */
 export const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/
 /** An item id: lower case words and dashes, in parts split by `/`. */
@@ -84,6 +93,8 @@ export interface Fn<Args extends z.ZodObject = z.ZodObject> {
   readonly words: readonly (keyof z.infer<Args> & string)[]
   /** The argument a person may give on stdin instead: as JSON, or as the text itself. */
   readonly stdin?: { readonly arg: keyof z.infer<Args> & string; readonly as: 'json' | 'text' }
+  /** Flags a person may give instead of an argument, each setting one argument to one value. */
+  readonly flags?: Readonly<Record<string, { readonly arg: keyof z.infer<Args> & string; readonly value: string; readonly says: string }>>
   readonly safeToRepeat: boolean
   /** Why calling it twice is harmless (D-022). */
   readonly repeat: string
@@ -158,9 +169,13 @@ export const FUNCTIONS = [
     name: 'check',
     command: ['check'],
     group: 'Check',
-    description: "Checks a package: docs.json is what the code makes, every item keeps the item contract, every choice is a real prop of its component, every demo uses its choices and draws no pictures of them, the package's tests pass, and it typechecks. Answers pass or fail, with a sentence for each problem. It writes nothing.",
-    args: z.strictObject({ package: pkg }),
+    description: "Checks a package: thread, or an app (web, me). First, every package of the workspace declares its role, and the code keeps to the design system: thread's components where it has them, its colour, type, radius, spacing and motion tokens, no other UI kit or icon set; only on the lines the branch changes since main, unless lines is all. A line marked // brgv-allow: <reason> passes, and every mark is listed with a count. For thread, then: docs.json is what the code makes, every item keeps the item contract, every choice is a real prop of its component, every demo uses its choices and draws no pictures of them, the package's tests pass, and it typechecks. Answers pass or fail, with a sentence for each problem that says what to use instead. It writes nothing.",
+    args: z.strictObject({
+      package: z.enum(CHECKED, { error: `must be one of: ${CHECKED.join(', ')}.` }).meta({ description: 'The package to check, by its short name: thread, or an app.' }),
+      lines: z.enum(LINES, { error: `must be one of: ${LINES.join(', ')}.` }).optional().meta({ description: 'Which lines the design rules read: changed (the default), those the branch changes since main; or all, for an audit. By hand, --all-lines.' }),
+    }),
     words: ['package'],
+    flags: { '--all-lines': { arg: 'lines', value: 'all', says: 'Hold every line to the design rules, not only those the branch changes: for an audit.' } },
     safeToRepeat: true,
     repeat: 'It writes nothing.',
     level: 'allowed',
@@ -171,15 +186,22 @@ export const FUNCTIONS = [
 
 export type FunctionName = (typeof FUNCTIONS)[number]['name']
 
-/** What brgv check holds, in the order it checks them. */
+/** What brgv check holds, in the order it checks them, and the packages each is for. */
 export const CHECKS = [
-  { name: 'docs', says: 'docs.json is what the code makes.' },
-  { name: 'contract', says: 'Every item keeps the item contract.' },
-  { name: 'props', says: 'Every choice is a real prop of its component.' },
-  { name: 'demos', says: 'Every demo uses its choices, draws no pictures of them, and has no Playground beside them.' },
-  { name: 'tests', says: "thread's tests pass." },
-  { name: 'typecheck', says: 'thread typechecks.' },
-] as const
+  { name: 'roles', says: 'Every package of the workspace declares its role.', for: CHECKED },
+  { name: 'design', says: "The code keeps to the design system: thread's components and tokens, nothing in their place.", for: CHECKED },
+  { name: 'docs', says: 'docs.json is what the code makes.', for: ['thread'] },
+  { name: 'contract', says: 'Every item keeps the item contract.', for: ['thread'] },
+  { name: 'props', says: 'Every choice is a real prop of its component.', for: ['thread'] },
+  { name: 'demos', says: 'Every demo uses its choices, draws no pictures of them, and has no Playground beside them.', for: ['thread'] },
+  { name: 'tests', says: "thread's tests pass.", for: ['thread'] },
+  { name: 'typecheck', says: 'thread typechecks.', for: ['thread'] },
+] as const satisfies readonly { name: string; says: string; for: readonly CheckedName[] }[]
+
+export type CheckName = (typeof CHECKS)[number]['name']
+
+/** The checks one package gets, in order. */
+export const checksFor = (name: CheckedName) => CHECKS.filter(c => (c.for as readonly CheckedName[]).includes(name))
 
 /** The declaration (D-028): what `brgv capabilities --json` prints and the gate loads. Events: none yet (D-046). */
 export function declaration() {
@@ -216,11 +238,12 @@ const stdinFile = (f: Fn, args: Given) => (f.stdin?.as === 'json' ? `${f.stdin.a
 /** The line a person types at the repository's top: the arguments as words, and the one stdin takes after `<`. An
  * argument not given stands as `<its name>`. */
 export const byHand = (f: Fn, args: Given) =>
-  ['pnpm brgv', ...f.command, ...f.words.map(word => args[word] ?? `<${word}>`)].join(' ') + (f.stdin ? ` < ${stdinFile(f, args)}` : '')
+  ['pnpm brgv', ...f.command, ...f.words.map(word => args[word] ?? `<${word}>`), ...Object.entries(f.flags ?? {}).filter(([, flag]) => args[flag.arg] === flag.value).map(([name]) => name)].join(' ') + (f.stdin ? ` < ${stdinFile(f, args)}` : '')
 
 /** The line the gate runs (D-035): every argument in one JSON object. An argument not given, such as the choices,
- * stands as `<its name>`. */
+ * stands as `<its name>`; one it may leave out, such as check's lines, is left out. */
 export const byGate = (f: Fn, args: Given) => {
-  const object = Object.keys(f.args.shape).map(key => `"${key}":${args[key] === undefined ? `<${key}>` : JSON.stringify(args[key])}`)
+  const shape = f.args.shape as Record<string, z.ZodType>
+  const object = Object.keys(shape).filter(key => args[key] !== undefined || !shape[key]!.safeParse(undefined).success).map(key => `"${key}":${args[key] === undefined ? `<${key}>` : JSON.stringify(args[key])}`)
   return `pnpm exec brgv ${f.command.join(' ')} --json '{${object.join(',')}}'`
 }

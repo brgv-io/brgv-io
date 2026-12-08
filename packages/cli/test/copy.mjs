@@ -1,6 +1,7 @@
 // A copy of the checkout's thread, for the tests that write: the command runs on it through BRGV_ROOT and the real
 // thread is never touched. Its node_modules is the real one, linked, so it resolves, builds docs and typechecks as
-// thread does.
+// thread does. The copy is a git repository whose main holds it as copied, so check's design rules find the lines a
+// test changes, and it has the workspace's top package.json and pnpm-workspace.yaml, so check finds every role.
 import { spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -13,14 +14,25 @@ import { COMPONENTS } from '../../thread/src/components.ts'
 export const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const MAIN = fileURLToPath(new URL('../src/main.ts', import.meta.url))
 
+/** Runs git in a copy, as no one in particular, with no hooks or signing. */
+export function git(root, ...args) {
+  const run = spawnSync('git', ['-C', root, '-c', 'user.name=brgv test', '-c', 'user.email=test@brgv.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args], { encoding: 'utf8' })
+  if (run.status !== 0) throw new Error(`git ${args.join(' ')}: ${run.stderr}`)
+  return run.stdout
+}
+
 export function copyOfThread() {
   const root = mkdtempSync(join(tmpdir(), 'brgv-'))
-  cpSync(join(ROOT, 'tsconfig.base.json'), join(root, 'tsconfig.base.json'))
+  for (const file of ['tsconfig.base.json', 'package.json', 'pnpm-workspace.yaml']) cpSync(join(ROOT, file), join(root, file))
   mkdirSync(join(root, 'apps', 'swatch'), { recursive: true })
   cpSync(join(ROOT, 'apps', 'swatch', 'package.json'), join(root, 'apps', 'swatch', 'package.json'))
   const thread = join(ROOT, 'packages', 'thread')
   cpSync(thread, join(root, 'packages', 'thread'), { recursive: true, filter: from => !from.startsWith(join(thread, 'node_modules')) })
   symlinkSync(join(thread, 'node_modules'), join(root, 'packages', 'thread', 'node_modules'))
+  writeFileSync(join(root, '.gitignore'), 'node_modules\n')
+  git(root, 'init', '-q', '-b', 'main')
+  git(root, 'add', '-A')
+  git(root, 'commit', '-q', '-m', 'The copy')
   return { root, thread: join(root, 'packages', 'thread'), remove: () => rmSync(root, { recursive: true, force: true }) }
 }
 

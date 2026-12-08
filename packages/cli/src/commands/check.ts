@@ -1,10 +1,14 @@
-/* check: six checks on thread, in order, each passing or failing with sentences. It writes nothing. */
+/* check: a package's checks, in order, each passing or failing with sentences. Every package first: the roles, and
+   the design rules on its code. thread then: its docs, contract, choices, demos, tests and typecheck. It writes nothing. */
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { readFileSync, readdirSync } from 'node:fs'
+import { basename, join } from 'node:path'
 import { problems } from '@brgv/item'
-import { CHECKS } from '../declaration.ts'
-import { fromTop, loadComponents, loadThread, readDocs, type Garden } from '../garden.ts'
+import { changesSince, type Changes } from '../changed.ts'
+import { checksFor, type CheckName, type CheckedName, type Lines } from '../declaration.ts'
+import { isChecked, judge, systemOf, type Allowed } from '../design.ts'
+import { fromTop, loadComponents, loadFresh, loadThread, readDocs, type Garden } from '../garden.ts'
+import { packagesOf, roleProblems } from '../roles.ts'
 import { demoProblems, playgroundProblems, propProblems } from '../rules.ts'
 import { choicesNow } from './choices.ts'
 import { docsMade } from './demo.ts'
@@ -16,12 +20,53 @@ export interface Check {
   readonly problems?: readonly string[]
   /** How many tests ran, for the tests. */
   readonly ran?: number
+  /** For the design rules: which lines they read, what they compared with, how many files, and every brgv-allow mark. */
+  readonly lines?: Lines
+  readonly compared?: { readonly main: string; readonly base: string }
+  readonly files?: number
+  readonly allowed?: { readonly count: number; readonly marks: readonly Allowed[] }
 }
 
-type Found = { problems: string[]; ran?: number }
+type Found = { problems: string[] } & Omit<Check, 'name' | 'says' | 'ok' | 'problems'>
 
-export async function check(_args: { package: 'thread' }, garden: Garden) {
-  const runs: Record<(typeof CHECKS)[number]['name'], () => Promise<Found> | Found> = {
+/** Folders the design rules never read: what is installed, built or hidden. */
+const SKIP = /^(node_modules|\.next|out|dist|build|coverage|\..*)$/
+
+/** The code the design rules hold to the design system in a package: thread's component demos (its rule demos show
+ * what is refused, on purpose), and all of an app's code. Paths from the checkout's top. */
+export function scopeOf(name: CheckedName, garden: Garden): { folder: string; files: string[] } | undefined {
+  if (name === 'thread') return { folder: fromTop(garden, garden.demos), files: readdirSync(garden.demos, { withFileTypes: true }).filter(d => d.isFile() && isChecked(d.name)).map(d => fromTop(garden, join(garden.demos, d.name))).sort() }
+  const app = packagesOf(garden.root).find(p => p.declared === 'app' && basename(p.path) === name)
+  if (!app) return undefined
+  const walk = (folder: string): string[] =>
+    readdirSync(join(garden.root, folder), { withFileTypes: true }).flatMap(d => (d.isDirectory() ? (SKIP.test(d.name) ? [] : walk(`${folder}/${d.name}`)) : isChecked(d.name) ? [`${folder}/${d.name}`] : []))
+  return { folder: app.path, files: walk(app.path).sort() }
+}
+
+/** D-056's rules on a package's code: only on the lines the branch changes since main, unless all are asked for. */
+export async function design(name: CheckedName, lines: Lines, garden: Garden): Promise<Found> {
+  const scope = scopeOf(name, garden)
+  if (!scope) return { problems: [`No package of the workspace is the app ${name}: give its package.json "brgv": { "role": "app" }.`] }
+  let changes: Changes | undefined
+  if (lines === 'changed') {
+    const found = changesSince(garden.root, [scope.folder])
+    if ('problem' in found) return { problems: [found.problem], lines }
+    changes = found
+  }
+  const system = await systemOf(garden.src, loadFresh)
+  const files = scope.files.map(file => {
+    const changed = changes ? (changes.files.get(file) ?? new Set<number>()) : undefined
+    return { file, code: readFileSync(join(garden.root, file), 'utf8'), lines: changed ?? ('all' as const), ...(changed ? { changed } : {}) }
+  })
+  const { problems: found, allowed } = judge(files, system)
+  return { problems: found, lines, ...(changes ? { compared: { main: changes.main, base: changes.base } } : {}), files: files.length, allowed: { count: allowed.length, marks: allowed } }
+}
+
+export async function check(args: { package: CheckedName; lines?: Lines }, garden: Garden) {
+  const lines = args.lines ?? 'changed'
+  const runs: Record<CheckName, () => Promise<Found> | Found> = {
+    roles: () => ({ problems: roleProblems(packagesOf(garden.root)) }),
+    design: () => design(args.package, lines, garden),
     docs: async () => ({ problems: readFileSync(garden.docs, 'utf8') === (await docsMade(garden)) ? [] : ['docs.json is not what the code makes: remake it with pnpm --filter @brgv/thread docs (brgv demo write remakes it after a demo).'] }),
     contract: async () => ({ problems: problems(await loadThread(garden)) }),
     props: async () => {
@@ -42,16 +87,17 @@ export async function check(_args: { package: 'thread' }, garden: Garden) {
     typecheck: () => typecheck(garden.thread),
   }
   const checks: Check[] = []
-  for (const { name, says } of CHECKS) {
+  for (const { name, says } of checksFor(args.package)) {
     let found: Found
     try {
       found = await runs[name]()
     } catch (error) {
       found = { problems: [`The ${name} check could not run: ${(error as Error).message.split('\n')[0]}`] }
     }
-    checks.push({ name, says, ok: found.problems.length === 0, ...(found.problems.length ? { problems: found.problems } : {}), ...(found.ran !== undefined ? { ran: found.ran } : {}) })
+    const { problems: failed, ...rest } = found
+    checks.push({ name, says, ok: failed.length === 0, ...(failed.length ? { problems: failed } : {}), ...rest })
   }
-  return { ok: checks.every(c => c.ok), package: 'thread', checks }
+  return { ok: checks.every(c => c.ok), package: args.package, lines, checks }
 }
 
 /** The package's tests, as its own `test` script runs them, read from their TAP report. */

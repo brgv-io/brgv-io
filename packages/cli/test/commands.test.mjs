@@ -144,7 +144,11 @@ test("demo write replaces Toggle's demo and remakes docs.json; the same again ch
 
   const checked = brgv(copy.root, ['check', 'thread', '--json'])
   assert.equal(checked.code, 0, JSON.stringify(checked.answer, null, 2))
-  assert.deepEqual(checked.answer.checks.map(c => [c.name, c.ok]), [['docs', true], ['contract', true], ['props', true], ['demos', true], ['tests', true], ['typecheck', true]])
+  assert.deepEqual(checked.answer.checks.map(c => [c.name, c.ok]), [['roles', true], ['design', true], ['docs', true], ['contract', true], ['props', true], ['demos', true], ['tests', true], ['typecheck', true]])
+  const design = checked.answer.checks.find(c => c.name === 'design')
+  assert.equal(design.lines, 'changed')
+  assert.equal(design.compared.main, 'main')
+  assert.deepEqual(design.allowed, { count: 0, marks: [] })
 })
 
 test('check refuses a Playground brought back beside choices, with a sentence saying why', () => {
@@ -174,6 +178,6 @@ test('check fails with sentences, and changes nothing', () => {
   assert.equal(read('src/docs.json'), docs, 'check wrote nothing')
   const text = brgv(copy.root, ['check', 'thread'])
   assert.match(text.answer, /✗ demos {6}Every demo uses its choices, draws no pictures of them, and has no Playground beside them\.\n {4}Toggle: its demo sets variant/)
-  assert.match(text.answer, /thread fails 3 of 6 checks\.$/m)
+  assert.match(text.answer, /thread fails 3 of 8 checks\.$/m)
   writeFileSync(join(copy.thread, 'src', 'demos', 'toggle.tsx'), demo)
 })

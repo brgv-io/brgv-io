@@ -13,16 +13,26 @@ test('a person gives arguments as words; the gate gives one JSON object; both an
   assert.equal(parse(['item', 'list', 'thread']).json, false)
 })
 
+test('a flag sets one argument: check thread --all-lines is lines all, as the gate gives it', () => {
+  const words = parse(['check', 'web', '--all-lines'])
+  assert.deepEqual([words.fn.name, words.words, words.flags], ['check', ['web'], { lines: 'all' }])
+  const gate = parse(['check', '--json', '{"package":"web","lines":"all"}'])
+  assert.deepEqual(gate.object, { package: 'web', lines: 'all' })
+  assert.deepEqual(parse(['check', 'web']).flags, {})
+})
+
 test('what the command cannot take, it says in a sentence, with exit code 2', async () => {
   const wrong = async argv => {
     const outcome = await run(argv, none)
     assert.equal(outcome.code, 2, argv.join(' '))
     return outcome.answer.problems
   }
-  assert.deepEqual(await wrong(['item', 'show', 'thread', 'component/toggle', '--json', '{"id":"x"}']), ['Give the arguments as words or as one JSON object after --json, not both.'])
+  assert.deepEqual(await wrong(['item', 'show', 'thread', 'component/toggle', '--json', '{"id":"x"}']), ['Give the arguments as words and flags or as one JSON object after --json, not both.'])
   assert.deepEqual(await wrong(['item', 'list', 'thread', 'extra']), ['brgv item list takes one word (package), not 2.'])
   assert.match((await wrong(['paint', 'thread']))[0], /^brgv has no command "paint thread"\. Its commands: capabilities, item list, item show, item choices, demo write, check\.$/)
-  assert.deepEqual(await wrong(['check', 'thread', '--fast']), ['brgv has no flag --fast: it takes --json, and --help.'])
+  assert.deepEqual(await wrong(['check', 'thread', '--fast']), ['brgv check has no flag --fast: it takes --all-lines, --json and --help.'])
+  assert.deepEqual(await wrong(['item', 'list', 'thread', '--all-lines']), ['brgv item list has no flag --all-lines: it takes --json and --help.'])
+  assert.deepEqual(await wrong(['check', 'logo']), ['The argument "package" must be one of: thread, web, me.'])
   assert.deepEqual(await wrong(['item', 'list', 'logo']), ['The argument "package" must be one of: thread.'])
   assert.deepEqual(await wrong(['item', 'show', 'thread']), ['brgv item show needs "id".'])
   assert.deepEqual(await wrong(['item', 'choices', 'thread', 'toggle']), ['brgv item choices needs "choices". Give the choices on stdin, or every argument as JSON after --json.'])

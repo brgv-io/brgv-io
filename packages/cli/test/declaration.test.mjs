@@ -1,7 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { FUNCTIONS, declaration } from '../src/declaration.ts'
+import { basename } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { CHECKED, CHECKS, FUNCTIONS, checksFor, declaration } from '../src/declaration.ts'
+import { packagesOf } from '../src/roles.ts'
+
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 
 test('the declaration lists the five functions, with their arguments as JSON Schema, and no events yet', () => {
   const d = declaration()
@@ -13,13 +18,29 @@ test('the declaration lists the five functions, with their arguments as JSON Sch
     assert.equal(f.name, f.command.join('_'))
     assert.equal(f.arguments.type, 'object')
     assert.equal(f.arguments.additionalProperties, false, `${f.name} refuses arguments it does not know`)
-    assert.deepEqual(f.arguments.properties.package.enum, ['thread'])
+    assert.deepEqual(f.arguments.properties.package.enum, f.name === 'check' ? ['thread', 'web', 'me'] : ['thread'])
     assert.equal(f.safeToRepeat, true)
     assert.equal(f.level, 'allowed')
     for (const key of ['memoryMb', 'diskMb', 'seconds']) assert.ok(f.needs[key] >= 0, `${f.name}: ${key}`)
     assert.equal(f.needs.checkout, true)
     assert.ok(f.description.length > 40)
   }
+})
+
+test('check takes thread or an app, and which lines the design rules read: those the branch changes, unless all', () => {
+  const check = declaration().functions.find(f => f.name === 'check')
+  assert.deepEqual(check.arguments.required, ['package'])
+  assert.deepEqual(check.arguments.properties.lines.enum, ['changed', 'all'])
+  const f = FUNCTIONS.find(each => each.name === 'check')
+  assert.deepEqual(Object.keys(f.flags), ['--all-lines'])
+  assert.deepEqual(CHECKS.map(c => c.name), ['roles', 'design', 'docs', 'contract', 'props', 'demos', 'tests', 'typecheck'])
+  assert.deepEqual(checksFor('web').map(c => c.name), ['roles', 'design'])
+  assert.deepEqual(checksFor('thread').map(c => c.name), CHECKS.map(c => c.name))
+})
+
+test('check checks thread and every app the workspace has, by the role each package declares', () => {
+  const apps = packagesOf(ROOT).filter(p => p.declared === 'app').map(p => basename(p.path))
+  assert.deepEqual([...CHECKED].sort(), ['thread', ...apps].sort())
 })
 
 test('the declaration reads nothing from the checkout: the same code gives the same declaration', () => {

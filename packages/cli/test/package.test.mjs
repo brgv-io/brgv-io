@@ -21,6 +21,9 @@ test("a command's controls are only its arguments that have a list of values", (
     'command/demo-write': ['args.package', 'args.component'],
     'command/check': ['args.package'],
   })
+  const check = fieldsOf(cli.items.find(i => i.id === 'command/check').controls).find(f => f.path === 'args.package')
+  assert.deepEqual(check.options, ['thread', 'web', 'me'], 'check takes the apps as well as thread')
+  assert.deepEqual(fieldsOf(cli.items[1].controls)[0].options, ['thread'])
   const show = fieldsOf(cli.items[2].controls).find(f => f.path === 'args.id')
   assert.equal(show.default, 'component/toggle')
   assert.ok(show.options.includes('colour/blue'), "every item of thread's, not only its components")
@@ -34,12 +37,16 @@ test("each command's docs give its arguments as props, from the same schema the 
   for (const f of FUNCTIONS) {
     const [part] = docs[cli.idOf(f)].parts
     assert.deepEqual(part.props.map(p => p.name), Object.keys(argumentsOf(f).properties), f.name)
-    for (const prop of part.props) assert.ok(prop.says && prop.required, `${f.name} ${prop.name}`)
+    for (const prop of part.props) assert.ok(prop.says && prop.required === (argumentsOf(f).required ?? []).includes(prop.name), `${f.name} ${prop.name}`)
   }
   assert.deepEqual(docs['command/item-choices'].examples.map(e => e.code), [
     'pnpm brgv item choices thread toggle < choices.json',
     `pnpm exec brgv item choices --json '{"package":"thread","component":"toggle","choices":<choices>}'`,
   ])
+  assert.deepEqual(docs['command/check'].examples.map(e => e.code), ['pnpm brgv check thread', `pnpm exec brgv check --json '{"package":"thread"}'`])
+  const check = FUNCTIONS.find(f => f.name === 'check')
+  assert.equal(byHand(check, { package: 'me', lines: 'all' }), 'pnpm brgv check me --all-lines')
+  assert.equal(byGate(check, { package: 'me', lines: 'all' }), `pnpm exec brgv check --json '{"package":"me","lines":"all"}'`)
 })
 
 test("the gate's line, with every argument given, is one the command reads as the same arguments", () => {

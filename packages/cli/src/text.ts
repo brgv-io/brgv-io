@@ -1,6 +1,7 @@
 /* An answer as a person reads it: short sentences and plain tables. With --json the command prints the answer itself. */
 import type { Docs } from '@brgv/item'
 import { FUNCTIONS, type Needs } from './declaration.ts'
+import type { Check } from './commands/check.ts'
 import type { Listed, ListedSection, Shown } from './read.ts'
 
 type Answer = { readonly ok: boolean; readonly problems?: readonly string[] } & Readonly<Record<string, unknown>>
@@ -18,6 +19,18 @@ export const choiceText = (choice: Shown) =>
   'value' in choice
     ? `range "${choice.title}": ${choice.value}, from ${choice.min} to ${choice.max} in steps of ${choice.step}`
     : `pick "${choice.title}": ${choice.options.join(', ')} (${'default' in choice ? `the default is "${choice.default}"` : 'the first is the default'})`
+
+/** What the design rules read, and every brgv-allow mark with its count. */
+function designText(c: Check): string[] {
+  if (c.files === undefined) return []
+  const read = c.lines === 'all' ? 'every line' : `the lines changed since ${c.compared?.main ?? 'main'}${c.compared ? ` (${c.compared.base.slice(0, 7)})` : ''}`
+  const marks = c.allowed?.marks ?? []
+  return [
+    `    Read ${read} of ${c.files} ${c.files === 1 ? 'file' : 'files'}.`,
+    `    brgv-allow: ${marks.length} ${marks.length === 1 ? 'mark' : 'marks'}${marks.length ? ':' : '.'}`,
+    ...marks.map(m => `      ${m.file}:${m.line} passes ${m.passes.join(', ') || 'nothing'}${m.new ? ', new' : ''}: ${m.reason || '(no reason)'}`),
+  ]
+}
 
 export function textOf(answer: Answer, name?: string): string {
   if (!answer.ok && !answer.checks) return (answer.problems ?? []).map(p => `✗ ${p}`).join('\n')
@@ -75,10 +88,10 @@ export function textOf(answer: Answer, name?: string): string {
     case 'demo_write':
       return `${a.changed ? `Wrote ${a.file}` : `${a.file} is already this`}${a.playground === 'removed' ? `; took its Playground out of PLAYGROUNDS in ${a.index}` : ''}; docs.json ${a.docs === 'remade' ? 'remade' : 'unchanged'}.`
     case 'check': {
-      const checks = a.checks as readonly { name: string; says: string; ok: boolean; problems?: string[]; ran?: number }[]
+      const checks = a.checks as readonly Check[]
       const failed = checks.filter(c => !c.ok).length
       return [
-        ...checks.flatMap(c => [`${c.ok ? '✓' : '✗'} ${c.name.padEnd(10)} ${c.says}${c.ran ? ` (${c.ran})` : ''}`, ...(c.problems ?? []).map(p => `    ${p}`)]),
+        ...checks.flatMap(c => [`${c.ok ? '✓' : '✗'} ${c.name.padEnd(10)} ${c.says}${c.ran ? ` (${c.ran})` : ''}`, ...(c.problems ?? []).map(p => `    ${p}`), ...designText(c)]),
         '',
         failed ? `${a.package} fails ${failed} of ${checks.length} checks.` : `${a.package} passes.`,
       ].join('\n')

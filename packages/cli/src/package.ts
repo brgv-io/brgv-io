@@ -35,7 +35,8 @@ const COMPONENT = 'component/'
 const IDS = thread.items.map(item => item.id)
 const COMPONENTS = IDS.filter(id => id.startsWith(COMPONENT)).map(id => id.slice(COMPONENT.length))
 
-/** The arguments a control can set: each one's title, every value it can take, and the one it starts at. */
+/** The arguments a control can set: each one's title, every value it can take, and the one it starts at. A function
+ * whose schema lists its own values for one (check takes the apps too) has those instead. */
 const LISTS: Readonly<Record<string, { title: string; values: readonly string[]; value: string }>> = {
   package: { title: 'Package', values: PACKAGES, value: 'thread' },
   id: { title: 'Item', values: IDS, value: 'component/toggle' },
@@ -52,6 +53,7 @@ function commandItem(f: Fn): Item<CommandData> {
   const keys = f.words.filter(key => key in LISTS)
   const data: CommandData = { fn: f.name as FunctionName, args: Object.fromEntries(keys.map(key => [key, LISTS[key].value])) }
   const properties = schemaOf(f).properties ?? {}
+  const valuesOf = (key: string) => (properties[key].enum as string[] | undefined) ?? LISTS[key].values
   return {
     id: idOf(f),
     name: lineOf(f),
@@ -61,7 +63,7 @@ function commandItem(f: Fn): Item<CommandData> {
     data,
     controls: controlsFor(data, Object.fromEntries(keys.map(key => [
       `args.${key}`,
-      z.enum(LISTS[key].values as [string, ...string[]]).meta({ title: LISTS[key].title, description: properties[key].description }),
+      z.enum(valuesOf(key) as [string, ...string[]]).meta({ title: LISTS[key].title, description: properties[key].description }),
     ]))),
   }
 }
