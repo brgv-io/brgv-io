@@ -54,7 +54,7 @@ export function Workbench({ children, name, says, controls, tools, below }: Prop
   const heading = (
     <>
       <h1 className="type-heading">{name}</h1>
-      {says && <p className="type-body text-muted-foreground">{says}</p>}
+      {says && <p className="type-body wrap-anywhere text-muted-foreground">{says}</p>}
     </>
   )
 
