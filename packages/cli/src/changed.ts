@@ -48,7 +48,7 @@ export function changesSince(root: string, folders: readonly string[]): Changes 
   if (!main) return { problem: `There is no ${MAINS.join(' or ')} to compare this branch with, so the lines it changes cannot be found: fetch main, or check every line with --all-lines.` }
   const base = git(root, ['merge-base', 'HEAD', main]).stdout.trim()
   if (!base) return { problem: `This branch shares no history with ${main}, so the lines it changes cannot be found: check every line with --all-lines.` }
-  const diff = git(root, ['diff', '-U0', '--no-color', '--no-ext-diff', '-M', '--relative', base, '--', ...folders])
+  const diff = git(root, ['diff', '-U0', '--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', '-M', '--relative', base, '--', ...folders])
   if (diff.status !== 0) return { problem: `git diff could not run: ${diff.stderr.trim().split('\n')[0]}` }
   const files: Map<string, Set<number> | 'all'> = addedLines(diff.stdout)
   const untracked = git(root, ['ls-files', '--others', '--exclude-standard', '--', ...folders]).stdout.split('\n').filter(Boolean)

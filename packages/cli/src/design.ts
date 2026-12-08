@@ -293,8 +293,8 @@ function motionIn(value: string, where: MotionWhere, system: System, easings: bo
     if (ms !== 0) found.push({ at: m.index!, sentence: timeSentence(m[0], ms, where, system) })
   }
   if (easings) {
-    const plain = blank.replace(EASE_FN, m => {
-      found.push({ at: blank.indexOf(m), sentence: easeSentence(m, where, system) })
+    const plain = blank.replace(EASE_FN, (m, offset: number) => {
+      found.push({ at: offset, sentence: easeSentence(m, where, system) })
       return ' '.repeat(m.length)
     })
     for (const m of plain.matchAll(EASE_WORDS)) found.push({ at: m.index!, sentence: easeSentence(m[0], where, system) })
