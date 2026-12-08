@@ -5,8 +5,14 @@
 
 export type Link = { label: string; href: string }
 
+/** A company's own logo, from public/logos; `pad` is the space around it on its white tile, as a share of the tile. */
+export type Logo = { src: string; pad?: number }
+
 export type Role = {
   company: string
+  /** One line of what the role came to, read before the detail. */
+  lead?: string
+  logo?: Logo
   title: string
   place?: string
   from: string
@@ -17,9 +23,10 @@ export type Role = {
 
 export const person = {
   name: 'Bhargav Reddy V',
-  role: 'Product engineer.',
-  frame: 'Thinking in systems and building with agents.',
-  second: 'Six years at four startups. Design systems, then agent systems.',
+  role: 'Senior full stack developer.',
+  // The brand line now sits on its own line under the headline (as `second`), decided 2026-12-08; `frame` is left empty so the headline stands alone.
+  frame: '',
+  second: 'Thinking in systems; building with agents.',
   place: 'Hyderabad, India',
   email: 'hiddenstack@icloud.com',
   links: [
@@ -30,75 +37,87 @@ export const person = {
 }
 
 export const summary =
-  'Six years building products at four startups, the last three on AI products. ' +
-  'Led a platform team of five at Radise: built the agent system behind Sia, and owned licensing, ' +
-  'auth with roles and permissions, and system accounts on a multi-tenant platform. ' +
-  'Designs the system before the code, then builds it with AI agents as the crew.'
+  'The engineer behind the platform at Radise. Led the team that built its multi-tenant core, the ground every ' +
+  'customer company runs on, and built the agent system behind Sia, the company’s AI assistant. Earlier work ' +
+  'includes GenIQ, a RAG product at Dataflix; Neptune, Hashnode’s writing editor; and Fambase’s front end, built ' +
+  'from scratch as an intern. Today every system is designed first and built with AI agents as the crew.'
 
 export const now: Role = {
   company: 'Own work',
+  lead: 'A system of systems, and the harness that runs on it.',
   title: 'brgv and Hyperbase',
   from: 'Nov 2026',
   to: 'Now',
   points: [
-    'Making brgv: a brand, a design system with its own viewer, a logo engine and a 3D rendering engine for the web, in one TypeScript monorepo, with AI agents as the crew.',
-    'Designing Hyperbase, a harness for teams of AI agents: task and run states, permissions and trust, recovery after a crash.',
+    'brgv: a personal brand designed as a system of systems, built for people and agents. The first personal space Hyperbase is built around.',
+    'Hyperbase: an open-source harness designed around personal spaces, autonomous by default, stepping in only when a decision truly belongs to you. Evaluation-driven pipelines keep refining it to be more personal, more efficient and more aligned with how you work.',
   ],
-  stack: 'TypeScript, Next.js, React, three.js, WebGPU, Claude Code, Codex',
+  stack: 'TypeScript, Rust, Next.js, React, React Native, three.js, WebGPU, Claude Code, Codex',
 }
 
 export const work: Role[] = [
   {
     company: 'Radise India',
+    lead: 'Led the platform team that built Radise’s multi-tenant core, and the agents behind Sia.',
+    logo: { src: '/logos/radise.svg', pad: 0.1 },
     title: 'Senior full stack developer',
     place: 'Hyderabad',
     from: 'Mar 2025',
     to: 'Nov 2026',
     points: [
-      'Led the platform team of five, from the start.',
-      'Built the agent system that Sia, Radise’s AI assistant, runs on.',
-      'Owned Project Vault, and products, projects and licensing across customer companies on a multi-tenant platform.',
-      'Built sign-in with Auth.js on SmartInfra Hub, with roles and permissions per customer company.',
-      'Built integrations with external systems, system accounts, and notifications with their management.',
-      'Moved the backend from Express to NestJS, and tuned the Next.js app for speed.',
+      'Sia: Radise’s AI assistant. Its agents searched each customer company’s data within the user’s own permissions to answer questions, review data and surface insights.',
+      'Licensing: licence management for every customer company’s products and projects.',
+      'Sign-in and access: authentication for SmartInfra Hub on Auth.js, with roles and permissions each customer company sets for itself.',
+      'Project Vault: one file store and explorer for all projects, on Azure Blob Storage.',
+      'Notifications: notification management for the platform, with integrations to outside systems and system accounts, each with the controls to manage them.',
+      'Moved the backend from Express to NestJS, and legacy LabVIEW and .NET projects with it, for modular code, tighter security and structured logging.',
+      'Cut load times on Mapbox-heavy pages from 8–10 seconds to 2–3, with static generation, incremental regeneration and server-side caching in Next.js.',
     ],
-    stack: 'Next.js, NestJS, Express, Postgres, Auth.js, TypeScript',
+    stack: 'Next.js, NestJS, Express, Postgres, Auth.js, Azure Blob Storage, Mapbox, TypeScript',
   },
   {
     company: 'Dataflix',
+    lead: 'AI products from RAG to agents, built for clients and for Dataflix itself.',
+    logo: { src: '/logos/dataflix.png', pad: 0.18 },
     title: 'Software engineer',
     place: 'Hyderabad',
     from: 'Oct 2023',
     to: 'Feb 2025',
     points: [
-      'Designed and built GenIQ, a RAG application, front to back.',
-      'Built an internal chat assistant, an alternative to ChatGPT, with Next.js, Supabase, Clerk and Auth0.',
-      'Built agent apps with LangChain, LangGraph, AutoGen and Atomic Agents.',
-      'Shipped on three clouds: AWS (with CDK), GCP and IBM Cloud.',
+      'GenIQ: a RAG application, designed and built front to back.',
+      'A clinical assistant on IBM Watson that wrote into an editor through structured JSON outputs.',
+      'An in-house alternative to ChatGPT, on Next.js, Supabase, Clerk and Auth0.',
+      'Agent apps on LangChain, LangGraph, AutoGen and Atomic Agents, shipped on AWS with CDK, GCP and IBM Cloud.',
     ],
-    stack: 'Python, TypeScript, React, Node.js, Ollama, AWS CDK',
+    stack: 'Python, TypeScript, React, Node.js, LangChain, LangGraph, IBM Watson, Ollama, AWS CDK',
   },
   {
     company: 'Hashnode',
+    lead: 'Neptune, the editor Hashnode’s writers write in, and the design system under it.',
+    logo: { src: '/logos/hashnode.svg', pad: 0.22 },
     title: 'Software engineer',
     from: 'Sep 2022',
     to: 'Sep 2023',
     points: [
-      'Worked on Neptune, the writing editor: built new blocks and shipped an AI feature inside it with OpenAI.',
-      'Core team member on Hashnode’s design system.',
+      'Neptune: Hashnode’s writing editor, on Tiptap. Built its foundational blocks and brought OpenAI into the writing flow.',
+      'Publishing: worked closely on the path from editor to published article, on Next.js with incremental static regeneration.',
+      'Design system: on the core team that built Hashnode’s, working closely with design.',
     ],
     stack: 'Next.js, GraphQL, Express, AWS serverless, MongoDB, ProseMirror, Tiptap',
   },
   {
     company: 'Terribly Tiny Tales',
+    lead: 'Fambase’s front end, built from nothing as an intern, then led.',
+    logo: { src: '/logos/ttt.png', pad: 0 },
     title: 'Software engineer, intern then full time',
     from: 'Sep 2020',
     to: 'Sep 2022',
     points: [
-      'Built Fambase’s whole front end from scratch as an intern, then led front end, with a hand in system design and the backend.',
-      'Built the audio player for a Paytm mini-app of stories under 120 words.',
+      'Fambase: a home for writers and storytellers. Built its whole front end from scratch as an intern, then led it, with a hand in system design and the backend.',
+      'Built and maintained its writing editor, with custom plugins on ProseMirror.',
+      'The audio player for a Paytm mini-app of stories told in under 120 words.',
     ],
-    stack: 'Next.js, Express, MySQL',
+    stack: 'Next.js, ProseMirror, Express, MySQL',
   },
 ]
 
@@ -106,20 +125,20 @@ export const projects: { name: string; when: string; text: string }[] = [
   {
     name: 'NOI',
     when: 'Apr 2026 – Nov 2026',
-    text: 'Every change, by a person or an AI agent, is proposed, checked and approved before it is real: a registry, rules, sign-in and roles, a design system. Rust services, Next.js, Postgres, passkeys and Cedar policies. Designed it and directed the agents that wrote it.',
+    text: 'An infrastructure where nothing changes without consent: every change, by a person or an AI agent, is proposed, checked and approved before it is real. Built on Rust services, Next.js, Postgres, passkeys and Cedar policies. Designed end to end, with AI agents writing the code under direction.',
   },
   {
     name: 'vibe-check',
     when: 'Jun 2026',
-    text: 'Agent skills that let people who do not code set up, ship and roll back a Next.js site safely. Published on GitHub.',
+    text: 'Agent skills that let people who don’t code set up, ship and roll back a Next.js site, safely. Public on GitHub.',
   },
 ]
 
 export const skills: { label: string; items: string }[] = [
-  { label: 'Languages', items: 'TypeScript, JavaScript, Python' },
-  { label: 'Product', items: 'React, Next.js, Node.js, NestJS, Express, GraphQL, Tailwind CSS' },
-  { label: 'Data and cloud', items: 'Postgres, MongoDB, MySQL, Supabase, AWS (CDK, serverless), GCP' },
-  { label: 'AI', items: 'Agent systems, RAG, LangChain, LangGraph, AutoGen, Claude Code and Codex as a crew' },
+  { label: 'Languages', items: 'TypeScript, JavaScript, Python, Rust' },
+  { label: 'Web and backend', items: 'React, Next.js, Node.js, NestJS, Express, GraphQL, Tailwind CSS' },
+  { label: 'Data and cloud', items: 'Postgres, MongoDB, MySQL, Supabase, AWS (CDK, serverless), GCP, Azure Blob Storage' },
+  { label: 'AI and agents', items: 'Agent systems, RAG, LangChain, LangGraph, AutoGen, Claude Code and Codex as a crew' },
   { label: 'Editors and design', items: 'ProseMirror, Tiptap, design systems, Figma' },
 ]
 

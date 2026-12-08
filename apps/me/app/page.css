@@ -1,16 +1,25 @@
+/* The header: the logo on its own bar, held at the top while the page scrolls, lined up with the text below. */
+.bar {
+  position: sticky; top: 0; z-index: 1;
+  background: var(--ground);
+  border-bottom: 1px solid var(--raised);
+}
+.bar .inner { max-width: 44rem; margin: 0 auto; padding: 12px 24px; }
+.bar .mark { display: block; width: fit-content; }
+.bar .mark img { display: block; width: 80px; height: auto; margin-left: -4px; }
 .me {
+  position: relative;
   max-width: 44rem;
   margin: 0 auto;
-  padding: clamp(24px, 8vw, 96px) 24px 96px;
+  padding: clamp(24px, 6vw, 64px) 24px 96px;
   display: grid;
   gap: 64px;
 }
-.me .mark img { display: block; width: 64px; height: auto; }
 .me .head { display: grid; gap: 12px; }
 .me .head .links { margin-top: 12px; }
 .me section { display: grid; gap: 24px; max-width: 65ch; }
 .me .section-body { display: grid; gap: 24px; }
-.me .work .section-body { gap: 40px; }
+.me .work { --step-gap: 40px; }
 .me .entry { display: grid; gap: 8px; }
 .me .points { display: grid; gap: 6px; margin-top: 4px; }
 .me .skills { display: grid; gap: 12px; margin: 0; }

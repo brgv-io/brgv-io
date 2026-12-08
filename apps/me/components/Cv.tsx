@@ -21,11 +21,28 @@ export function Entry({ role }: { role: Role }) {
         <span className="mono">{role.from} – {role.to}</span>
       </div>
       <p className="mono">{role.title}{role.place ? ` · ${role.place}` : ''}</p>
+      {role.lead && <p className="lead">{role.lead}</p>}
       <ul className="points">
         {role.points.map(p => <li key={p}>{p}</li>)}
       </ul>
       {role.stack && <p className="stack">{role.stack}</p>}
     </article>
+  )
+}
+
+/** The jobs as steps, newest first: each company's logo on a white tile, joined to the next by a line. */
+export function Stepper({ roles }: { roles: Role[] }) {
+  return (
+    <ol className="stepper">
+      {roles.map(r => (
+        <li key={r.company} className="step">
+          <span className="node" aria-hidden>
+            {r.logo && <img src={r.logo.src} alt="" style={{ padding: `${(r.logo.pad ?? 0.12) * 100}%` }} />}
+          </span>
+          <Entry role={r} />
+        </li>
+      ))}
+    </ol>
   )
 }
 
@@ -53,7 +70,7 @@ export function Body() {
       <Section label="In short" index={i++}><p className="summary">{summary}</p></Section>
       <Section label="Now" index={i++}><Entry role={now} /></Section>
       <Section label="Work" index={i++} className="work">
-        {work.map(r => <Entry key={r.company} role={r} />)}
+        <Stepper roles={work} />
       </Section>
       <Section label="Own projects" index={i++}>
         {projects.map(p => (

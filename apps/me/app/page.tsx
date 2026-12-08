@@ -4,8 +4,13 @@ import './page.css'
 
 export default function Me() {
   return (
+    <>
+    <header className="bar">
+      <div className="inner">
+        <a className="mark" href="https://brgv.io" aria-label="brgv"><img src="/brgv-poster.svg" alt="brgv" width={80} height={53} /></a>
+      </div>
+    </header>
     <main className="me">
-      <a className="mark" href="https://brgv.io" aria-label="brgv"><img src="/brgv.svg" alt="brgv" width={64} height={36} /></a>
       <Head />
       <Body />
       <footer className="end">
@@ -13,5 +18,6 @@ export default function Me() {
         <a href={`mailto:${person.email}`}>Bring an idea.</a>
       </footer>
     </main>
+    </>
   )
 }

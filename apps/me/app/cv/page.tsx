@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: 'CV · Bhargav Reddy V', robots: { in
 export default function Cv() {
   return (
     <main className="cv">
-      <img className="mark" src="/brgv.svg" alt="brgv" width={56} height={31} />
+      <img className="mark" src="/brgv-poster.svg" alt="brgv" width={136} height={90} />
       <Head />
       <Body />
     </main>
