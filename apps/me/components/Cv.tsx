@@ -37,7 +37,7 @@ export function Stepper({ roles }: { roles: Role[] }) {
       {roles.map(r => (
         <li key={r.company} className="step">
           <span className="node" aria-hidden>
-            {r.logo && <img src={r.logo.src} alt="" style={{ padding: `${(r.logo.pad ?? 0.12) * 100}%` }} />}
+            {r.logo && <img src={r.logo.src} alt="" style={r.logo.pad === undefined ? undefined : ({ '--pad': `${r.logo.pad * 100}%` } as CSSProperties)} />}
           </span>
           <Entry role={r} />
         </li>
