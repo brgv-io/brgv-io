@@ -6,6 +6,7 @@
 // settles, the home page types brgv on its loading screen, then its ring builds in and rides between its package cards, which open their packages, the ring platform is drawn as bent tiles, a sphere card is drawn as tiles and rolls any way without end as it is pushed, and nothing scrolls sideways at phone width.
 // Serves the existing production build of swatch on port 3199 for the duration of the check.
 import { spawn } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { MODIFIERS, launch, wait } from './browser.mjs'
 
@@ -73,8 +74,21 @@ const errorsSince = from => page.logs.slice(from).filter(l => /^(error|exception
 const NAV = `document.querySelector('nav[aria-label=Packages]')`
 const BAR = `document.querySelector('nav[aria-label=Packages] > div')`
 const closed = `!document.querySelector('nav[aria-label=Packages][data-open]')`
-// The packages on the bar, in its order.
-const PACKAGES = ['@brgv/thread', '@brgv/logo', '@brgv/motifs', '@brgv/cards']
+// The packages on the bar, in its order: as swatch's packages.ts lists them, the one place that says which. The check
+// can't import that file (it brings React renderers), so it reads it as text: each `import * as x from '@brgv/y…'` says
+// which package x is, and the PACKAGES array gives their order. Read any other way, there is no list: the check says so.
+const PACKAGES_FILE = 'apps/swatch/packages.ts'
+function packagesOf(text) {
+  const named = new Map([...text.matchAll(/^import \* as ([A-Za-z_$][\w$]*) from '(@brgv\/[a-z0-9-]+)(?:\/[^']*)?'/gm)].map(([, as, name]) => [as, name]))
+  const array = text.match(/^export const PACKAGES\b[^=]*=\s*\[([^\]]*)\]/m)
+  if (!array) return { problem: `${PACKAGES_FILE} has no \`export const PACKAGES = [ … ]\` to read the packages from.` }
+  const order = array[1].split(',').map(as => as.trim()).filter(Boolean)
+  const unknown = order.filter(as => !named.has(as))
+  if (!order.length) return { problem: `${PACKAGES_FILE}'s PACKAGES lists no packages.` }
+  if (unknown.length) return { problem: `${PACKAGES_FILE}'s PACKAGES has ${unknown.join(', ')}, which no \`import * as … from '@brgv/…'\` names, so the check can't tell which package it is.` }
+  return { packages: order.map(as => named.get(as)) }
+}
+const { packages: PACKAGES = [], problem: PACKAGES_UNREAD } = packagesOf(readFileSync(new URL(`../${PACKAGES_FILE}`, import.meta.url), 'utf8'))
 const barHidden = `!!document.querySelector('nav[aria-label=Packages] > [data-bare]')`
 const packageButton = name => `document.querySelector('nav ul[aria-label=Packages] button[aria-label=${JSON.stringify(name)}]')`
 const entry = name => `[...document.querySelectorAll('nav[aria-label=Packages] div ul[aria-label] li > *')].find(e => e.textContent === ${JSON.stringify(name)})`
@@ -159,7 +173,8 @@ try {
   const fromWheel = page.logs.length
   await page.goto(TILE)
   await until(`!!document.querySelector('[role=img]')?.dataset.backend`)
-  check(await page.run(`[...document.querySelectorAll('nav ul[aria-label=Packages] button')].map(b => b.getAttribute('aria-label')).join() === ${JSON.stringify(PACKAGES.join())} && ${closed} && document.querySelectorAll('nav[aria-label=Packages] ul[aria-label]').length === 2 && document.querySelector('nav a[aria-current=page]')?.pathname === '/motifs/tile'`), `the navigation starts as a bar of the ${PACKAGES.length} packages, and beside it only the level of the item on screen`)
+  if (PACKAGES_UNREAD) check(false, PACKAGES_UNREAD)
+  else check(await page.run(`[...document.querySelectorAll('nav ul[aria-label=Packages] button')].map(b => b.getAttribute('aria-label')).join() === ${JSON.stringify(PACKAGES.join())} && ${closed} && document.querySelectorAll('nav[aria-label=Packages] ul[aria-label]').length === 2 && document.querySelector('nav a[aria-current=page]')?.pathname === '/motifs/tile'`), `the navigation starts as a bar of the ${PACKAGES.length} packages, and beside it only the level of the item on screen`)
   const icons = `[...document.querySelectorAll('nav ul[aria-label=Packages] button')].every(b => b.querySelector('svg:not([data-missing])'))`
   check(await until(icons), 'every package draws the icon it names')
   const wheelOf = name => `document.querySelector(${JSON.stringify(`nav ul[aria-label=${JSON.stringify(name)}]`)})`
@@ -217,7 +232,8 @@ try {
   const [bx, by] = await page.run(`(r => [r.x + r.width / 2, r.y + r.height / 2])(${wheelOf('Packages')}.getBoundingClientRect())`)
   await page.move(bx, by)
   await page.wheel(bx, by, 0, await page.run(`${packageButton('@brgv/thread')}.parentElement.offsetHeight`))
-  const [, next] = PACKAGES
+  // The second package on the bar; when packages.ts could not be read (said above), the one the bar has there.
+  const next = PACKAGES[1] ?? await page.run(`document.querySelectorAll('nav ul[aria-label=Packages] button')[1]?.getAttribute('aria-label')`)
   check(await until(`${restsOn('Packages')} === '${next.replace('@brgv/', '')}' && ${restsOn(next)} === '#card'`), 'turning the bar to another package opens that package on its card')
   // Left alone, the menu moves on by itself two seconds after the last thing done in it.
   const leftAlone = Date.now()
