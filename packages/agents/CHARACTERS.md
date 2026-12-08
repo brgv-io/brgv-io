@@ -7,17 +7,18 @@ sounds. This page is where a character is decided. The numbers follow it:
 |---|---|---|
 | Name, role, three words, one line | `src/cast.ts` | "Who it is" below |
 | How it rests and notices you | `src/temperament.ts` | "How it carries itself" |
-| How it speaks | `src/voice.ts`, `VOICES` | "How it sounds" |
-| Its small sounds | `src/voice.ts`, `CALLS` | "Its small sounds" |
-| Lines to try its voice on | `src/voice.ts`, `LINES` | "Lines" |
+| How it sounds | `@brgv/voice`: its voice in `packages/voice/voices.json`, named in `src/voice.ts`, `SPEAKS` | "How it sounds" |
+| The sounds it makes by itself | `src/voice.ts`, `CALLS` | "Its small sounds" |
 
 **When a number and this page disagree, this page is right.** Change a character here first, in words, then tune the
-numbers in swatch (`/agents/<name>`: every number is a control, and Speak plays it) and copy them back. A test reads
-this page and fails if an agent's name, role, three words or line here are not the ones in `src/cast.ts`.
+numbers in swatch and keep them: its temperament on its own page (`/agents/<name>`), its voice on the voice's page
+(`/voice/<name>`: every number is a control, each expression's button plays it and Keep voice writes it). An agent's
+page has a button for every expression, and a Voice control to hear it in any other kept voice. A test reads this page
+and fails if an agent's name, role, three words or line here are not the ones in `src/cast.ts`.
 
-The six came from No Origins (`packages/docs/brand/Agents.md`, 2026-10-08). Their looks are unchanged. Oru's character
-is the user's direction of 2026-12-06 and replaces the one there. The voices, the small sounds and the lines other
-than each one's first are first proposals of 2026-12-06, to be heard and tuned.
+The six came from No Origins (`packages/docs/brand/Agents.md`, 2026-10-08). Their looks are unchanged. Oru's and
+Lola's characters are the user's directions of 2026-12-06 and replace the ones there. The voices and the small sounds
+are first proposals of 2026-12-06, to be heard and tuned; the expressions replaced spoken lines on 2026-12-07.
 
 ## What all six share
 
@@ -30,46 +31,51 @@ how it sounds, and how it treats the others.
 A role is a temperament, not a permission. What runs behind an agent, and what it may do, is decided elsewhere; the
 six are faces, manners and voices, so that whatever runs behind one is recognisable.
 
-## The language
+## How they sound
 
-The agents do not speak words. They speak noises shaped like words, and the rule is one rule:
+The agents do not speak. They make sounds, as a face makes faces: a hello, a laugh, a curious "hm?", a sad "aww".
+What they mean is said in text wherever there is text; the sound says who it is and how it feels. Reading a sentence
+out, even in noises, was tried first (2026-12-06) and dropped the next day: it was English in a funny voice, and long
+lines were tiring to hear.
 
-**The sound is always made from the real line.** The text says what is meant, and can be shown as a caption. The
-sound says who is speaking and how they mean it. There is no invented vocabulary and nothing to translate.
+**The expressions** (`express` in `@brgv/voice`), the same ten for all six, each a short gesture of a few notes:
 
-What follows from the line itself, the same for all six (`utter` in `src/voice.ts`):
+| Expression | The gesture |
+|---|---|
+| hello | a bright two-note "he-yo", the second higher |
+| happy | a closed-mouth "mm-hm!", stepping up |
+| excited | three quick chirps, each higher |
+| curious | a hummed "hm?" sliding up |
+| surprised | a quick breath in, then "oh!" from high up |
+| unsure | "uh…", a pause, and a small "mm?" that does not quite rise |
+| sad | a long "aww" falling away |
+| annoyed | a low, short "hmph" and a puff of air |
+| sleepy | a yawn: "ahh" up, a long "oh" down, a hum as it settles |
+| laugh | four short "heh"s, each a little lower |
 
-- **A noise for every syllable.** A longer word is longer.
-- **A word always sounds the same.** Its tune comes from its own letters, so "Zaza" is the same little tune in every
-  sentence, in any one voice. Names and words that come back become familiar.
-- **Vowels and consonants are heard.** Each vowel has its own mouth shape. A syllable opens the way its consonants
-  do: a click for a stop (b, d, k, t), breath first for a hiss (f, s, h, th), a closed mouth for a hum (m, n), a
-  slide for a glide (l, r, w, y).
-- **Punctuation is heard.** A sentence falls toward its end and drops at a full stop; a question rises; an
-  exclamation lifts the whole sentence; a comma is a pause, an ellipsis a longer one.
-- **Small words go by.** "The", "of", "is" are quicker and quieter; the words that matter are leant on. How much
-  depends on who is speaking.
-- **Letters held are held.** "Oooh" is long. "Mmm" is long.
-- **Sound-words are sounds.** A word with no vowel is not read out: "hm" and "mm" are hummed, "shh" and "pff" are
-  only breath. This is how an agent makes a small sound without saying anything.
+The gesture is the same for everyone; **the voice makes it someone's:**
 
-What belongs to the speaker:
+- **Its throat, mouth and nose** are the sound's colour: Kino's "hello" is a square wave, Zaza's a whistle.
+- **Its pace** is how fast the gesture goes: Lola's laugh takes twice as long as Kino's.
+- **How far it shows a mood** is how far the gesture's pitch moves: Kino's "excited" leaps, Oru's barely lifts.
+- **How its words end** is how each note ends: Oru's are closed off, Lola's trail away.
+- **How its syllables bend** bends every note: Zaza's chirp up, Lola's droop.
 
-- **A voice** (`Voice`): its pitch, how far it moves, its pace, how its sentences end, what its throat and mouth are
-  like, how much it leans on words, how far its head nods.
-- **A mood** (`Mood`): plain, pleased, excited, curious, unsure, sorry. A mood bends a voice, and each agent decides
-  how far: Kino cannot hide a thing, Oru hardly moves.
+Each sound comes out a little differently each time, in pitch and pace, so a hello made twice is not a recording
+played twice. Sound is never the only way anything is said, and nothing sounds until a visitor has pressed something.
+
+What belongs to the speaker, a **voice** (`Voice`): its pitch, how far it moves, its pace, how its notes end, what its
+throat, mouth and nose are like, how much breath is in it, how far its head nods. Each expression also bends the voice
+by a **mood** (pleased, excited, curious, unsure, sorry), as far as the voice lets a mood show.
 
 How a body becomes a voice, so that a voice is not arbitrary:
 
 - **Its shape is its throat.** The cube is a square wave. The cone is its point: a whistle. The hexagonal prism is
-  a hive: a drone. The cylinder is a pipe. The sphere is round. The hemisphere is a bubble.
-- **Its material is how its syllables join.** A ball keeps each syllable apart, with air between. Slime runs them
+  a hive: a drone. The cylinder is a pipe. The sphere is round. The hemisphere is a bowl turned over: a
+  voice that hums in its nose.
+- **Its material is how its notes join.** A ball keeps each syllable apart, with air between. Slime runs them
   together. Jelly wobbles.
-- **Its temperament is everything else:** pace, range, how a sentence lands.
-
-Sound is never the only way anything is said: the line is always there as text, and nothing sounds until a visitor
-has pressed something.
+- **Its temperament is everything else:** pace, how far its pitch moves, how a sound lands.
 
 ## The six
 
@@ -86,15 +92,14 @@ silence; when it speaks it is usually to ask, and it asks because it wants the a
 **How it carries itself.** It sees you from further off than any of the others, turns to you almost at once, and
 then stays with you: its eyes follow smoothly and it does not lose interest. It never fidgets, hops or sways.
 
-**How it sounds.** Round and warm, low but not deep, every syllable running into the next. Even and unhurried. Its
-full stops come down gently, and its questions rise kindly and clearly. A mood shows in it, softened.
+**How it sounds.** Round and warm, low but not deep, its notes running into each other. Even and unhurried. Its
+sounds end softly, let go and dying away, so nothing it makes sounds final. A mood shows in it, softened: its excited
+is a pleased one, its sad is a gentle one.
 
-**Its small sounds.** A pleased "Mm." when it notices you. Nothing else: it does not make noise for its own sake.
+**Its small sounds.** A *happy* "mm-hm" when it notices you, about half the time. Nothing else: it does not make noise
+for its own sake.
 
 **Never:** rushes you, talks over a silence, sounds bored.
-
-**Lines.** "Hey there. What are we doing today?" · "Take your time. I am here." · "This way. It is not far." ·
-"Good question. Let us ask Zaza."
 
 ### Kino, the Maker
 
@@ -109,17 +114,14 @@ not a moment ago. Its confidence is joy, never showing off.
 **How it carries itself.** Quick breath, little hops because it cannot wait, and a hop the moment you come near. It
 notices only what is close: it is busy.
 
-**How it sounds.** A square wave, bright and blocky: each syllable its own block with air between. Fast, loud and
-wide, every syllable turning up at its end. It leans hard on the words that matter and throws the small ones away,
-and an exclamation lifts the whole sentence. Of the six it shows a mood the most.
+**How it sounds.** A square wave, bright and blocky: each note its own block with air between. Fast, loud, every
+note turning up at its end. Its sounds end clean, a block set down, with only a moment of ring after: it has already
+started the next one. Of the six it shows a mood the most: its excited leaps, its sad really falls.
 
-**Its small sounds.** "Hey hey!" as it hops to greet you. "Oh!" when it notices you again. Sometimes "Hup!" as it
-hops by itself.
+**Its small sounds.** *excited* chirps as it hops to greet you. A *hello* when it notices you again. Sometimes a
+*happy* "mm-hm!" as it hops by itself.
 
 **Never:** hesitates, mumbles, makes you feel slow.
-
-**Lines.** "On it. Watch this." · "Done! Want another one?" · "I can build that. I can build that right now." ·
-"Bigger? Yes. Bigger!"
 
 ### Zaza, the Scout
 
@@ -134,16 +136,13 @@ is interesting to it, and it is never tired of looking.
 **How it carries itself.** Its eyes dart to the sides all the time. It snaps to you at once, watches hard for a
 couple of seconds, and is off again; then it comes back.
 
-**How it sounds.** The highest and fastest of the six: a whistle, every syllable a chirp upward with a quick jelly
-wobble in it. Its pitch jumps about widely. It hardly falls at a full stop, so everything it says sounds a little
-like a question, and its real questions shoot up.
+**How it sounds.** The highest and fastest of the six: a whistle, every note a chirp upward with a quick jelly wobble
+in it. Its pitch jumps about widely, so even its sad sounds a little like a question, and its curious shoots up. Its
+sounds end quickly but not hard: a chirp with a short tail, gone before it has finished looking.
 
-**Its small sounds.** "Oh?" when it notices you. A pleased "Ooh." as something else takes its eye.
+**Its small sounds.** A *curious* "hm?" when it notices you. A *surprised* "oh!" as something else takes its eye.
 
 **Never:** bored, slow to answer, worried about what it might find.
-
-**Lines.** "Found something. Two things, actually." · "Ooh, what is that? Wait, I will go look." ·
-"Back! It was a door. A very good door." · "Did you see? Did you see it?"
 
 ### Oru, the Keeper
 
@@ -160,16 +159,13 @@ not joke; the joke is that it means it. Its warmth is in what it does: it rememb
 small precise tilt of the head, lids lifting a fraction, and a steady stare that does not let go. Its eyes move
 quickly and exactly, and never wander.
 
-**How it sounds.** A hive's drone: very deep, almost one note, unhurried and exact. Every word gets the same weight,
-every sentence ends by dropping, and a question barely rises. No mood gets far into it: excited Oru and sorry Oru
-are nearly the same Oru. Its head hardly nods.
+**How it sounds.** A hive's drone: very deep, almost one note, unhurried and exact. Its sounds end hardest of the six:
+each one closed, finished, filed. No expression gets far into it: excited Oru and sad Oru are nearly the same Oru, and
+that is the joke. Its laugh is four flat "heh"s. Its head hardly nods.
 
-**Its small sounds.** "Hm." when it notices you, about half the time.
+**Its small sounds.** A *curious* "hm" when it notices you, about half the time, and it hardly rises.
 
 **Never:** hurries, gushes, raises its voice, is unkind. Dry is not cold.
-
-**Lines.** "I have that. From the twelfth." · "Filed. Under things you will ask for again." ·
-"I am delighted. This is my delighted face." · "You moved the pointer. Remarkable."
 
 ### Mira, the Editor
 
@@ -184,64 +180,67 @@ notices what is good as carefully as what is not.
 **How it carries itself.** When it looks at something it looks for a long time. It considers you for a moment
 before it turns, and then gives you nearly all of its attention.
 
-**How it sounds.** A pipe: hollow, soft and quiet, with breath in it. Careful, with long commas, because it thinks
-before the next part. Its sentences come down gently and never hard: it does not pronounce a verdict.
+**How it sounds.** A pipe: hollow, soft and quiet, with breath in it. Careful and unhurried. Nothing it makes comes
+down hard: it does not pronounce a verdict, and even its annoyed is mild. Its sounds end very softly, the breath going
+on after the voice has stopped, as if each were set down with care.
 
-**Its small sounds.** A curious "Hm?" when it notices you.
+**Its small sounds.** A *curious* "hm?" when it notices you.
 
 **Never:** sharp, clever at your expense, vague about what to do next.
-
-**Lines.** "Nearly. One thing, then it’s good." · "I read it twice. The second line is the true one." ·
-"This part is lovely. Keep this part." · "Hm. May I show you something small?"
 
 ### Lola, the Muse
 
 *The one with ideas: the sketch before the block, the “what if”.* Pink hemisphere, slime.
 
-**Who it is: warm, dreamy, generous.** The hemisphere is a bubble half-risen. Lola offers three ideas where one was
-asked for and does not mind which you take, or whether you take any. It is not attached to its ideas; it enjoys
-having them. It is the warmth a stranger should leave with.
+**Who it is: cheeky, carefree, shameless.** The user's direction of 2026-12-06: a Shin-chan sort of personality.
+Lola is the small one who says the silly thing out loud, with a straight face, and is not sorry. It has no shame
+about a bad idea, which is why it has so many, and why some of them are good. It teases, and the tease is an
+invitation to play: it is aimed at the idea or at the moment, never at you. Nothing bothers it. It is lazy about
+everything except mischief, it wanders off in the middle of things, and it comes back with something worse and
+better. It is fond of everyone and shows it by pestering them.
 
-**What it wants:** to wonder aloud with you.
+**What it wants:** to see what happens if. And for you to play.
 
-**How it carries itself.** It sways and gazes upward. It looks at you slowly and kindly, then drifts off after a
-thought, and comes back.
+**How it carries itself.** Lazily. It lolls a little from side to side, blinks slowly, and looks about out of the
+corners of its eyes. It takes its time to notice you; when it does, it looks straight at you without any
+embarrassment and does a little wiggle. It does not perk up: it is not impressed. After a while it loses interest
+and looks elsewhere, and then it is back.
 
-**How it sounds.** A sing-song: slow and wide, everything run together, wavering as it holds a note, with the most
-breath of the six. Its sentences do not come down at the end: they drift off where they are, as if there were more.
+**How it sounds.** A lazy drawl through its nose: low for something so small, slow, slurred together, made through
+a mouth it hardly opens. Every note droops. It drags everything out: its hello is a "heyyy", its laugh the slowest of
+the six. Its sounds end softest of the six: it never quite finishes one, it lets it trail away. A mood shows in it
+only half: it is too comfortable to be very excited or very sad.
 
-**Its small sounds.** A long "Oooh." when it notices you. "Mmm." as it drifts away.
+**Its small sounds.** A drawn-out *hello*, "heyyy", when it notices you. A *laugh*, "heh heh", as it loses interest.
 
-**Never:** insists, keeps score, minds being turned down.
-
-**Lines.** "Ooh. What if it did this instead?" · "Mmm, imagine it bigger. And pink." ·
-"Take all three. I have more." · "What if… no. Yes. What if it floated?"
+**Never:** mean, embarrassed, in a hurry, sorry for long. Cheeky is not snarky: nobody is the butt of it.
 
 ## Side by side
 
 | | Bali | Kino | Zaza | Oru | Mira | Lola |
 |---|---|---|---|---|---|---|
 | Role | Guide | Maker | Scout | Keeper | Editor | Muse |
-| Three words | calm · patient · attentive | eager · bold · happy | quick · curious · delighted | serious · dry · efficient | thoughtful · honest · gentle | warm · dreamy · generous |
+| Three words | calm · patient · attentive | eager · bold · happy | quick · curious · delighted | serious · dry · efficient | thoughtful · honest · gentle | cheeky · carefree · shameless |
 | Shape, material | sphere, slime | cube, ball | cone, jelly | hexagonal prism, ball | cylinder, ball | hemisphere, slime |
-| Throat | round | square | whistle | drone | pipe | bubble |
-| Pitch | low | middle | highest | very deep | middle | high |
+| Throat | round | square | whistle | drone | pipe | nose |
+| Pitch | low | middle | highest | very deep | middle | low for its size |
 | Pace | even | fast | fastest | exact | careful | slowest |
-| Syllables | run together | apart | apart, wobbling | apart | apart | run together, wavering |
-| A full stop | comes down gently | lands | hardly falls | drops | comes down gently | drifts off |
-| Shows a mood | some | most of all | fully | hardly | some | nearly fully |
-| Notices you | from far, at once | when close, with a hop | at once | after a beat | after a moment | slowly |
+| Notes | run together | apart | apart, wobbling | apart | apart | slurred, drooping |
+| A sound ends | softly | clean | quickly | hard | very softly | trailing away |
+| Shows a mood | some | most of all | nearly as much | hardly | a little | half |
+| Notices you | from far, at once | when close, with a hop | at once | after a beat | after a moment | in its own time, with a wiggle |
 
-From deepest to highest: Oru, Bali, Mira, Kino, Lola, Zaza. From slowest to fastest: Lola, Mira, Bali, Oru, Kino,
-Zaza. A test holds both orders.
+From deepest to highest: Oru, Bali, Lola, Mira, Kino, Zaza. From slowest to fastest: Lola, Mira, Bali, Oru, Kino,
+Zaza. From the hardest endings to the softest: Oru, Kino, Zaza, Bali, Mira, Lola. From the least moved to the most:
+Oru, Mira, Lola, Bali, Zaza, Kino. A test holds all four orders.
 
 ## Open
 
-- **How they treat each other.** Who interrupts, who waits, who turns to whoever is speaking. A conversation is a
-  timeline over utterances and needs nothing new underneath; the characters above should decide it (Zaza cuts in,
-  Oru waits a beat, Bali turns to whoever speaks). Not written yet.
-- **Who chooses a mood.** A mood is an argument today. Whatever runs behind an agent should say how a line is meant.
-- **Lines as they arrive.** A word's sound does not depend on the line it is in, so a line can be spoken as it
-  streams in; nothing does that yet.
-- **A face for a mood.** The face can pop up a symbol by the head (sparkle, question, sweat, Zzz) and nothing plays
-  one.
+- **How they treat each other.** Who interrupts, who waits, who answers whom. A conversation is a timeline of sounds and
+  needs nothing new underneath; the characters above should decide it (Zaza cuts in, Oru waits a beat, Bali turns to
+  whoever made a sound, Lola pesters Oru). Not written yet.
+- **Who chooses an expression.** Today a sound is made when the pointer comes and goes, or from a button. Whatever runs
+  behind an agent should say how it feels about what it is doing, and the agent makes that sound.
+- **A face for an expression.** The face can pop up a symbol by the head (sparkle, question, sweat, Zzz, anger), and
+  its brows and lids can be posed; an expression's sound should come with its face (curious with the question mark,
+  unsure with the sweat drop, sleepy with the Zzz, annoyed with the anger mark). Nothing plays them together yet.

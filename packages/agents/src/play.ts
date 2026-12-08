@@ -27,8 +27,9 @@ export const nestOf = (g: SphereGeometry, col: number, row = 0) => ({
 })
 
 /** `look` in the nest at `col`, doing `doing` with each action's own defaults, resting `rest` ms between rounds, from
- * `offset` ms in (so a row of agents need not move as one). */
-export function loopOf(look: CharacterLook, doing: Doing, g: SphereGeometry, col: number, rest = 1600, offset = 0): Loop {
+ * `offset` ms in (so a row of agents need not move as one). `once`, it does it one time, `offset` ms after the start,
+ * and sits from then on. */
+export function loopOf(look: CharacterLook, doing: Doing, g: SphereGeometry, col: number, rest = 1600, offset = 0, once = false): Loop {
   const cell = { col, row: 0 }
   const sitting = sphereMotionOf(look)
   const still = actionStill(sitting, g, cell)
@@ -40,8 +41,8 @@ export function loopOf(look: CharacterLook, doing: Doing, g: SphereGeometry, col
   return {
     round,
     at: t => {
-      const into = (((t + offset) % round) + round) % round
-      return into < play.total ? { ...play.at(into, t), m: moving } : { ...still.at(t), m: sitting }
+      const into = once ? t - offset : (((t + offset) % round) + round) % round
+      return into >= 0 && into < play.total ? { ...play.at(into, t), m: moving } : { ...still.at(t), m: sitting }
     },
   }
 }

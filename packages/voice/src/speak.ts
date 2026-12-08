@@ -83,7 +83,7 @@ export function speak(ctx: BaseAudioContext, u: Utterance, voice: Voice, when = 
     waver.gain.value = voice.vibrato * 100
     slow.connect(waver)
     slow.start(when)
-    slow.stop(when + u.total / 1000 + 0.05)
+    slow.stop(when + (u.total + (u.syllables.at(-1)?.tail ?? 0)) / 1000 + 0.05)
   }
   for (const s of u.syllables) {
     const start = when + s.at / 1000, end = start + s.ms / 1000, lead = s.lead / 1000
@@ -113,19 +113,30 @@ export function speak(ctx: BaseAudioContext, u: Utterance, voice: Voice, when = 
     const env = ctx.createGain()
     const attack = Math.min(0.025, len * 0.25), release = Math.min(0.09, len * 0.45)
     const gain = s.gain * level
+    // How it is let go. With no tail it is cut: straight down to nothing by its end. With one it is not held at all:
+    // it sags a little while it sounds, then dies away past its end, quickly at first and slowly at the last, while
+    // the mouth closes on it, the pitch lets go and what is left of it is mostly breath. `ease` is how far, 0 to 1.
+    const tail = s.tail / 1000, ease = Math.min(1, s.tail / 220), letGo = end - release, gone = end + tail
     env.gain.setValueAtTime(0, voiced)
     if (s.onset === 'hum' && lead > attack) {
       env.gain.linearRampToValueAtTime(gain * 0.45, voiced + attack)
       env.gain.setValueAtTime(gain * 0.45, voiced + lead)
       env.gain.linearRampToValueAtTime(gain, Math.min(end - release, voiced + lead + 0.02))
     } else env.gain.linearRampToValueAtTime(gain, voiced + attack)
-    env.gain.setValueAtTime(gain, end - release)
-    env.gain.linearRampToValueAtTime(0, end)
+    if (tail > 0) {
+      const held = gain * (1 - 0.25 * ease)
+      env.gain.linearRampToValueAtTime(held, letGo)
+      env.gain.setValueCurveAtTime(Float32Array.from({ length: 33 }, (_, i) => held * Math.exp(-3 * (i / 32)) * (1 - i / 32)), letGo, gone - letGo)
+    } else {
+      env.gain.setValueAtTime(gain, letGo)
+      env.gain.linearRampToValueAtTime(0, end)
+    }
     env.connect(out)
     // The mouth: two resonances side by side, and a little of the voice itself under them for its depth. After a hum
     // the mouth stays shut and then opens quickly; after a glide it slides open all the way through.
     const mouth = ctx.createGain()
-    for (const [open, hz, q, loud] of [[s.g1, s.f1, 5, 1], [s.g2, s.f2, 8, 0.5]] as const) {
+    const nose = voice.nose
+    for (const [open, hz, q, loud] of [[s.g1, s.f1, 5, 1 - 0.5 * nose], [s.g2, s.f2, 8, 0.5]] as const) {
       const formant = ctx.createBiquadFilter()
       formant.type = 'bandpass'
       formant.Q.value = q
@@ -134,9 +145,25 @@ export function speak(ctx: BaseAudioContext, u: Utterance, voice: Voice, when = 
         if (s.onset === 'hum') formant.frequency.setValueAtTime(open, voiced + lead * 0.8)
         formant.frequency.linearRampToValueAtTime(hz, voiced + lead)
       } else formant.frequency.setValueAtTime(hz, voiced)
+      // The mouth closing on what is left: both resonances come down, the first one most.
+      if (tail > 0) {
+        formant.frequency.setValueAtTime(hz, Math.max(letGo, voiced + lead))
+        formant.frequency.linearRampToValueAtTime(hz * (1 - (q === 5 ? 0.3 : 0.1) * ease), gone)
+      }
       const amount = ctx.createGain()
       amount.gain.value = loud
       mouth.connect(formant).connect(amount).connect(env)
+    }
+    // Its nose: two resonances that do not move with the mouth, a low hum and a honk above it, as the mouth's first
+    // resonance gives way to them.
+    if (nose > 0) for (const [hz, q, loud] of [[270 * voice.mouth, 4, 0.8], [1000 * voice.mouth, 9, 0.45]] as const) {
+      const cavity = ctx.createBiquadFilter()
+      cavity.type = 'bandpass'
+      cavity.frequency.value = hz
+      cavity.Q.value = q
+      const amount = ctx.createGain()
+      amount.gain.value = loud * nose
+      mouth.connect(cavity).connect(amount).connect(env)
     }
     const chest = ctx.createBiquadFilter()
     chest.type = 'lowpass'
@@ -149,21 +176,27 @@ export function speak(ctx: BaseAudioContext, u: Utterance, voice: Voice, when = 
     buzz.setPeriodicWave(throat)
     buzz.frequency.setValueAtTime(s.from, voiced)
     buzz.frequency.exponentialRampToValueAtTime(s.to, end)
+    // Let go, a pitch relaxes downward; one that was rising, a question's, goes on up a little instead.
+    if (tail > 0) buzz.frequency.exponentialRampToValueAtTime(s.to * 2 ** (((s.to > s.from * 1.03 ? 0.3 : -1) * ease) / 12), gone)
     waver?.connect(buzz.detune)
     buzz.connect(mouth)
     buzz.start(voiced)
-    buzz.stop(end + 0.01)
-    // Its breath, all through; and a short harder puff where it opens with a stop.
-    if (voice.breath > 0 || s.onset === 'stop') {
+    buzz.stop(gone + 0.01)
+    // Its breath, all through; a short harder puff where it opens with a stop; and more of it as it dies away.
+    if (voice.breath > 0 || s.onset === 'stop' || tail > 0) {
       const air = ctx.createBufferSource()
       air.buffer = noiseOf(ctx)
       air.loop = true
       const amount = ctx.createGain()
       amount.gain.setValueAtTime(s.onset === 'stop' ? 0.5 : voice.breath, voiced)
       amount.gain.exponentialRampToValueAtTime(Math.max(0.001, voice.breath), voiced + 0.03)
+      if (tail > 0) {
+        amount.gain.setValueAtTime(Math.max(0.001, voice.breath), Math.max(letGo, voiced + 0.03))
+        amount.gain.linearRampToValueAtTime(Math.max(0.001, voice.breath) + 0.2 * ease, gone)
+      }
       air.connect(amount).connect(mouth)
       air.start(voiced, (s.at / 1000) % 0.9)
-      air.stop(end + 0.01)
+      air.stop(gone + 0.01)
     }
   }
   return when + u.total / 1000

@@ -8,7 +8,8 @@ import { sphereMotionOf, type CharacterLook } from './agent-body.ts'
 import { nestOf, type LoopFrame } from './play.ts'
 import { sphereFrame, sphereStill, type SphereGeometry, type SphereMotion } from './sphere-motion.ts'
 import type { Temperament } from './temperament.ts'
-import { mouthAt, type Moment, type Utterance } from './voice.ts'
+import { mouthAt, type Utterance } from '@brgv/voice'
+import type { Moment } from './voice.ts'
 
 /** Where the pointer is, in the stage's own units (the px the nests are laid out in). */
 export interface Seen { x: number; y: number }
@@ -29,7 +30,7 @@ const BLINK_CLOCK = 10000
 const STILL = { x: 0, y: 0 }
 
 /** A small seeded generator (mulberry32): the same seed, the same life. */
-function seeded(seed: number) {
+export function seeded(seed: number) {
   let a = seed >>> 0
   return () => {
     a = (a + 0x6d2b79f5) >>> 0
@@ -79,6 +80,7 @@ export function lifeOf(look: CharacterLook, temper: Temperament, g: SphereGeomet
   let blinks = 0, hops = 0
   let saying: { at: number; u: Utterance; nod: number } | null = null
   let moments: Moment[] = []
+  let wiggleAt = -Infinity             // when it last began to wiggle
 
   const startHop = (now: number) => {
     hopAt = now
@@ -128,6 +130,7 @@ export function lifeOf(look: CharacterLook, temper: Temperament, g: SphereGeomet
         watching = true
         watchSince = now
         moments.push(temper.greets && !greeted ? 'greet' : 'notice')
+        wiggleAt = now
         if (temper.noticeBlink) {
           blinkAt = now
           blinks++
@@ -178,13 +181,17 @@ export function lifeOf(look: CharacterLook, temper: Temperament, g: SphereGeomet
       return startHop(now)
     }
 
+    // Its wiggle as it notices: three, side to side, each smaller than the last.
+    const wiggled = temper.wiggle > 0 ? (now - wiggleAt) / (3 * Math.max(1, temper.wiggleEvery)) : 1
+    const wiggle = wiggled < 1 ? temper.wiggle * (1 - wiggled) * Math.sin(2 * Math.PI * 3 * wiggled) : 0
+
     const m: SphereMotion = {
       ...sitting,
       lookX: gaze.x,
       lookY: gaze.y,
       rotateX: sitting.rotateX - nod,
       lidOpen: sitting.lidOpen + (1 - sitting.lidOpen) * temper.perk * perked,
-      rotateZ: sitting.rotateZ + temper.tilt * tilted + (temper.sway ? temper.sway * Math.sin((2 * Math.PI * now) / Math.max(1, temper.swayEvery)) : 0),
+      rotateZ: sitting.rotateZ + wiggle + temper.tilt * tilted + (temper.sway ? temper.sway * Math.sin((2 * Math.PI * now) / Math.max(1, temper.swayEvery)) : 0),
     }
     return { frame: sphereFrame({ ...still, m }, now - rested, blinking()), shift: STILL, cut: null, hidden: false, m }
   }

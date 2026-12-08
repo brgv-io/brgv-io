@@ -48,6 +48,10 @@ export interface Temperament {
   sway: number
   /** One sway there and back, ms. */
   swayEvery: number
+  /** How far it wiggles from side to side as it notices the pointer, degrees; 0 none. A sphere does not show it. */
+  wiggle: number
+  /** One wiggle there and back, ms; it does three, each smaller. */
+  wiggleEvery: number
 }
 
 /** A temperament with nothing of its own: steady blinks and breath, eyes ahead, the pointer followed plainly. */
@@ -55,7 +59,7 @@ export const PLAIN: Temperament = {
   blinkEvery: 3600, blink: 170, blinkJitter: 0, breath: 4000, breathDepth: 0.1,
   glanceEvery: 0, glanceHold: 600, glanceReach: 0.5, gazeUp: 0, eyeSpeed: 200,
   notice: 3, noticeDelay: 200, attention: 0, follow: 1, perk: 0, tilt: 0, noticeBlink: false, greets: false,
-  hopEvery: 0, hopHeight: 0.4, sway: 0, swayEvery: 5000,
+  hopEvery: 0, hopHeight: 0.4, sway: 0, swayEvery: 5000, wiggle: 0, wiggleEvery: 380,
 }
 
 /** Each agent's temperament, by its id. */
@@ -72,8 +76,10 @@ export const TEMPERAMENTS: Readonly<Record<string, Temperament>> = {
   oru: { ...PLAIN, blinkEvery: 6500, blink: 320, blinkJitter: 0.1, breath: 6200, breathDepth: 0.08, eyeSpeed: 140, notice: 3, noticeDelay: 700, follow: 0.35, perk: 0.15, tilt: 9, noticeBlink: true },
   // Thoughtful, honest, gentle: when it looks at something it looks for a long time, and it considers you before turning.
   mira: { ...PLAIN, blinkEvery: 3800, blinkJitter: 0.2, breath: 4200, glanceEvery: 6000, glanceHold: 2600, glanceReach: 0.6, eyeSpeed: 380, notice: 3.5, noticeDelay: 350, follow: 0.85, perk: 0.25 },
-  // Warm, dreamy, generous: it sways, gazes upward, looks at you slowly and kindly, then drifts off again.
-  lola: { ...PLAIN, blinkEvery: 3600, blinkJitter: 0.5, breath: 3400, breathDepth: 0.12, glanceEvery: 4200, glanceHold: 3000, gazeUp: 0.55, eyeSpeed: 900, notice: 2.5, noticeDelay: 500, attention: 1600, follow: 0.7, perk: 0.1, sway: 5, swayEvery: 5200 },
+  // Cheeky, carefree, shameless (the user's direction, 2026-12-06: a Shin-chan sort of personality): lazy at rest,
+  // lolling a little, slow blinks, long looks out of the corners of its eyes. It takes its time to notice you, then
+  // stares straight at you, not impressed, and does a little wiggle. After a while it is bored and looks elsewhere.
+  lola: { ...PLAIN, blinkEvery: 4800, blink: 260, blinkJitter: 0.4, breath: 3800, breathDepth: 0.12, glanceEvery: 3200, glanceHold: 1400, glanceReach: 0.9, eyeSpeed: 420, notice: 4, noticeDelay: 450, attention: 2600, follow: 1, perk: 0, sway: 3, swayEvery: 6400, wiggle: 9 },
 }
 
 export const temperamentOf = (id: string): Temperament => ({ ...(TEMPERAMENTS[id] ?? PLAIN) })

@@ -13,6 +13,7 @@ import { RingView } from './RingView'
 import { RuleView } from './RuleView'
 import { SphereView } from './SphereView'
 import { TypeView } from './TypeView'
+import { VoiceView } from './VoiceView'
 
 /** A layout card is drawn by its own kind's view: a sphere as a platform that turns, a ring as the path it is, any other
  * card as a path. */
@@ -40,6 +41,7 @@ export const RENDERERS: Record<string, ComponentType<{ data: unknown; set?: (dat
   loading: LoadingView,
   agent: AgentView,
   cast: CastView,
+  voice: VoiceView,
 }
 
 /** Which renderer draws one part of an item live, for each kind that has a playground. */
