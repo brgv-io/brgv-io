@@ -3,8 +3,13 @@
    page of the one it rests on. It shows the command and nothing else: the garden is swatch's to show, and the work
    agents do on it is Hyperbase's. Arguments, pipes and the gate never reach it; they get the commands as before. */
 import { BRAND, Screen, mix, type Style } from './screen.ts'
-import { HOME, RUN, treeOf, type Node } from './tree.ts'
-import { givenFor, missing, pick, runOf, running, start, type Run } from './runs.ts'
+import { spawnSync } from 'node:child_process'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { HOME, RUN, idOfComponent, treeOf, type Node } from './tree.ts'
+import { changes, diff, type Line } from './diff.ts'
+import { givenFor, missing, now as nowText, pick, runOf, running, start, type Run } from './runs.ts'
 import { NOTCH, Wheel } from './wheel.ts'
 import { logo, sizeAt, type LookName } from './logo.ts'
 import { command } from './command.ts'
@@ -63,6 +68,10 @@ export function startApp() {
   let look: LookName = 'small'
   /** When home last came on screen, for its arrival; undefined while it is not on screen. */
   let homeFrom: number | undefined
+  /** A write command waiting for Enter to confirm it, with the change it will make. */
+  let confirming: { fn: NonNullable<Node['fn']>; lines: Line[]; problem?: string } | undefined
+  /** A short note beside the wheel, such as why the editor did not open; gone at the next key. */
+  let note: string | undefined
   /** Where the wheel was drawn, for the mouse. */
   let column = { x: 0, width: 0 }
 
@@ -95,9 +104,68 @@ export function startApp() {
       pick(node.fn, node.arg, node.value)
       // Back to the command, from however deep the value was: an id sits under its section and group.
       while (layers.length > 1 && top().title?.arg) back()
-    } else if (node.fn && node.id === RUN) {
-      if (!missing(node.fn).length) start(node.fn, run)
+    } else if (node.fn && node.edit) edit(node)
+    else if (node.fn && node.id === RUN) {
+      if (missing(node.fn).length) return
+      // A command that writes shows its change first, and runs on a second Enter.
+      if (node.fn.group === 'Write' && confirming?.fn !== node.fn) return confirm(node.fn)
+      confirming = undefined
+      start(node.fn, run)
     } else into()
+  }
+
+  /** What the text argument of a write command holds now in the garden: the component's choices or its demo. */
+  function current(fn: NonNullable<Node['fn']>) {
+    const component = givenFor(fn).component
+    const id = component && idOfComponent(component)
+    if (!id) return { problem: 'Pick a component first: its choices or demo are what the editor starts from.' }
+    return nowText(fn, id)
+  }
+
+  /** Opens the person's editor on the argument's text: what it was given last, or what the garden holds now. The app
+   * steps aside for it, as a pager does, and comes back when the editor closes. */
+  function edit(node: Node) {
+    const fn = node.fn!
+    const arg = node.arg!
+    const from = givenFor(fn)[arg] !== undefined ? { text: givenFor(fn)[arg]! } : current(fn)
+    if ('problem' in from) return void (note = from.problem)
+    const file = join(tmpdir(), `brgv-${givenFor(fn).component}-${arg}.${node.edit === 'json' ? 'json' : 'tsx'}`)
+    writeFileSync(file, from.text)
+    const editor = process.env.VISUAL || process.env.EDITOR || 'nano'
+    suspend()
+    const done = spawnSync(`${editor} "${file}"`, { shell: true, stdio: 'inherit' })
+    resume()
+    if (done.status !== 0) return void (note = `${editor} closed with an error; nothing was taken from it.`)
+    const text = readFileSync(file, 'utf8')
+    if (node.edit === 'json') {
+      try {
+        JSON.parse(text)
+      } catch (error) {
+        note = `That is not JSON yet: ${(error as Error).message}. Enter opens it again.`
+      }
+    }
+    pick(fn, arg, text)
+  }
+
+  /** Works out the change a write command will make, against what the garden holds now. */
+  function confirm(fn: NonNullable<Node['fn']>) {
+    const before = current(fn)
+    const after = givenFor(fn)[fn.stdin!.arg] ?? ''
+    confirming = 'problem' in before ? { fn, lines: [], problem: before.problem } : { fn, lines: diff(before.text, after) }
+  }
+
+  /** Hands the terminal to another program, and takes it back. */
+  function suspend() {
+    process.stdin.off('data', onInput)
+    process.stdin.setRawMode(false)
+    process.stdin.pause()
+    out.write('\x1b[?1006l\x1b[?1000l\x1b[?25h\x1b[?1049l')
+  }
+  function resume() {
+    out.write('\x1b[?1049h\x1b[?25l\x1b[?1000h\x1b[?1006h')
+    process.stdin.setRawMode(true)
+    process.stdin.resume()
+    process.stdin.on('data', onInput)
   }
 
   /** Scrolls a run's answer by `by` lines. */
@@ -109,6 +177,9 @@ export function startApp() {
 
   function onKey(key: string) {
     if (key === 'q' || key === '\x03') return quit()
+    note = undefined
+    // Any key but Enter steps back from a write waiting to be confirmed.
+    if (key !== '\r') confirming = undefined
     const wheel = top().wheel
     if (key === '\x1b[A' || key === '\x1bOA' || key === 'k') wheel.step(-1)
     else if (key === '\x1b[B' || key === '\x1bOB' || key === 'j') wheel.step(1)
@@ -264,6 +335,10 @@ export function startApp() {
     if (entry.id === HOME) return '⌂ home'
     if (!entry.argument || !entry.fn) return entry.name
     if (entry.later) return `${entry.name}  soon`
+    if (entry.edit) {
+      const text = givenFor(entry.fn)[entry.arg!]
+      return `${entry.name}  ${text === undefined ? 'edit ⏎' : `${text.replace(/\n$/, '').split('\n').length} lines`}`
+    }
     return `${entry.name}  ${givenFor(entry.fn)[entry.arg!] ?? '—'}`
   }
 
@@ -271,7 +346,9 @@ export function startApp() {
    * on, while picking one); or, on its run entry, its run. */
   function beside(screen: Screen, x: number, width: number) {
     const node = resting()
+    if (note) screen.text(x, screen.height - 3, note.slice(0, width), { fg: BRAND.red ?? text })
     if (!node.fn || width < 30) return
+    if (node.id === RUN && confirming?.fn === node.fn) return change(screen, node.fn, x, width)
     const shown = node.id === RUN ? runOf(node.fn) : undefined
     if (shown) return answer(screen, node.fn, shown, x, width)
     const given = { ...givenFor(node.fn), ...(node.arg && node.value !== undefined ? { [node.arg]: node.value } : {}) }
@@ -280,6 +357,27 @@ export function startApp() {
       const needs = missing(node.fn)
       screen.text(x, screen.height - 3, needs.length ? `needs ${needs.join(', ')} first` : '⏎ run', { fg: needs.length ? line : blue, bold: !needs.length })
     }
+  }
+
+  /** A write waiting to be confirmed: the line it runs, the files it writes, and the change, line by line. */
+  function change(screen: Screen, fn: NonNullable<Node['fn']>, x: number, width: number) {
+    const { lines, problem } = confirming!
+    const given = givenFor(fn)
+    let y = TOP
+    screen.text(x, y++, `${fn.command.join(' ')} ${given.component ?? ''}: what it will write`, { fg: text, bold: true })
+    screen.text(x, y++, fn.writes.join(', ').replace('<component>', given.component ?? '<component>').slice(0, width), { fg: line })
+    y++
+    if (problem) return void screen.text(x, y, problem.slice(0, width), { fg: BRAND.red ?? text })
+    const text0 = given[fn.stdin!.arg]?.trim()
+    if (fn.name === 'item_choices' && text0 === '{}') screen.text(x, y++, `This removes every choice ${given.component} has.`, { fg: BRAND.red ?? text, bold: true })
+    if (!changes(lines)) screen.text(x, y++, 'No change: the same text again changes nothing.', { fg: muted })
+    y++
+    const room = screen.height - 4 - y
+    const style = { gone: { fg: BRAND.red ?? text }, new: { fg: BRAND.green ?? text }, same: { fg: line }, skip: { fg: quiet } } as const
+    const mark = { gone: '- ', new: '+ ', same: '  ', skip: '  ' } as const
+    for (const l of lines.slice(0, room)) screen.text(x, y++, `${mark[l.kind]}${l.kind === 'skip' ? `… ${l.text}` : l.text}`.slice(0, width), style[l.kind])
+    if (lines.length > room) screen.text(x, y++, `… ${lines.length - room} more lines of change`, { fg: quiet })
+    screen.text(x, screen.height - 3, '⏎ write it   any other key: not now', { fg: blue, bold: true })
   }
 
   /** A run: its line, how it went or how long it has run, then its answer, scrolled. */

@@ -19,6 +19,8 @@ export interface Node {
   readonly value?: string
   /** An argument's own entry in its command, which shows the value picked for it. */
   readonly argument?: boolean
+  /** An argument given as text on stdin, written in an editor: JSON, or the text itself. */
+  readonly edit?: 'json' | 'text'
   /** An argument the app cannot fill yet, such as a component's name or text given on stdin. */
   readonly later?: boolean
   readonly children: readonly Node[]
@@ -61,12 +63,17 @@ function valuesOf(fn: Fn, arg: string): Node[] | undefined {
   return undefined
 }
 
+/** The item id of a component, by its file name: `button-group` is `component/button-group`. */
+export const idOfComponent = (component: string) =>
+  THREAD.items.find(item => item.kind === 'component' && (item.data as { component: string }).component === component)?.id
+
 /** A command's arguments, each holding its values when it has them, then the entry that runs it. */
 function argumentsFor(fn: Fn): Node[] {
   const schema = argumentsOf(fn) as { properties?: Record<string, Prop> }
   const args = Object.entries(schema.properties ?? {}).map(([arg, prop]): Node => {
     const values = prop.enum?.map(value => ({ id: value, name: value, fn, arg, value, children: [] })) ?? valuesOf(fn, arg)
-    return { id: arg, name: arg, says: prop.description, fn, arg, argument: true, later: !values, children: values ?? [] }
+    const edit = fn.stdin?.arg === arg ? fn.stdin.as : undefined
+    return { id: arg, name: arg, says: prop.description, fn, arg, argument: true, ...(edit ? { edit } : {}), later: !values && !edit, children: values ?? [] }
   })
   return [...args, { id: RUN, name: '▶ run', says: `Runs ${fn.command.join(' ')} with these arguments.`, fn, children: [] }]
 }

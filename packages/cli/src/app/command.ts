@@ -47,7 +47,9 @@ export function command(screen: Screen, fn: Fn, x: number, top: number, width: n
   for (const [name, prop] of Object.entries(schema.properties ?? {})) {
     const how = fn.words.includes(name as never) ? 'word' : fn.stdin?.arg === name ? `stdin, ${fn.stdin.as}` : 'flag'
     const optional = schema.required?.includes(name) ? '' : ', optional'
-    const value = givenNow[name]
+    // Text given on stdin, such as the choices, is many lines: the page says how many, the confirm step shows them.
+    const raw = givenNow[name]
+    const value = raw !== undefined && fn.stdin?.arg === name ? `${raw.replace(/\n$/, '').split('\n').length} lines` : raw
     screen.text(x, y, name === focus ? '›' : ' ', { fg: blue })
     screen.text(x + 2, y, name, { fg: name === focus ? blue : text, bold: name === focus })
     put(value !== undefined ? value : prop.enum ? `${prop.enum.join(' | ')}${optional}` : `${how}${optional}`, { fg: value !== undefined ? text : muted, bold: value !== undefined }, x + 2 + TERM)
