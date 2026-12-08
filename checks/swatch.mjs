@@ -27,6 +27,8 @@ const EDGE_BAND = 24
 const EDGE_LIFT = 8
 // A control has changed the picture when more than this share of the canvas's pixels differ.
 const CHANGED = 0.01
+// How far round the home page's ring its lane is, in metres.
+const RING_LENGTH = 200
 
 const answers = async () => { try { return (await fetch(BASE, { signal: AbortSignal.timeout(2000) })).ok } catch { return false } }
 if (await answers()) {
@@ -44,6 +46,12 @@ const until = async (expression, tries = 40) => {
 }
 const brightness = c => Math.max(...c)
 const drawn = s => Array.from({ length: s.width }, (_, x) => s.at(x, s.height >> 1)).some(c => c.some(v => v > 0))
+/** The share of a picture that is drawn: not the pure black ground. */
+const litShare = shot => {
+  let n = 0
+  for (let y = 0; y < shot.height; y++) for (let x = 0; x < shot.width; x++) if (shot.at(x, y).some(v => v > 8)) n++
+  return n / (shot.width * shot.height)
+}
 const differing = (a, b) => {
   let n = 0
   for (let y = 0; y < a.height; y++) for (let x = 0; x < a.width; x++) if (a.at(x, y).some((v, k) => Math.abs(v - b.at(x, y)[k]) > 8)) n++
@@ -258,27 +266,22 @@ try {
   check(await page.run(`document.querySelector('main').getBoundingClientRect().left === 0 && ${NAV}.getBoundingClientRect().left === 0`), 'the navigation is a layer over the page, which keeps the whole width')
   await page.move(700, 450)
   await page.wheel(700, 450, 0, 40, command)
-  check(await until(`${currentWheel} === '@brgv/thread' && document.querySelectorAll('nav[aria-label=Packages] ul[aria-label]').length === 2 && ${centred}`), 'scrolling over the page with the command key held opens the first level, as the current layer')
+  check(await until(`${currentWheel} === 'Brand' && document.querySelectorAll('nav[aria-label=Packages] ul[aria-label]').length === 4 && ${centred}`), 'scrolling over the page with the command key held opens every level down to the item on screen, its level the current layer')
+  await wait(250)
+  await page.wheel(700, 450, 0, -40, command | shift)
+  check(await until(`${currentWheel} === 'colour' && document.querySelectorAll('nav[aria-label=Packages] ul[aria-label]').length === 4`), 'with shift as well it moves to the layer before, keeping the levels after it open')
   await wait(250)
   await page.wheel(700, 450, 0, 40, command | shift)
-  check(await until(`${currentWheel} === 'colour' && document.querySelectorAll('nav[aria-label=Packages] ul[aria-label]').length === 3`), 'with shift as well it moves to the next layer, opening it')
-  await wait(250)
-  await page.wheel(700, 450, 0, 40, command | shift)
-  await until(`${currentWheel} === 'Brand' && ${centred}`)
+  check(await until(`${currentWheel} === 'Brand' && ${centred}`), 'and back to the next layer')
   await page.wheel(700, 450, 0, 40, command)
   check(await until(`${restsOn('Brand')} === 'colour/red'`), 'and scrolling turns that layer')
   await page.press('Meta')
   check(await until(`location.pathname === '/thread/colour/red' && ${closed}`), 'letting go of the command key goes to the item the wheels rest on and closes the levels')
   await page.wheel(700, 450, 0, 40, command)
-  await until(`${currentWheel} === '@brgv/thread' && ${centred}`)
-  for (const _ of [1, 2]) {
-    await wait(250)
-    await page.wheel(700, 450, 0, 40, command | shift)
-  }
   await until(`${currentWheel} === 'Brand' && ${centred}`)
   await wait(250)
   await page.wheel(700, 450, 0, -40, command | shift)
-  check(await until(`${currentWheel} === 'colour'`), 'with shift as well it moves to the layer before')
+  await until(`${currentWheel} === 'colour'`)
   await page.wheel(700, 450, 0, 40, command)
   check(await until(`${restsOn('colour')} === '3D world' && !${wheelOf('Brand')} && ${centred}`), 'where the command key and scroll now turn that layer, closing the levels after it')
   await wait(250)
@@ -710,8 +713,10 @@ try {
     const playing = differing(still, await page.shot(clip))
     const settled = await until(`${BOX}.dataset.effect === '${effect}' && ${BOX}.dataset.settled === 'true'`, 20)
     const after = differing(still, await ribbonShot())
-    const changed = effect === 'build' ? playing : after
-    check(changed > CHANGED && settled && (effect !== 'build' || after < CHANGED), `the ${effect} effect changes the picture (${(changed * 100).toFixed(1)}% of it) and settles${effect === 'build' ? `, back to the tiles at rest (${(after * 100).toFixed(1)}% differ)` : ''}`)
+    // Measured against the tiles drawn, not the whole canvas: the frame is tall and narrow, and the far path, where
+    // fade works, is mostly out of it.
+    const changed = (effect === 'build' ? playing : after) / litShare(still)
+    check(changed > CHANGED && settled && (effect !== 'build' || after < CHANGED), `the ${effect} effect changes the tiles (${(changed * 100).toFixed(1)}% of what is drawn) and settles${effect === 'build' ? `, back to the tiles at rest (${(after * 100).toFixed(1)}% differ)` : ''}`)
     await page.run(`${NAV}.style.visibility = ''`)
   }
 
@@ -743,20 +748,25 @@ try {
   check(await page.run(`${nearCard}?.getAttribute('aria-label') === 'Station 1: thread' && ${nearCard}.dataset.hover === '0.50' && [...document.querySelectorAll('[data-slot=card]:not([data-near=true])')].every(c => c.dataset.hover === '0.00') && getComputedStyle(${nearCard}).visibility === 'visible' && ${nearCard}.getBoundingClientRect().width > 150`), 'once the tiles are in, thread’s card stands on its tile’s middle, square to the view, hovering 0.5 m over it, near enough to read')
   page.save(picture('home-desktop.png'), homeStart.png)
   await page.run(`${NAV}.style.visibility = ''`)
+  // The stations stand evenly round the ring's lane, one a package, the first 5 m along it.
+  const stations = await page.run(`[...document.querySelectorAll('[data-slot=card]')].map(c => c.getAttribute('aria-label').replace(/^Station \\d+: /, ''))`)
+  const apart = RING_LENGTH / stations.length
+  const station = k => (((5 + k * apart) % RING_LENGTH + RING_LENGTH) % RING_LENGTH).toFixed(2)
+  const metres = `${+apart.toFixed(2)} m`
   await page.run(`${RING}.focus()`)
   await page.press('ArrowRight')
-  check(await settledAt('55.00') && await page.run(`${nearCard}?.getAttribute('aria-label') === 'Station 2: logo' && document.querySelector('main [aria-live]').textContent.startsWith('Station 2 of 4: logo')`), 'the right arrow rides to the next station, 50 m on, and logo’s card is the near one')
+  check(await settledAt(station(1)) && await page.run(`${nearCard}?.getAttribute('aria-label') === 'Station 2: ${stations[1]}' && document.querySelector('main [aria-live]').textContent.startsWith('Station 2 of ${stations.length}: ${stations[1]}')`), `the right arrow rides to the next station, ${metres} on, and ${stations[1]}’s card is the near one`)
   const [ringX, ringY] = [LAPTOP.width * 0.75, LAPTOP.height * 0.85]
   await page.wheel(ringX, ringY, 0, 300)
-  check(await settledAt('105.00'), 'one scroll rides one station on, 50 m, and settles before motifs’ card')
+  check(await settledAt(station(2)), `one scroll rides one station on, ${metres}, and settles before ${stations[2]}’s card`)
   await page.press('1')
-  check(await settledAt('5.00'), 'the 1 key rides back to thread’s card, the shorter way round')
+  check(await settledAt(station(0)), `the 1 key rides back to ${stations[0]}’s card, the shorter way round`)
   await page.wheel(ringX, ringY, 0, -1000)
-  check(await settledAt('155.00'), 'one scroll back, however far, rides one station back, past the start, round the ring without end')
+  check(await settledAt(station(-1)), 'one scroll back, however far, rides one station back, past the start, round the ring without end')
   await page.wheel(ringX, ringY, 0, 300)
-  await settledAt('5.00')
+  await settledAt(station(0))
   await page.press('ArrowRight')
-  await settledAt('55.00')
+  await settledAt(station(1))
   const open = await page.run(`(r => [r.x + r.width / 2, r.y + r.height / 2])(${nearCard}.querySelector('a').getBoundingClientRect())`)
   await page.click(...open)
   check(await until(`location.pathname === '/logo/look/main'`), 'pressing Open on logo’s card goes to its first item')
