@@ -171,6 +171,16 @@ export const FUNCTIONS = [
 
 export type FunctionName = (typeof FUNCTIONS)[number]['name']
 
+/** What brgv check holds, in the order it checks them. */
+export const CHECKS = [
+  { name: 'docs', says: 'docs.json is what the code makes.' },
+  { name: 'contract', says: 'Every item keeps the item contract.' },
+  { name: 'props', says: 'Every choice is a real prop of its component.' },
+  { name: 'demos', says: 'Every demo uses its choices and draws no pictures of them.' },
+  { name: 'tests', says: "thread's tests pass." },
+  { name: 'typecheck', says: 'thread typechecks.' },
+] as const
+
 /** The declaration (D-028): what `brgv capabilities --json` prints and the gate loads. Events: none yet (D-046). */
 export function declaration() {
   return {
@@ -197,3 +207,20 @@ export type Declaration = ReturnType<typeof declaration>
 export const argumentsOf = (f: Fn) => z.toJSONSchema(f.args)
 
 export const lineOf = (f: Fn) => `brgv ${f.command.join(' ')}`
+
+type Given = Readonly<Record<string, string | undefined>>
+
+/** The file a person's stdin comes from, as the lines below name it: choices.json, or the demo's own file name. */
+const stdinFile = (f: Fn, args: Given) => (f.stdin?.as === 'json' ? `${f.stdin.arg}.json` : `${args.component ?? f.stdin?.arg}.tsx`)
+
+/** The line a person types at the repository's top: the arguments as words, and the one stdin takes after `<`. An
+ * argument not given stands as `<its name>`. */
+export const byHand = (f: Fn, args: Given) =>
+  ['pnpm brgv', ...f.command, ...f.words.map(word => args[word] ?? `<${word}>`)].join(' ') + (f.stdin ? ` < ${stdinFile(f, args)}` : '')
+
+/** The line the gate runs (D-035): every argument in one JSON object. An argument not given, such as the choices,
+ * stands as `<its name>`. */
+export const byGate = (f: Fn, args: Given) => {
+  const object = Object.keys(f.args.shape).map(key => `"${key}":${args[key] === undefined ? `<${key}>` : JSON.stringify(args[key])}`)
+  return `pnpm exec brgv ${f.command.join(' ')} --json '{${object.join(',')}}'`
+}

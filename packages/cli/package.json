@@ -10,7 +10,8 @@
   "exports": {
     ".": "./src/declaration.ts",
     "./package": "./src/package.ts",
-    "./read": "./src/read.ts"
+    "./read": "./src/read.ts",
+    "./text": "./src/text.ts"
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",

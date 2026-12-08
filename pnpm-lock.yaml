@@ -20,6 +20,9 @@ importers:
       '@brgv/cards':
         specifier: workspace:*
         version: link:../../packages/cards
+      '@brgv/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
       '@brgv/item':
         specifier: workspace:*
         version: link:../../packages/item

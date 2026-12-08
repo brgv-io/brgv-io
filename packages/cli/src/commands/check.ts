@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { problems } from '@brgv/item'
+import { CHECKS } from '../declaration.ts'
 import { fromTop, loadComponents, loadThread, readDocs, type Garden } from '../garden.ts'
 import { demoProblems, propProblems } from '../rules.ts'
 import { choicesNow } from './choices.ts'
@@ -16,16 +17,6 @@ export interface Check {
   /** How many tests ran, for the tests. */
   readonly ran?: number
 }
-
-/** What each check holds, in the order they run. */
-export const CHECKS = [
-  { name: 'docs', says: 'docs.json is what the code makes.' },
-  { name: 'contract', says: 'Every item keeps the item contract.' },
-  { name: 'props', says: 'Every choice is a real prop of its component.' },
-  { name: 'demos', says: 'Every demo uses its choices and draws no pictures of them.' },
-  { name: 'tests', says: "thread's tests pass." },
-  { name: 'typecheck', says: 'thread typechecks.' },
-] as const
 
 type Found = { problems: string[]; ran?: number }
 
