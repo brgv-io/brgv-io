@@ -2,14 +2,13 @@
    terminal, one layer at a time: the wheel of the level you are in, its title with a way back, and beside it the
    entry it rests on, an item's page or what a level holds. Arguments, pipes and the gate never reach it; they get the
    commands as before. */
-import type { Package } from '@brgv/item'
+import { fieldsOf, type Package } from '@brgv/item'
 import * as thread from '@brgv/thread'
 import * as cli from '../package.ts'
 import { BRAND, Screen, mix, type Style } from './screen.ts'
 import { HOME, treeOf, type Node } from './tree.ts'
 import { NOTCH, Wheel } from './wheel.ts'
 import { logo, sizeAt, type LookName } from './logo.ts'
-import { movingFor, page, wrap } from './pages.ts'
 
 // How long a layer takes to arrive, how far it travels, in columns, and its echo steps. A level you go into arrives
 // from the right, one you go back to from the left, its echoes trailing on that side.
@@ -39,6 +38,7 @@ const text = BRAND.text ?? [255, 255, 255]
 const muted = BRAND['text-muted'] ?? [196, 196, 196]
 const line = BRAND.line ?? [117, 117, 117]
 const ground = BRAND.ground ?? [0, 0, 0]
+const raised = BRAND.raised ?? [20, 20, 20]
 const quiet = mix(line, ground, 0.55)
 
 interface Layer {
@@ -67,9 +67,6 @@ export function startApp(packages: readonly Package[] = [thread as unknown as Pa
   let look: LookName = 'small'
   /** When home last came on screen, for its arrival; undefined while it is not on screen. */
   let homeFrom: number | undefined
-  /** The item whose page shows, and when it came on screen, for a page that moves. */
-  let paged: Node | undefined
-  let pageFrom = 0
   /** Where the wheel was drawn, for the mouse. */
   let column = { x: 0, width: 0 }
 
@@ -112,7 +109,6 @@ export function startApp(packages: readonly Package[] = [thread as unknown as Pa
     else if (key === '\x1b[D' || key === '\x1bOD' || key === 'h' || key === '\x7f') back()
     else if (key === '\r') press()
     else if (key === '\t') look = look === 'main' ? 'small' : 'main'
-    else if (key === ' ') pageFrom = now()
     else if (key === '\x1b') {
       while (layers.length > 1) back()
     } else return
@@ -256,11 +252,7 @@ export function startApp(packages: readonly Package[] = [thread as unknown as Pa
   function beside(screen: Screen, x: number, width: number) {
     const node = resting()
     if (width < 20) return
-    if (node !== paged) {
-      paged = node
-      pageFrom = now()
-    }
-    if (node.item) return page(screen, node.item.item, x, TOP, width, now() - pageFrom)
+    if (node.item) return page(screen, node, x, width)
     let y = TOP
     screen.text(x, y++, node.name, { fg: text, bold: true })
     for (const words of wrap(node.says ?? '', width)) screen.text(x, y++, words, { fg: muted })
@@ -272,6 +264,27 @@ export function startApp(packages: readonly Package[] = [thread as unknown as Pa
     })
   }
 
+  /** An item's page: what it is, where it sits, and its choices. */
+  function page(screen: Screen, node: Node, x: number, width: number) {
+    const { item } = node.item!
+    let y = TOP
+    for (let row = TOP - 1; row < screen.height - 2; row++) screen.fill(x - 2, row, width + 3, raised)
+    screen.text(x, y++, item.name, { fg: text, bold: true })
+    screen.text(x, y++, [item.kind, item.group].filter(Boolean).join(' › '), { fg: line })
+    y++
+    for (const words of wrap(item.says ?? '', width - 1)) screen.text(x, y++, words, { fg: muted })
+    const fields = fieldsOf(item.controls)
+    if (fields.length) {
+      y++
+      screen.text(x, y++, 'choices', { fg: line })
+      for (const field of fields) {
+        const value = field.type === 'number' ? String(field.default) : field.options.map(o => (o === field.default ? `[${o}]` : o)).join('  ')
+        screen.text(x, y, field.title.slice(0, 14), { fg: muted })
+        screen.text(x + 15, y++, value.slice(0, width - 16), { fg: text })
+      }
+    }
+  }
+
   // ---- the loop: a frame every 16ms while anything moves, none while it is still
 
   function frame() {
@@ -280,8 +293,7 @@ export function startApp(packages: readonly Package[] = [thread as unknown as Pa
     last = t
     top().wheel.tick(t, dt)
     draw()
-    const moving = paged?.item ? t - pageFrom < movingFor(paged.item.item) : false
-    const arriving = moving || t - top().shown < ARRIVE || (homeFrom !== undefined && t - homeFrom < HOME_MS)
+    const arriving = t - top().shown < ARRIVE || (homeFrom !== undefined && t - homeFrom < HOME_MS)
     if (!arriving && !top().wheel.moving) {
       clearInterval(loop)
       loop = undefined
@@ -310,3 +322,15 @@ export function startApp(packages: readonly Package[] = [thread as unknown as Pa
   run()
 }
 
+function wrap(words: string, width: number): string[] {
+  const lines: string[] = []
+  let line = ''
+  for (const word of words.split(/\s+/)) {
+    if (line && line.length + word.length + 1 > width) {
+      lines.push(line)
+      line = word
+    } else line = line ? `${line} ${word}` : word
+  }
+  if (line) lines.push(line)
+  return lines
+}
