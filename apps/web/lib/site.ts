@@ -5,9 +5,10 @@
 // semicolon; nothing more (Bhargav, 2026-12-08). The name is in lowercase. No line names the person behind brgv (page 3,
 // "The name"), so there is no author tag.
 //
-// The link preview (app/opengraph-image.png and app/twitter-image.png) is the brand kit's link-preview-1200x630.png
-// redrawn with that line, by scripts/link-preview.cjs. The icons are copied from the kit (brand-kit/icon/: favicon.ico,
-// apple-touch-icon.png as app/apple-icon.png, icon-192.png and icon-512.png in public/); app/icon.svg is its favicon.svg.
+// The pictures are copied from the brand kit (brand design/brand-kit): the link preview made for brgv.io, the logo above
+// the role line (social/link-preview-1200x630.png, as app/opengraph-image.png and app/twitter-image.png), and the icon
+// (icon/: favicon.ico, apple-touch-icon.png as app/apple-icon.png, icon-192.png and icon-512.png in public/);
+// app/icon.svg is its favicon.svg. When the kit is rebuilt, copy them again.
 import type { Metadata } from 'next'
 
 export const site = {
