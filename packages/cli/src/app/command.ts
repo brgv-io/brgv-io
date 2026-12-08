@@ -20,8 +20,9 @@ interface Prop {
   readonly type?: string
 }
 
-/** Draws `fn`'s page from (x, top), `width` across, down to `bottom`. */
-export function command(screen: Screen, fn: Fn, x: number, top: number, width: number, bottom: number) {
+/** Draws `fn`'s page from (x, top), `width` across, down to `bottom`, with the arguments `given` so far in its line;
+ * `focus` is the argument the wheel rests on. */
+export function command(screen: Screen, fn: Fn, x: number, top: number, width: number, bottom: number, given: Readonly<Record<string, string | undefined>> = {}, focus?: string) {
   let y = top
   const put = (words: string, style: Parameters<Screen['text']>[3], at = x) => {
     if (y <= bottom) screen.text(at, y, words.slice(0, width - (at - x)), style)
@@ -31,7 +32,7 @@ export function command(screen: Screen, fn: Fn, x: number, top: number, width: n
   screen.text(x, y, fn.command.join(' '), { fg: text, bold: true })
   screen.text(x + width - fn.group.length, y++, fn.group, { fg: line })
   y++
-  put(byHand(fn, {}), { fg: blue })
+  for (const words of wrap(byHand(fn, given), width)) put(words, { fg: blue, bold: true })
   y++
   // Its first sentence, the one that says what it is for.
   const first = fn.description.match(/^.*?[.!?](\s|$)/)?.[0].trim() ?? fn.description
@@ -41,12 +42,15 @@ export function command(screen: Screen, fn: Fn, x: number, top: number, width: n
 
   // Its arguments: how a person gives each one, its values when it has a list, and what it is.
   const schema = argumentsOf(fn) as { properties?: Record<string, Prop>; required?: string[] }
+  const givenNow = given
   put('arguments', { fg: line })
   for (const [name, prop] of Object.entries(schema.properties ?? {})) {
-    const given = fn.words.includes(name as never) ? 'word' : fn.stdin?.arg === name ? `stdin, ${fn.stdin.as}` : 'flag'
+    const how = fn.words.includes(name as never) ? 'word' : fn.stdin?.arg === name ? `stdin, ${fn.stdin.as}` : 'flag'
     const optional = schema.required?.includes(name) ? '' : ', optional'
-    screen.text(x + 2, y, name, { fg: text })
-    put(prop.enum ? `${prop.enum.join(' | ')}${optional}` : `${given}${optional}`, { fg: muted }, x + 2 + TERM)
+    const value = givenNow[name]
+    screen.text(x, y, name === focus ? '›' : ' ', { fg: blue })
+    screen.text(x + 2, y, name, { fg: name === focus ? blue : text, bold: name === focus })
+    put(value !== undefined ? value : prop.enum ? `${prop.enum.join(' | ')}${optional}` : `${how}${optional}`, { fg: value !== undefined ? text : muted, bold: value !== undefined }, x + 2 + TERM)
   }
   y++
 
@@ -68,7 +72,7 @@ export function command(screen: Screen, fn: Fn, x: number, top: number, width: n
   }
 
   // The gate's line, when there is room for all of it.
-  const gate = wrap(byGate(fn, {}), width - 2)
+  const gate = wrap(byGate(fn, given), width - 2)
   if (y + 1 + gate.length > bottom) return
   y++
   put('the gate runs', { fg: line })

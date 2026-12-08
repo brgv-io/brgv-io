@@ -3,7 +3,8 @@
    page of the one it rests on. It shows the command and nothing else: the garden is swatch's to show, and the work
    agents do on it is Hyperbase's. Arguments, pipes and the gate never reach it; they get the commands as before. */
 import { BRAND, Screen, mix, type Style } from './screen.ts'
-import { HOME, treeOf, type Node } from './tree.ts'
+import { HOME, RUN, treeOf, type Node } from './tree.ts'
+import { givenFor, missing, pick, runOf, running, start, type Run } from './runs.ts'
 import { NOTCH, Wheel } from './wheel.ts'
 import { logo, sizeAt, type LookName } from './logo.ts'
 import { command } from './command.ts'
@@ -86,9 +87,23 @@ export function startApp() {
     top().side = -1
   }
 
-  /** Enter, or a press on the entry in the lens: goes into a level, when it holds one. */
+  /** Enter, or a press on the entry in the lens: picks a value and goes back, runs a command whose arguments are all
+   * given, or goes into a level. */
   function press() {
-    into()
+    const node = resting()
+    if (node.fn && node.arg && node.value !== undefined) {
+      pick(node.fn, node.arg, node.value)
+      back()
+    } else if (node.fn && node.id === RUN) {
+      if (!missing(node.fn).length) start(node.fn, run)
+    } else into()
+  }
+
+  /** Scrolls a run's answer by `by` lines. */
+  function scrollBy(by: number) {
+    const node = resting()
+    const shown = node.id === RUN && node.fn ? runOf(node.fn) : undefined
+    if (shown) shown.scroll = Math.max(0, Math.min(shown.lines.length - 1, shown.scroll + by))
   }
 
   function onKey(key: string) {
@@ -102,6 +117,8 @@ export function startApp() {
     else if (key === '\x1b[D' || key === '\x1bOD' || key === 'h' || key === '\x7f') back()
     else if (key === '\r') press()
     else if (key === '\t') look = look === 'main' ? 'small' : 'main'
+    else if (key === '\x1b[6~' || key === ' ') scrollBy(out.rows - TOP - 6)
+    else if (key === '\x1b[5~') scrollBy(-(out.rows - TOP - 6))
     else if (key === '\x1b') {
       while (layers.length > 1) back()
     } else return
@@ -111,6 +128,8 @@ export function startApp() {
   function onMouse(button: number, x: number, y: number, down: boolean) {
     // The title's arrow, or the title itself, goes back.
     if (button === 0 && down && y === TITLE && layers.length > 1 && x >= column.x - 2 && x < column.x + column.width) return back(), run()
+    // The mouse wheel beside the wheel scrolls a run's answer.
+    if (x >= column.x + column.width + 2 && (button === 64 || button === 65)) return scrollBy(button === 64 ? -3 : 3), run()
     if (x < column.x - 2 || x >= column.x + column.width + 2) return
     const wheel = top().wheel
     if (button === 64 || button === 65) wheel.scroll(button === 64 ? -NOTCH : NOTCH, now())
@@ -157,7 +176,7 @@ export function startApp() {
       crumb += words.length + 1
     }
 
-    const w = Math.max(16, Math.min(30, Math.max(...layer.entries.map(e => e.name.length)) + 5))
+    const w = Math.max(16, Math.min(30, Math.max(...layer.entries.map(e => labelOf(e).length)) + 5))
     const x = LEFT
     column = { x, width: w }
     const arrival = Math.min(1, (t - layer.shown) / ARRIVE)
@@ -180,7 +199,7 @@ export function startApp() {
       home(screen, right, width - right - 2, t - homeFrom)
     }
 
-    const keys = layers.length > 1 ? '↑↓ turn   → in   ← back   esc top   q quit' : '↑↓ turn   q quit   or scroll'
+    const keys = layers.length > 1 ? '↑↓ turn   → in   ← back   ⏎ pick or run   esc top   q quit' : '↑↓ turn   → in   q quit   or scroll'
     screen.text(2, height - 1, atHome ? `${keys}   tab look: ${look}` : keys, { fg: quiet })
     out.write(screen.toString())
   }
@@ -228,18 +247,54 @@ export function startApp() {
       if (y < TOP || y > bottom) return
       const away = Math.abs(index - wheel.at)
       const inLens = away < 0.5
-      const fg = inLens ? text : mix(muted, quiet, Math.min(1, (away - 0.5) / 4))
-      const name = entry.id === HOME ? '⌂ home' : entry.name
-      const label = ` ${name}${holdsMore(entry) ? ' ›' : ''}`.slice(0, width)
+      const far = Math.min(1, (away - 0.5) / 4)
+      // An argument the app cannot fill yet, and a command that cannot run yet, are quiet; a picked value is blue.
+      const idle = entry.later || (entry.id === RUN && !!entry.fn && missing(entry.fn).length > 0)
+      const chosen = entry.value !== undefined && entry.fn && givenFor(entry.fn)[entry.arg!] === entry.value
+      const fg = chosen ? blue : idle ? mix(quiet, ground, 0.2) : inLens ? text : mix(muted, quiet, far)
+      const label = ` ${labelOf(entry)}${holdsMore(entry) ? ' ›' : ''}`.slice(0, width)
       screen.text(x, y, label, { fg, bold: inLens })
     })
     lens(screen, x, width, mid, { fg: blue, bold: true })
   }
 
-  /** Beside the wheel, the page of the command it rests on. */
+  /** What an entry shows on the wheel: an argument, the value picked for it. */
+  function labelOf(entry: Node) {
+    if (entry.id === HOME) return '⌂ home'
+    if (!entry.arg || entry.value !== undefined || !entry.fn) return entry.name
+    if (entry.later) return `${entry.name}  soon`
+    return `${entry.name}  ${givenFor(entry.fn)[entry.arg] ?? '—'}`
+  }
+
+  /** Beside the wheel: the page of the command it rests on, its line as picked so far (with the value the wheel rests
+   * on, while picking one); or, on its run entry, its run. */
   function beside(screen: Screen, x: number, width: number) {
     const node = resting()
-    if (node.fn && width >= 30) command(screen, node.fn, x, TOP, width, screen.height - 3)
+    if (!node.fn || width < 30) return
+    const shown = node.id === RUN ? runOf(node.fn) : undefined
+    if (shown) return answer(screen, node.fn, shown, x, width)
+    const given = { ...givenFor(node.fn), ...(node.arg && node.value !== undefined ? { [node.arg]: node.value } : {}) }
+    command(screen, node.fn, x, TOP, width, screen.height - 3, given, node.arg)
+    if (node.id === RUN) {
+      const needs = missing(node.fn)
+      screen.text(x, screen.height - 3, needs.length ? `needs ${needs.join(', ')} first` : '⏎ run', { fg: needs.length ? line : blue, bold: !needs.length })
+    }
+  }
+
+  /** A run: its line, how it went or how long it has run, then its answer, scrolled. */
+  function answer(screen: Screen, fn: NonNullable<Node['fn']>, shown: Run, x: number, width: number) {
+    let y = TOP
+    screen.text(x, y++, fn.command.join(' '), { fg: text, bold: true })
+    y++
+    const seconds = (((shown.ended ?? now()) - shown.started) / 1000).toFixed(1)
+    const how = shown.code === undefined ? `running  ${seconds} s` : shown.code === 0 ? `✓ done in ${seconds} s` : `✗ exit ${shown.code} after ${seconds} s`
+    const colour = shown.code === undefined ? blue : shown.code === 0 ? (BRAND.green ?? text) : (BRAND.red ?? text)
+    screen.text(x, y++, how, { fg: colour, bold: true })
+    if (shown.code !== undefined) screen.text(x + width - 9, y - 1, '⏎ again', { fg: line })
+    y++
+    const room = screen.height - 3 - y
+    shown.lines.slice(shown.scroll, shown.scroll + room).forEach(words => screen.text(x, y++, words.slice(0, width), { fg: muted }))
+    if (shown.lines.length > shown.scroll + room) screen.text(x, screen.height - 3, `↓ ${shown.lines.length - shown.scroll - room} more lines: space or scroll`, { fg: line })
   }
 
   // ---- the loop: a frame every 16ms while anything moves, none while it is still
@@ -250,7 +305,7 @@ export function startApp() {
     last = t
     top().wheel.tick(t, dt)
     draw()
-    const arriving = t - top().shown < ARRIVE || (homeFrom !== undefined && t - homeFrom < HOME_MS)
+    const arriving = running() || t - top().shown < ARRIVE || (homeFrom !== undefined && t - homeFrom < HOME_MS)
     if (!arriving && !top().wheel.moving) {
       clearInterval(loop)
       loop = undefined
