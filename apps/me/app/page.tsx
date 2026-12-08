@@ -1,10 +1,12 @@
 import { Body, Head } from '@/components/Cv'
+import { Intro } from '@/components/Intro'
 import { person } from '@/content/cv'
 import './page.css'
 
 export default function Me() {
   return (
     <>
+    <Intro />
     <header className="bar">
       <div className="inner">
         <a className="mark" href="https://brgv.io" aria-label="brgv"><img src="/brgv-poster.svg" alt="brgv" width={80} height={53} /></a>
