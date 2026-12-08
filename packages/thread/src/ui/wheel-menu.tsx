@@ -11,6 +11,7 @@ export interface WheelNode {
   /** Unique among its siblings, and holds no `#`. */
   readonly id: string
   readonly name: string
+  /** What it is or holds, in a sentence: an entry on the bar shows it on its card, any other as its title. */
   readonly says?: string
   /** A lucide icon's name, shown for an entry on the bar. */
   readonly icon?: string
@@ -668,6 +669,8 @@ export function WheelMenu({ tree, selected, onGo, link, home, onSearch, anywhere
             {node.href ? (
               <Anchor
                 href={node.href}
+                title={node.says}
+                aria-description={node.says}
                 aria-current={node === selected[level + 1] ? 'page' : undefined}
                 className={entry}
                 onFocus={reached(() => turn(level, node))}
@@ -678,6 +681,8 @@ export function WheelMenu({ tree, selected, onGo, link, home, onSearch, anywhere
             ) : (
               <button
                 type="button"
+                title={node.says}
+                aria-description={node.says}
                 aria-expanded={open && node === path[level + 1]}
                 aria-current={node === selected[level + 1] ? 'true' : undefined}
                 className={entry}

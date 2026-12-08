@@ -1,7 +1,7 @@
 /* An answer as a person reads it: short sentences and plain tables. With --json the command prints the answer itself. */
 import type { Docs } from '@brgv/item'
 import { FUNCTIONS, type Needs } from './declaration.ts'
-import type { Listed, Shown } from './read.ts'
+import type { Listed, ListedSection, Shown } from './read.ts'
 
 type Answer = { readonly ok: boolean; readonly problems?: readonly string[] } & Readonly<Record<string, unknown>>
 
@@ -34,7 +34,14 @@ export function textOf(answer: Answer, name?: string): string {
       ].join('\n')
     case 'item_list': {
       const items = a.items as readonly Listed[]
-      return [`${a.package}: ${items.length} items.`, '', table([['id', 'name', 'group', 'choices'], ...items.map(i => [i.id, i.name, i.group ?? '', i.choices.join(', ') || '–'])])].join('\n')
+      const sections = a.sections as readonly ListedSection[]
+      return [
+        `${a.package}: ${a.says}`,
+        `${items.length} items in ${sections.length} ${sections.length === 1 ? 'section' : 'sections'}:`,
+        ...sections.flatMap(s => [`  ${s.kind} (${s.count}): ${s.says}`, ...s.groups.map(g => `    ${g.name} (${g.count}): ${g.says}`)]),
+        '',
+        table([['id', 'name', 'group', 'choices'], ...items.map(i => [i.id, i.name, i.group ?? '', i.choices.join(', ') || '–'])]),
+      ].join('\n')
     }
     case 'item_show': {
       const choices = Object.entries(a.choices as Record<string, Shown>)

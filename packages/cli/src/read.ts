@@ -26,6 +26,30 @@ export interface Listed {
   readonly choices: readonly string[]
 }
 
+/** One section of a package as item list gives it: its kind, what it holds, how many items, and its groups alike. */
+export interface ListedSection {
+  readonly kind: string
+  readonly says: string
+  readonly count: number
+  readonly groups: readonly { readonly name: string; readonly says: string; readonly count: number }[]
+}
+
+/** A package's sections in the order its items come, each with what the package says it holds. */
+export function sectionsOf(pkg: Package): ListedSection[] {
+  const kinds = [...new Set(pkg.items.map(item => item.kind))]
+  return kinds.map(kind => {
+    const held = pkg.items.filter(item => item.kind === kind)
+    const groups = [...new Set(held.flatMap(item => (item.group === undefined ? [] : [item.group])))]
+    const section = pkg.sections[kind]
+    return {
+      kind,
+      says: section?.says ?? '',
+      count: held.length,
+      groups: groups.map(name => ({ name, says: section?.groups?.[name] ?? '', count: held.filter(item => item.group === name).length })),
+    }
+  })
+}
+
 export function itemList(pkg: Package) {
   const items: Listed[] = pkg.items.map(item => ({
     id: item.id,
@@ -34,7 +58,7 @@ export function itemList(pkg: Package) {
     ...(item.group ? { group: item.group } : {}),
     choices: fieldsOf(item.controls).map(field => field.path),
   }))
-  return { ok: true as const, package: pkg.name, items }
+  return { ok: true as const, package: pkg.name, says: pkg.says, sections: sectionsOf(pkg), items }
 }
 
 /** A component's demo: where it is, and its code. */

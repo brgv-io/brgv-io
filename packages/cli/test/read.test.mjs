@@ -15,6 +15,17 @@ test("item list gives every item of the package, each with the names of its choi
   assert.deepEqual(items.find(i => i.id === 'colour/background').choices, [])
 })
 
+test('item list gives the package\'s sections in the order its items come, each with what it holds and its groups', () => {
+  const { says, sections } = itemList(thread)
+  assert.equal(says, thread.says)
+  assert.deepEqual(sections.map(s => s.kind), ['colour', 'type', 'motion', 'component', 'rule'])
+  assert.equal(sections.reduce((n, s) => n + s.count, 0), thread.items.length)
+  const component = sections.find(s => s.kind === 'component')
+  assert.equal(component.says, thread.sections.component.says)
+  assert.deepEqual(component.groups.find(g => g.name === 'Motion'), { name: 'Motion', says: thread.sections.component.groups.Motion, count: 2 })
+  assert.ok(sections.every(s => s.says && s.groups.every(g => g.says)))
+})
+
 test('item show gives an item, its choices in the form item choices takes, its docs and its demo', () => {
   const progress = itemShow(thread, docs, 'component/progress', { file: 'x.tsx', code: 'code' })
   assert.deepEqual(progress.choices, { value: { title: 'Value (%)', says: 'How much of the task is done, from empty to full.', value: 60, min: 0, max: 100, step: 5 } })

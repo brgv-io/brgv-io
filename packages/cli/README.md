@@ -9,7 +9,7 @@ Run it from the repository's top. Node 22 runs it as it is: no build step.
 ```sh
 pnpm brgv                                         # what it can do, one line each
 pnpm brgv capabilities --json                     # the declaration the gate loads (D-028)
-pnpm brgv item list thread                        # thread's items, and which have choices
+pnpm brgv item list thread                        # thread's sections, what each holds, its items and their choices
 pnpm brgv item show thread component/toggle       # one item: its choices, its parts' real props, its demo
 pnpm brgv item choices thread toggle < choices.json   # give Toggle its choices
 pnpm brgv demo write thread toggle < toggle.tsx       # give Toggle a demo that takes them
@@ -23,7 +23,7 @@ pnpm brgv check thread                            # check it all
 | Command | What it does | Writes | Safe to repeat |
 |---|---|---|---|
 | `capabilities` | The declaration: each function, its arguments as JSON Schema, whether it is safe to repeat, its level and its needs. It reads nothing, so it is always the same | nothing | yes |
-| `item list <package>` | Every item: id, name, kind, group, and the names of its choices | nothing | yes |
+| `item list <package>` | The package's sections, each with what it holds there and its groups; then every item: id, name, kind, group, and the names of its choices | nothing | yes |
 | `item show <package> <id>` | One item: what it is, its choices now in the form `item choices` takes, its docs (each part's real props, their types, values and defaults), and for a component its demo's code | nothing | yes |
 | `item choices <package> <component>` | Replaces a component's choices with the ones given on stdin. `{}` removes them | its line in `packages/thread/src/components.ts` | yes: the same choices again change nothing |
 | `demo write <package> <component>` | Replaces the component's demo with the text given on stdin, then remakes `docs.json`. When the component has choices and its demo drops its Playground, it takes the Playground's line out of `PLAYGROUNDS` | `packages/thread/src/demos/<component>.tsx`, that one line of `packages/thread/src/demos/index.ts`, `packages/thread/src/docs.json` | yes: the same text again changes nothing |

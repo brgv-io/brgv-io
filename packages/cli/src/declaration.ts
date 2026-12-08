@@ -100,7 +100,7 @@ export const FUNCTIONS = [
     name: 'item_list',
     command: ['item', 'list'],
     group: 'Read',
-    description: "Lists a package's items: each one's id, name, kind, group, and the names of the choices a viewer can change. Start here to find a component and see which already have choices.",
+    description: "Lists a package's sections, each with what it holds there and its groups, then its items: each one's id, name, kind, group, and the names of the choices a viewer can change. Start here to find a component and see which already have choices.",
     args: z.strictObject({ package: pkg }),
     words: ['package'],
     safeToRepeat: true,
