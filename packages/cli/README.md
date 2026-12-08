@@ -38,6 +38,7 @@ measured on Bhargav's Mac and given room.
 - **The gate** gives every argument as one JSON object: `brgv item show --json '{"package":"thread","id":"component/toggle"}'`.
 - `--json` alone means "answer in JSON". Without it a person gets short sentences and plain tables.
 - Every answer has `ok`. A refusal is `{ "ok": false, "problems": ["<sentence>", …] }`.
+- `item choices` adds `warnings`, a sentence each, when the line it wrote no longer follows something it did.
 - Exit codes: **0** it worked or the check passed, **1** it refused or the check failed, **2** the arguments are wrong.
 
 ## Choices
@@ -55,7 +56,17 @@ or a range (a number):
 A range is `{ "title": "Value (%)", "says": "…", "value": 60, "min": 0, "max": 100, "step": 5 }`.
 
 `item choices` writes them as `pick(…)` and `range(…)` on the component's one line, as the others are written. A choice
-it keeps as it was keeps its text; nothing else in the file changes. It writes a new file beside the old one, reads it
+it keeps as it was keeps its text; nothing else in the file changes. A choice it changes keeps the text of each value
+that stays: raising only Merged by's `max` keeps its value as `time('settle')`, so it still follows the motion token.
+When a value that was worked out gets a new one, it is written as the number, and the answer says so in `warnings`
+(`!` lines in words):
+
+```
+! The settle choice's value was time('settle'); it is now the number 1200, so a change to time('settle') no longer reaches it.
+```
+
+Changing one of the choices a spread such as `...echoes` brings writes them all out on the line, each with its text as
+the spread had it, and says that a change to `echoes` no longer reaches them. It writes a new file beside the old one, reads it
 back, then puts it in place in one step, so a crash leaves the old file or the new one, never half of one.
 
 ## What it refuses

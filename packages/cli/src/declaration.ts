@@ -126,7 +126,7 @@ export const FUNCTIONS = [
     name: 'item_choices',
     command: ['item', 'choices'],
     group: 'Write',
-    description: "Gives a thread component its choices: the variations a viewer changes with controls. Each choice is one real prop of the component, named as the prop: a list (pick, the first option is the default) or a number (range). It replaces every choice the component has, and {} removes them. It writes only the component's line in COMPONENTS (packages/thread/src/components.ts) and refuses a choice that is not a real prop. Then give the demo the choices with demo write.",
+    description: "Gives a thread component its choices: the variations a viewer changes with controls. Each choice is one real prop of the component, named as the prop: a list (pick, the first option is the default) or a number (range). It replaces every choice the component has, and {} removes them. It writes only the component's line in COMPONENTS (packages/thread/src/components.ts) and refuses a choice that is not a real prop. A choice it changes keeps the text of each value that stays, worked out (such as time('settle')) or not; each worked-out value it replaces is named in warnings. Then give the demo the choices with demo write.",
     args: z.strictObject({ package: pkg, component, choices }),
     words: ['package', 'component'],
     stdin: { arg: 'choices', as: 'json' },

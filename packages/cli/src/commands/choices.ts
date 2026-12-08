@@ -40,7 +40,7 @@ export async function choices({ component, choices: wanted }: { package: 'thread
   } finally {
     rmSync(temp, { force: true })
   }
-  return { ok: true, changed: true, file, wrote: written.entry, next: nextStep(garden, entry, component, wanted, docs) }
+  return { ok: true, changed: true, file, wrote: written.entry, ...(written.warnings.length ? { warnings: written.warnings } : {}), next: nextStep(garden, entry, component, wanted, docs) }
 }
 
 /** What differs from what was meant, once the new file is loaded. */

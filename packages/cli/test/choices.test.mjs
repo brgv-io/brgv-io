@@ -59,14 +59,42 @@ test('three or more choices go in a block, one a line, as scroll-area has them',
 
 test("a choice that stays keeps its text, worked-out values included; a spread stays while its choices do", () => {
   const trail = now('trail')
-  const changed = { ...trail, settle: { ...trail.settle, max: 4000 } }
-  const entry = writeChoices(source, 'trail', changed, trail).entry
-  assert.match(entry, /\.\.\.echoes,\n/, 'the echoes are unchanged, so ...echoes stays')
-  assert.match(entry, /settle: range\('Merged by \(ms\)', 'How long after it stops its last echo has merged into it\.', 900, 200, 4000, 10\)/, 'a changed choice is written out')
   const moved = { ...trail, blur: { ...trail.blur, step: 1 } }
-  const out = writeChoices(source, 'trail', moved, trail).entry
-  assert.doesNotMatch(out, /\.\.\.echoes/, 'one echo changed, so each is written out')
-  assert.match(out, /settle: range\('Merged by \(ms\)', 'How long after it stops its last echo has merged into it\.', time\('settle'\), 200, 3000, 10\)/, 'settle is as it was')
+  const { entry, warnings } = writeChoices(source, 'trail', moved, trail)
+  assert.doesNotMatch(entry, /\.\.\.echoes/, 'one echo changed, so each is written out')
+  assert.match(entry, /settle: range\('Merged by \(ms\)', 'How long after it stops its last echo has merged into it\.', time\('settle'\), 200, 3000, 10\)/, 'settle is as it was')
+  assert.ok(entry.includes("spacing: range('Apart (echo steps)', `How far apart they trail while it moves, in steps of ${motion.distance['echo-step']}.`, 1.6, 0.4, 4, 0.2)"), 'an echo that stays keeps its text, as echoes has it')
+  assert.match(entry, /blur: range\('Blur \(px\)', 'How far out of focus the last outline is\.', 1, 0, 4, 1\)/)
+  assert.deepEqual(warnings, ["trail's choices no longer take ...echoes: echoes, spacing, taper, blur, line and colour are written out on its line, so a change to echoes no longer reaches them."])
+})
+
+test('a changed choice keeps the text of each value that stays: raising only max keeps time(\'settle\')', () => {
+  const trail = now('trail')
+  const { entry, warnings } = writeChoices(source, 'trail', { ...trail, settle: { ...trail.settle, max: 4000 } }, trail)
+  assert.match(entry, /\.\.\.echoes,\n/, 'the echoes are unchanged, so ...echoes stays')
+  const before = entryText(source, 'trail').split('\n').find(l => l.includes('settle:'))
+  const after = entry.split('\n').find(l => l.includes('settle:'))
+  assert.equal(after, before.replace(', 3000, 10)', ', 4000, 10)'), 'only max is new')
+  assert.deepEqual(warnings, [])
+})
+
+test('a worked-out value given a new one is written as the number, and said in a sentence', () => {
+  const trail = now('trail')
+  const { entry, warnings } = writeChoices(source, 'trail', { ...trail, settle: { ...trail.settle, value: 1200 } }, trail)
+  assert.match(entry, /settle: range\('Merged by \(ms\)', 'How long after it stops its last echo has merged into it\.', 1200, 200, 3000, 10\)/)
+  assert.deepEqual(warnings, ["The settle choice's value was time('settle'); it is now the number 1200, so a change to time('settle') no longer reaches it."])
+  const arrive = now('arrive')
+  const moved = writeChoices(source, 'arrive', { ...arrive, distance: { ...arrive.distance, value: 120 } }, arrive)
+  assert.match(moved.entry, /distance: range\('Travel \(px\)', 'How far it travels\.', 120, 0, 240, 4\)/)
+  assert.match(moved.entry, /time: range\('Travel time \(ms\)', 'How long it travels\.', time\('arrive'\), 100, 2000, 10\)/, 'the other choices are as they were')
+  assert.deepEqual(moved.warnings, ["The distance choice's value was parseFloat(motion.distance.travel); it is now the number 120, so a change to parseFloat(motion.distance.travel) no longer reaches it."])
+})
+
+test('a worked-out text given new words is said too, by what it was worked out from', () => {
+  const trail = now('trail')
+  const { entry, warnings } = writeChoices(source, 'trail', { ...trail, spacing: { ...trail.spacing, says: 'How far apart they trail.' } }, trail)
+  assert.match(entry, /spacing: range\('Apart \(echo steps\)', 'How far apart they trail\.', 1\.6, 0\.4, 4, 0\.2\)/)
+  assert.equal(warnings[0], "The spacing choice's says was worked out from motion.distance['echo-step']; it is now plain text, so a change to motion.distance['echo-step'] no longer reaches it.")
 })
 
 test('strings are quoted as components.ts quotes them', () => {

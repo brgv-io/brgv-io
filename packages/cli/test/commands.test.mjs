@@ -82,6 +82,30 @@ test("item choices writes Toggle's line, and the same choices again change nothi
   assert.deepEqual(readdirSync(join(copy.thread, 'src')).filter(f => f.includes('brgv')), [], 'no file left behind')
 })
 
+test("item choices says when a value it writes no longer follows what it was worked out from, in JSON and in words", () => {
+  const before = read('src/components.ts')
+  const shown = brgv(copy.root, ['item', 'show', '--json', JSON.stringify({ package: 'thread', id: 'component/trail' })]).answer
+  const choices = { ...shown.choices, settle: { ...shown.choices.settle, value: 1200 } }
+  const sentence = "The settle choice's value was time('settle'); it is now the number 1200, so a change to time('settle') no longer reaches it."
+  try {
+    const json = brgv(copy.root, ['item', 'choices', '--json', JSON.stringify({ package: 'thread', component: 'trail', choices })])
+    assert.equal(json.code, 0, JSON.stringify(json.answer))
+    assert.deepEqual(json.answer.warnings, [sentence])
+    assert.match(read('src/components.ts'), /settle: range\('Merged by \(ms\)', 'How long after it stops its last echo has merged into it\.', 1200, 200, 3000, 10\)/)
+    writeFileSync(join(copy.thread, 'src/components.ts'), before)
+    const words = brgv(copy.root, ['item', 'choices', 'thread', 'trail'], JSON.stringify(choices))
+    assert.equal(words.code, 0, words.answer)
+    assert.ok(words.answer.includes(`\n! ${sentence}\n`), words.answer)
+    writeFileSync(join(copy.thread, 'src/components.ts'), before)
+    const kept = brgv(copy.root, ['item', 'choices', '--json', JSON.stringify({ package: 'thread', component: 'trail', choices: { ...shown.choices, settle: { ...shown.choices.settle, max: 4000 } } })])
+    assert.equal(kept.code, 0, JSON.stringify(kept.answer))
+    assert.equal(kept.answer.warnings, undefined, 'nothing worked out was lost, so there is nothing to say')
+    assert.match(kept.answer.wrote, /time\('settle'\), 200, 4000, 10\)/)
+  } finally {
+    writeFileSync(join(copy.thread, 'src/components.ts'), before)
+  }
+})
+
 test('demo write refuses every file but the one demo, and code that reaches past thread', () => {
   const problems = (content, component = 'toggle') => brgv(copy.root, ['demo', 'write', 'thread', component, '--json'], content).answer.problems
   assert.deepEqual(problems(LIVE, '../components'), ['The argument "component" must be lower case words and dashes, such as toggle or button-group.'])

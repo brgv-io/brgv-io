@@ -58,7 +58,13 @@ export function textOf(answer: Answer, name?: string): string {
       ].join('\n')
     }
     case 'item_choices':
-      return [a.changed ? `Wrote the choices in ${a.file}:` : `${a.file} already has these choices; nothing changed:`, `  ${String(a.wrote).replace(/\n/g, '\n  ')}`, '', a.next].join('\n')
+      return [
+        a.changed ? `Wrote the choices in ${a.file}:` : `${a.file} already has these choices; nothing changed:`,
+        `  ${String(a.wrote).replace(/\n/g, '\n  ')}`,
+        ...((a.warnings as readonly string[] | undefined) ?? []).flatMap(w => ['', `! ${w}`]),
+        '',
+        a.next,
+      ].join('\n')
     case 'demo_write':
       return `${a.changed ? `Wrote ${a.file}` : `${a.file} is already this`}; docs.json ${a.docs === 'remade' ? 'remade' : 'unchanged'}.`
     case 'check': {
