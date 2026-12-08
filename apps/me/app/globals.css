@@ -1,17 +1,7 @@
-/* The brand's colours and type (brand pages 5 and 6), written out here because this page needs nothing else from
-   the design system. The eight type styles are the only sizes used. */
+/* The brand's type (brand pages 5 and 6), set in the fonts the layout loads. The colours and motion are thread's
+   tokens (tokens.css, loaded by the layout before this file). The eight type styles are the only sizes used. */
 :root {
   color-scheme: dark;
-  --ground: #000000;
-  --raised: #141414;
-  --line: #757575;
-  --text: #ffffff;
-  --muted: #c4c4c4;
-  --link: #8fb0ff;
-  --blue: #3d70ff;
-  --red: #ff3b1f;
-  --green: #4df590;
-  --violet: #dea2fd;
   --font-display: var(--font-yatra-one), sans-serif;
   --font-title: var(--font-tenor-sans), sans-serif;
   --font-text: var(--font-geist), sans-serif;
@@ -26,40 +16,40 @@
 }
 
 * { box-sizing: border-box; }
-html { background: var(--ground); color: var(--text); font: var(--body); font-synthesis: none; -webkit-font-smoothing: antialiased; }
+html { background: var(--background); color: var(--foreground); font: var(--body); font-synthesis: none; -webkit-font-smoothing: antialiased; }
 body { margin: 0; }
-a { color: var(--link); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-a:hover { color: var(--text); }
+a { color: var(--text-blue); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { color: var(--foreground); }
 h1, h2, h3, p, ul { margin: 0; }
 ul { padding: 0; list-style: none; }
 
 /* Shared pieces of the CV, on the page and in print. */
 .name { font: var(--hero); }
 .role { font: var(--title); }
-.second { color: var(--muted); }
+.second { color: var(--muted-foreground); }
 .label {
   font: var(--label);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--muted-foreground);
   display: flex;
   align-items: center;
   gap: 10px;
 }
 /* The four letter colours, in the name's order, one to each section: together they say brgv. */
 .label::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--dot, var(--blue)); }
-.mono { font: var(--mono); color: var(--muted); }
+.mono { font: var(--mono); color: var(--muted-foreground); }
 .company { font: var(--heading); }
 .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; align-items: baseline; }
 .points li { position: relative; padding-left: 18px; }
 .points li::before { content: ''; position: absolute; left: 2px; top: 11px; width: 6px; height: 1px; background: var(--line); }
-.stack { font: var(--mono); color: var(--muted); }
+.stack { font: var(--mono); color: var(--muted-foreground); }
 .links { display: flex; flex-wrap: wrap; gap: 4px 20px; font: var(--mono); }
-.links a, .links span { color: var(--muted); }
-.links a:hover { color: var(--text); }
+.links a, .links span { color: var(--muted-foreground); }
+.links a:hover { color: var(--foreground); }
 
 /* A role's one-line lead, between its title and its points. */
-.lead { color: var(--text); }
+.lead { color: var(--foreground); }
 /* The work stepper: a logo tile per job, a line down to the next. --step-gap is set by the page or the print. */
 .stepper { display: grid; gap: var(--step-gap, 40px); margin: 0; padding: 0; list-style: none; }
 .step { position: relative; display: grid; grid-template-columns: 40px 1fr; column-gap: 20px; align-items: start; }
@@ -68,5 +58,5 @@ ul { padding: 0; list-style: none; }
   width: 1px; background: var(--line);
 }
 .step:last-child::before { display: none; }
-.node { width: 40px; height: 40px; border-radius: 50%; background: #fff; overflow: hidden; display: block; }
+.node { width: 40px; height: 40px; border-radius: 50%; background: var(--foreground); overflow: hidden; display: block; }
 .node img { display: block; width: 100%; height: 100%; object-fit: contain; }

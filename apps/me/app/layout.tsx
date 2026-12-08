@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Tenor_Sans, Yatra_One } from 'next/font/google'
 import type { ReactNode } from 'react'
 import { colourOf } from '@brgv/thread'
 import { person } from '@/content/cv'
+import '@brgv/thread/tokens.css'
 import './globals.css'
 
 const display = Yatra_One({ weight: '400', subsets: ['latin'], variable: '--font-yatra-one' })

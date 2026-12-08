@@ -30,5 +30,5 @@
 .cv .summary { max-width: 65ch; }
 @media screen {
   body:has(.cv) { background: #0a0a0a; padding: 24px 0; }
-  .cv { background: var(--ground); outline: 1px solid var(--raised); }
+  .cv { background: var(--background); outline: 1px solid var(--card); }
 }

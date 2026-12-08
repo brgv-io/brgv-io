@@ -1,8 +1,8 @@
 /* The header: the logo on its own bar, held at the top while the page scrolls, lined up with the text below. */
 .bar {
   position: sticky; top: 0; z-index: 1;
-  background: var(--ground);
-  border-bottom: 1px solid var(--raised);
+  background: var(--background);
+  border-bottom: 1px solid var(--card);
 }
 .bar .inner { max-width: 44rem; margin: 0 auto; padding: 12px 24px; }
 .bar .mark { display: block; width: fit-content; }
@@ -24,7 +24,7 @@
 .me .points { display: grid; gap: 6px; margin-top: 4px; }
 .me .skills { display: grid; gap: 12px; margin: 0; }
 .me .skills dd { margin: 0; }
-.me .end { display: flex; flex-wrap: wrap; gap: 12px 32px; padding-top: 32px; border-top: 1px solid var(--raised); }
+.me .end { display: flex; flex-wrap: wrap; gap: 12px 32px; padding-top: 32px; border-top: 1px solid var(--card); }
 .me [data-phone]:empty { display: none; }
 @media (max-width: 560px) {
   /* The hero steps down to the display style on a phone. */
@@ -32,7 +32,7 @@
 }
 /* The loader: brgv finishes typing at about 1.1 s; it holds a beat, fades, and stops catching the pointer. */
 .intro {
-  position: fixed; inset: 0; z-index: 2; background: var(--ground);
+  position: fixed; inset: 0; z-index: 2; background: var(--background);
   animation: intro-out 320ms ease-out 1700ms forwards;
 }
 @keyframes intro-out { to { opacity: 0; visibility: hidden; } }
