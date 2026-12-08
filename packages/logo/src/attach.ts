@@ -4,15 +4,16 @@ import type { Settings } from './engine.ts';
 import type { Live, LiveOptions } from './live.ts';
 
 /** id: prefix for ids in the drawing, unique on the page; the drawing itself is `${id}-art`, for <use>.
- * speed: 1 is real time; less plays it slower, for studies. still: leave it out to follow the system's reduced motion.
+ * speed: 1 is real time; less plays it slower, for studies. Given as a function, it is read every frame, so it can change
+ * while the logo plays, as a viewer's speed setting does. still: leave it out to follow the system's reduced motion.
  * onDraw: called with the view box after every frame drawn. */
-export interface AttachOptions extends LiveOptions { id?: string; speed?: number; onDraw?: (viewBox: string, logo: Live) => void }
+export interface AttachOptions extends LiveOptions { id?: string; speed?: number | (() => number); onDraw?: (viewBox: string, logo: Live) => void }
 
 /** Wraps a drawing so the pointer passes through it to the <svg>. */
 export const inert = (svg: string, id?: string) => `<g${id ? ` id="${id}-art"` : ''} pointer-events="none">${svg}</g>`;
 
 export function attach(svg: SVGSVGElement, settings: Settings, opts: AttachOptions = {}) {
-  const rm = matchMedia('(prefers-reduced-motion: reduce)'), speed = opts.speed ?? 1, id = opts.id ?? 'live';
+  const rm = matchMedia('(prefers-reduced-motion: reduce)'), speedOf = typeof opts.speed === 'function' ? opts.speed : () => (opts.speed as number | undefined) ?? 1, id = opts.id ?? 'live';
   const L = live(settings, { motion: opts.motion, still: opts.still ?? rm.matches });
   let raf = 0, last = 0, held: number | null = null, from = [0, 0];
 
@@ -22,7 +23,7 @@ export function attach(svg: SVGSVGElement, settings: Settings, opts: AttachOptio
   const wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
   function tick(now: number) {
     raf = 0; const dt = last ? Math.min(.1, (now - last) / 1000) : 0; last = now;
-    const more = L.tick(dt * speed); draw(); if (more) wake(); else last = 0;
+    const more = L.tick(dt * speedOf()); draw(); if (more) wake(); else last = 0;
   }
 
   const at = (e: PointerEvent | MouseEvent): [number, number] | null => { const m = svg.getScreenCTM(); return m && m.a ? [(e.clientX - m.e) / m.a, (e.clientY - m.f) / m.d] : null; };
