@@ -12,6 +12,7 @@
     "./tokens.css": "./src/tokens.css",
     "./ui.css": "./src/ui.css",
     "./scroll-area.css": "./src/scroll-area.css",
+    "./metal-card.css": "./src/metal-card.css",
     "./ui/*": "./src/ui/*.tsx",
     "./demos": "./src/demos/index.ts",
     "./lib/highlighter": "./src/lib/highlighter.tsx",

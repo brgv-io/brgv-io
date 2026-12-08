@@ -4,6 +4,7 @@
 @import "shadcn/tailwind.css";
 @import "./wheel-menu.css";
 @import "./scroll-area.css";
+@import "./metal-card.css";
 
 /* The design system's components, what they are built with and their demos, for Tailwind to find their classes. */
 @source "./ui";

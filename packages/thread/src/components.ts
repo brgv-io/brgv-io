@@ -74,6 +74,17 @@ export const COMPONENTS = {
       line: range('Outline (px)', "The thumb's outline.", 2, 0.5, 3, 0.5),
     },
   },
+  'metal-card': {
+    name: 'Metal card',
+    group: 'Layout',
+    says: 'A card of smooth metal, square, portrait or landscape; hovered or focused, its edge runs with the logo’s blend.',
+    choices: {
+      shape: pick('Shape', 'Square, or upright or on its side in the proportions of a bank card.', 'portrait', 'square', 'landscape'),
+      turn: range('Turn (ms)', 'How long the blend takes to run once round the edge.', 2400, 600, 8000, 100),
+      line: range('Edge (px)', 'How wide the lit edge is.', 1.5, 0.5, 4, 0.5),
+      glow: pick('Glow', 'A soft glow of the blend behind the card while it is lit.', 'on', 'off'),
+    },
+  },
   collapsible: { name: 'Collapsible', group: 'Layout', says: 'A section that folds away behind a button.' },
   accordion: { name: 'Accordion', group: 'Layout', says: 'A stack of headings that each open a section below.' },
   item: { name: 'Item', group: 'Layout', says: 'A row with a picture, a title, a line and actions.', choices: { size: pick('Size', 'How tall the row is and how much room it leaves around its parts.', 'default', 'sm', 'xs') } },

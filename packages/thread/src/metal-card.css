@@ -1,0 +1,111 @@
+/* The metal card (`ui/metal-card.tsx`): a face of smooth metal in one of three shapes, ID-1 card proportions for
+   portrait and landscape. Its edge, hovered or focused, is the logo's blend (`documentation/04-logo-and-icon.md`: blue,
+   red at 29.2%, green at 66.9%, violet), the same blend as the scroll bar's, laid round the card and turning once
+   every `--metal-turn`, with a soft glow of it behind. With reduced motion the blend shows but does not turn.
+
+   Drawing: the card is the frame. `::before` is the edge, the blend cut to a ring `--metal-line` wide by a mask; `::after`
+   is the glow, the same blend blurred behind the card. The face inside holds the metal and the contents, so neither
+   ring nor glow is clipped by it. Its width is `--metal-width` when set (240px, or 340px on its side, if not); its
+   height follows from its shape. */
+
+@property --metal-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.metal-card {
+  --metal-ratio: 1;
+  --metal-blend: var(--blue), var(--red) 29.2%, var(--green) 66.9%, var(--violet), var(--blue);
+  position: relative;
+  isolation: isolate;
+  width: var(--metal-width, 240px);
+  max-width: 100%;
+  aspect-ratio: var(--metal-ratio);
+  border-radius: var(--radius);
+  outline: none;
+}
+.metal-card[data-shape='portrait'] {
+  --metal-ratio: 54 / 85.6;
+}
+.metal-card[data-shape='landscape'] {
+  --metal-ratio: 85.6 / 54;
+  width: var(--metal-width, 340px);
+}
+
+.metal-card-face {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  padding: 20px;
+  border-radius: inherit;
+  color: var(--foreground);
+  /* At rest the edge is the metal's own: lit along the top, darker toward the bottom. */
+  box-shadow:
+    inset 0 0 0 1px oklch(1 0 0 / 14%),
+    inset 0 1px 0 0 oklch(1 0 0 / 22%),
+    0 12px 32px -12px oklch(0 0 0 / 80%);
+  /* Smooth polished metal: a broad sheen that slides, a soft light from the top left, over dark steel. */
+  background:
+    linear-gradient(115deg, transparent 28%, oklch(1 0 0 / 5%) 44%, oklch(1 0 0 / 1%) 54%, transparent 66%) 100% 0 / 260% 100% no-repeat,
+    radial-gradient(120% 60% at 15% 0%, oklch(1 0 0 / 7%), transparent 55%),
+    linear-gradient(160deg, #2a2b2e 0%, #141516 35%, #0b0b0c 55%, #141516 80%, #1e1f21 100%);
+  transition: background-position var(--time-arrive, 600ms) var(--ease-out, ease-out);
+}
+
+/* The edge and the glow: the blend, turning. */
+.metal-card::before,
+.metal-card::after {
+  content: '';
+  position: absolute;
+  border-radius: inherit;
+  background: conic-gradient(from var(--metal-angle), var(--metal-blend));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--time-settle, 400ms) var(--ease-out, ease-out);
+  animation: metal-turn var(--metal-turn) linear infinite paused;
+}
+.metal-card::before {
+  z-index: 1;
+  inset: 0;
+  padding: var(--metal-line);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+.metal-card::after {
+  z-index: -1;
+  inset: 2px;
+  filter: blur(14px);
+}
+
+.metal-card:is(:hover, :focus-visible, :focus-within)::before {
+  opacity: 1;
+  animation-play-state: running;
+}
+.metal-card[data-glow='on']:is(:hover, :focus-visible, :focus-within)::after {
+  opacity: 0.45;
+  animation-play-state: running;
+}
+/* The sheen slides across the metal as the edge lights. */
+.metal-card:is(:hover, :focus-visible, :focus-within) .metal-card-face {
+  background-position: 0 0, 0 0, 0 0;
+}
+
+@keyframes metal-turn {
+  to {
+    --metal-angle: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .metal-card::before,
+  .metal-card::after {
+    animation: none;
+  }
+  .metal-card-face {
+    transition: none;
+  }
+}
