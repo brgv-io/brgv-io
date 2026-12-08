@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
+import { Info } from 'lucide-react'
 import type { Field, Limits } from '@brgv/item'
 import { colourOf, colours } from '@brgv/thread'
 import { Button } from '@brgv/thread/ui/button'
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@brgv/thread/ui/card'
 import { Label } from '@brgv/thread/ui/label'
 import { RadioGroup, RadioGroupItem } from '@brgv/thread/ui/radio-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@brgv/thread/ui/select'
 import { Slider } from '@brgv/thread/ui/slider'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@brgv/thread/ui/tooltip'
 
 type Props = {
   /** Names the group for screen readers. */
@@ -34,12 +35,13 @@ export function settingsNote(name: string, fields: Field[], values: Record<strin
   return `Make these the defaults for ${name}:\n${JSON.stringify(changed, null, 2)}`
 }
 
-/** A card for each field, in as many columns as fit, and a button that puts every value back. */
+/** A compact row for each field, in as many columns as fit (one in a narrow column), and a button that puts every value back. */
 export function Controls({ label, fields, values, limits = {}, onChange, onReset, copyAs, copyFields, resetLabel = 'Reset' }: Props) {
   return (
-    <fieldset className="flex min-w-0 flex-col gap-5">
+    <TooltipProvider delayDuration={150}>
+    <fieldset className="flex min-w-0 flex-col gap-5 border-t">
       <legend className="sr-only">{label}</legend>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-x-8">
         {fields.map(field => <FieldControl key={field.path} field={field} value={values[field.path]} limits={limits[field.path]} onChange={value => onChange(field.path, value)} />)}
       </div>
       <div className="flex flex-wrap items-center gap-3">
@@ -47,6 +49,7 @@ export function Controls({ label, fields, values, limits = {}, onChange, onReset
         {copyAs && <CopySettings note={() => settingsNote(copyAs, copyFields ?? fields, values)} />}
       </div>
     </fieldset>
+    </TooltipProvider>
   )
 }
 
@@ -54,58 +57,34 @@ export function Controls({ label, fields, values, limits = {}, onChange, onReset
 const isColours = (field: Field) => field.type !== 'number' && field.options.every(option => Object.hasOwn(colours, option))
 const colourName = (role: unknown) => String(role ?? '').replace(/^tile-/, '').replace(/^./, c => c.toUpperCase())
 
-/** One field as a card: its name, its value when it is a number, what it does, its slider or list, and under a slider
- * the least and most it can be set to now, with the other values as they are. */
+/** One field as a compact row: its name, a button that shows what it does, and its value when it is a number or a
+ * colour, on one line; under them its slider, between the least and most it can be set to now, or its swatches. A list
+ * sits on the name's line. What it does shows in a tooltip on hovering or focusing the info button beside the name, and is
+ * read with the control by a screen reader. */
 function FieldControl({ field, value, limits, onChange }: { field: Field; value: unknown; limits?: Limits; onChange: (value: number | string) => void }) {
   const id = `control-${field.path}`
-  const says = [field.says && `${id}-says`, limits && `${id}-limits`].filter(Boolean).join(' ') || undefined
+  const says = [field.says && `${id}-says`, limits && !limits.allowed && `${id}-limits`].filter(Boolean).join(' ') || undefined
   const range = field.type === 'number' ? (limits ?? { min: field.min, max: field.max, allowed: true }) : undefined
+  const shown = field.type === 'number' ? String(value) : isColours(field) ? colourName(value as string) : undefined
   return (
-    <Card size="sm" data-control={field.path} className="min-w-0">
-      <CardHeader>
-        <CardTitle>
-          <Label htmlFor={id} className="type-caption font-medium">{field.title}</Label>
-        </CardTitle>
-        {field.type === 'number' && (
-          <CardAction>
-            <output htmlFor={id} className="type-mono text-foreground">{String(value)}</output>
-          </CardAction>
+    <div data-control={field.path} className="flex min-w-0 flex-col gap-2 border-b py-3">
+      <div className="flex min-h-7 items-center gap-1">
+        <Label htmlFor={id} className="min-w-0 truncate type-caption font-medium">{field.title}</Label>
+        {field.says && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon-xs" aria-label={`What ${field.title} does`} aria-describedby={`${id}-says`} className="shrink-0 text-muted-foreground hover:text-foreground">
+                <Info aria-hidden="true" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="type-caption">{field.says}</TooltipContent>
+          </Tooltip>
         )}
-        {isColours(field) && (
-          <CardAction>
-            <output htmlFor={id} className="type-mono text-foreground">{colourName(value as string)}</output>
-          </CardAction>
-        )}
-        {field.says && <CardDescription id={`${id}-says`} className="type-caption">{field.says}</CardDescription>}
-      </CardHeader>
-      <CardContent className="mt-auto">
-        {field.type === 'number' ? (
-          <div className="flex flex-col gap-2">
-            <Slider id={id} aria-label={field.title} aria-describedby={says} min={field.min} max={field.max} step={field.step} value={[value as number]} onValueChange={([n]) => onChange(n)} />
-            {range && (
-              <p id={`${id}-limits`} data-limits={`${range.min} ${range.max}`} className="flex justify-between gap-2 type-mono text-muted-foreground">
-                <span>{range.min === range.max ? `only ${range.min}` : `min ${range.min}`}</span>
-                {!range.allowed && <span className="type-caption text-foreground">Not allowed now</span>}
-                {range.min !== range.max && <span>max {range.max}</span>}
-              </p>
-            )}
-          </div>
-        ) : isColours(field) ? (
-          <RadioGroup id={id} aria-label={field.title} aria-describedby={says} value={value as string} onValueChange={onChange} className="flex flex-wrap gap-3">
-            {field.options.map(option => (
-              <RadioGroupItem
-                key={option}
-                value={option}
-                aria-label={colourName(option)}
-                title={colourName(option)}
-                style={{ backgroundColor: colourOf(option) }}
-                className="size-8 cursor-pointer border-foreground/25 data-checked:border-foreground/25 data-checked:ring-2 data-checked:ring-foreground data-checked:ring-offset-2 data-checked:ring-offset-card *:data-[slot=radio-group-indicator]:hidden"
-              />
-            ))}
-          </RadioGroup>
-        ) : (
+        <span className="flex-1" />
+        {shown !== undefined && <output htmlFor={id} className="shrink-0 type-mono text-foreground">{shown}</output>}
+        {field.type !== 'number' && !isColours(field) && (
           <Select value={value as string} onValueChange={onChange}>
-            <SelectTrigger id={id} aria-describedby={says} className="w-full">
+            <SelectTrigger id={id} aria-describedby={says} className="max-w-[60%] min-w-0">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -113,8 +92,31 @@ function FieldControl({ field, value, limits, onChange }: { field: Field; value:
             </SelectContent>
           </Select>
         )}
-      </CardContent>
-    </Card>
+      </div>
+      {field.says && <p id={`${id}-says`} hidden>{field.says}</p>}
+      {field.type === 'number' && range && (
+        <div className="flex items-center gap-3">
+          <span aria-hidden="true" className="w-8 shrink-0 type-mono text-muted-foreground">{range.min}</span>
+          <Slider id={id} aria-label={field.title} aria-describedby={says} min={field.min} max={field.max} step={field.step} value={[value as number]} onValueChange={([n]) => onChange(n)} />
+          <span aria-hidden="true" data-limits={`${range.min} ${range.max}`} className="w-8 shrink-0 text-right type-mono text-muted-foreground">{range.max}</span>
+        </div>
+      )}
+      {range && !range.allowed && <p id={`${id}-limits`} className="type-caption text-foreground">Not allowed now: it can go from {range.min} to {range.max}.</p>}
+      {field.type !== 'number' && isColours(field) && (
+        <RadioGroup id={id} aria-label={field.title} aria-describedby={says} value={value as string} onValueChange={onChange} className="flex flex-wrap gap-2">
+          {field.options.map(option => (
+            <RadioGroupItem
+              key={option}
+              value={option}
+              aria-label={colourName(option)}
+              title={colourName(option)}
+              style={{ backgroundColor: colourOf(option) }}
+              className="size-7 cursor-pointer border-foreground/25 data-checked:border-foreground/25 data-checked:ring-2 data-checked:ring-foreground data-checked:ring-offset-2 data-checked:ring-offset-background *:data-[slot=radio-group-indicator]:hidden"
+            />
+          ))}
+        </RadioGroup>
+      )}
+    </div>
   )
 }
 

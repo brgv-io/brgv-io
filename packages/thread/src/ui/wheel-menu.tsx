@@ -1,5 +1,5 @@
 'use client'
-import { Package, Search } from 'lucide-react'
+import { House, Package, Search } from 'lucide-react'
 import { DynamicIcon, dynamicIconImports, type IconName } from 'lucide-react/dynamic'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore, type AnchorHTMLAttributes, type ComponentType, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { cn } from 'cn'
@@ -29,6 +29,8 @@ type Props = {
   onGo: (href: string) => void
   /** Draws an item's link, such as the app's own router link. Without it, a plain link calls `onGo`. */
   link?: ComponentType<LinkProps>
+  /** The address of the home page: shows a home button above the bar. */
+  home?: string
   /** Shows a search button under the bar. */
   onSearch?: () => void
   /** Whether scrolling with the command key held, and letting go of it, work from anywhere on the screen. Only one
@@ -113,7 +115,8 @@ type WheelProps = {
  * always rests with one entry in the middle: that entry carries `data-rest` and sits in the lens. The scroll wheel
  * and trackpad glide it: each input moves where it is headed and it eases there, then on to the nearest entry.
  * Touch scrolls it natively, snapping to entries. It jumps to `rest` when it first shows and glides there when
- * `rest` changes. Sideways scrolling is left to whatever it sits in. */
+ * `rest` changes. Sideways scrolling is left to whatever it sits in. It is one stop for the Tab key, the entry it
+ * rests on, and Up, Down, Home and End turn it. */
 export function Wheel({ rest, onRest, onUse, current, layer, label, className, lens, children }: WheelProps) {
   const list = useRef<HTMLUListElement>(null)
   const go = useRef<(id: string | undefined) => void>(undefined)
@@ -162,7 +165,12 @@ export function Wheel({ rest, onRest, onUse, current, layer, label, className, l
     const mark = () => {
       const entry = nearest(el.scrollTop)
       if (entry.dataset.id !== shown) {
-        for (const other of entries()) other.toggleAttribute('data-rest', other === entry)
+        // The wheel is one stop for the Tab key: the entry it rests on.
+        for (const other of entries()) {
+          other.toggleAttribute('data-rest', other === entry)
+          const control = boxOf(other)
+          if (control.matches('a, button')) control.tabIndex = other === entry ? 0 : -1
+        }
         shown = entry.dataset.id
         fit(entry)
       }
@@ -258,6 +266,24 @@ export function Wheel({ rest, onRest, onUse, current, layer, label, className, l
       glide()
     }
 
+    /** Up and Down turn the wheel by one entry, Home and End to its first and last, gliding as a scroll does. Focus
+     * moves with it, and the owner is told at once: a key is a choice, with no settling to wait for. */
+    const steps: Record<string, number> = { ArrowUp: -1, ArrowDown: 1, Home: -Infinity, End: Infinity }
+    const onKey = (e: KeyboardEvent) => {
+      const step = steps[e.key]
+      if (step === undefined || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return
+      const all = entries()
+      const at = all.findIndex(entry => entry.contains(e.target as Node))
+      if (at < 0) return
+      e.preventDefault()
+      const to = all[Math.max(0, Math.min(all.length - 1, at + step))]
+      if (to === all[at] || !to.dataset.id) return
+      used()
+      boxOf(to).focus({ preventScroll: true })
+      go.current?.(to.dataset.id)
+      tell(to.dataset.id)
+    }
+
     // An entry's box may change size, as one that opens while it rests in the middle does; the lens follows it.
     const sizes = new ResizeObserver(() => {
       const entry = entries().find(e => e.dataset.id === shown)
@@ -270,7 +296,9 @@ export function Wheel({ rest, onRest, onUse, current, layer, label, className, l
     el.addEventListener('touchend', onLift, { passive: true })
     el.addEventListener('touchcancel', onLift, { passive: true })
     el.addEventListener('scroll', onScrolled, { passive: true })
+    el.addEventListener('keydown', onKey)
     return () => {
+      el.removeEventListener('keydown', onKey)
       el.removeEventListener('wheel', onWheel)
       el.removeEventListener('touchstart', onTouch)
       el.removeEventListener('touchend', onLift)
@@ -309,9 +337,10 @@ const middle = (nodes: readonly WheelNode[]): WheelNode | undefined => nodes[(no
  * left, its lens trailing echoes that merge into it: the bar on the first show, each level as it opens. A level
  * keeps three echo steps clear on its left for them.
  *
- * Pressing an icon opens its first level, or closes the levels. Pressing an item goes to it. Closed on a screen wide enough (`keepFrom`), the menu keeps only the level of the item on
- * screen, which is where you are, and hides the bar; pointing at that level, touching it or moving the keyboard into
- * it brings the bar back. On a narrower screen, where that level would cover the page, the closed menu is only its
+ * Pressing an icon opens its first level, or closes the levels. Pressing an item goes to it. The home button above
+ * the bar (`home`) goes to the home page and closes the menu. Closed on a screen wide enough (`keepFrom`), the menu
+ * keeps only the level of the item on screen, which is where you are, and hides the bar; pointing at that level,
+ * touching it or moving the keyboard into it brings the bar back. On a narrower screen, where that level would cover the page, the closed menu is only its
  * bar. Pointing at it with a mouse (`hover`) opens it, every level down to the item on screen. It closes when the
  * cursor leaves it. Closed under a cursor that rests on it, by Escape or by its icon, it stays closed until the cursor
  * comes to it again.
@@ -320,9 +349,14 @@ const middle = (nodes: readonly WheelNode[]): WheelNode | undefined => nodes[(no
  * wheels; its lens is the strong one), and with shift as well it moves to the next or the previous layer. Letting
  * go of the command key, or Enter, goes to the item the wheels rest on; Escape closes the levels and goes nowhere.
  *
+ * With the keyboard, each layer is one stop for the Tab key, the entry it rests on. Up and Down turn it, Home and End
+ * to its ends, and Left and Right move to the layer before or after it; Right opens the level of an entry that holds
+ * more when it is not open yet, from the bar of a closed menu too.
+ * Enter presses the entry in focus.
+ *
  * It lies over the nearest positioned box, which takes the `wheel-room` class for the menu's measures; `--bar` is
  * the room the bar covers. */
-export function WheelMenu({ tree, selected, onGo, link, onSearch, anywhere = true, keepFrom = KEEP_FROM, hover = true, held = false, label = 'Packages', className }: Props) {
+export function WheelMenu({ tree, selected, onGo, link, home, onSearch, anywhere = true, keepFrom = KEEP_FROM, hover = true, held = false, label = 'Packages', className }: Props) {
   const root = useRef<HTMLElement>(null)
   const levels = useRef<HTMLDivElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -520,7 +554,8 @@ export function WheelMenu({ tree, selected, onGo, link, onSearch, anywhere = tru
     e.stopPropagation()
     clearTimeout(timer.current)
     commanding.current = true
-    if (!open) return setOpen(true)
+    // A closed menu opens down to the item on screen, so that its layer is the one turned next.
+    if (!open) return selected.length ? expand() : setOpen(true)
     const delta = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX
     if (!e.shiftKey) {
       root.current?.querySelector(`[data-layer="${current}"] > ul`)?.dispatchEvent(new WheelEvent('wheel', { deltaY: delta, deltaMode: e.deltaMode, cancelable: true }))
@@ -553,8 +588,10 @@ export function WheelMenu({ tree, selected, onGo, link, onSearch, anywhere = tru
   }, [anywhere])
 
   const Anchor = link ?? 'a'
-  /** A plain link goes through `onGo`, unless it is pressed to open elsewhere. */
-  const follow = (href: string) => (e: MouseEvent<HTMLAnchorElement>) => {
+  /** A plain link goes through `onGo`, unless it is pressed to open elsewhere. The layer of an item that is pressed
+   * becomes the current one. */
+  const follow = (href: string, level: number) => (e: MouseEvent<HTMLAnchorElement>) => {
+    setLayer(level + 1)
     if (!link && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) {
       e.preventDefault()
       onGo(href)
@@ -567,9 +604,14 @@ export function WheelMenu({ tree, selected, onGo, link, onSearch, anywhere = tru
   const wheelOf = (parent: WheelNode, level: number) => {
     // An entry comes to the middle when the keyboard reaches it, but not while the mouse is pressing it: it would
     // slide from under the cursor before the press is over.
-    const reached = (act: () => void) => (e: { currentTarget: HTMLElement }) => e.currentTarget.matches(':focus-visible') && act()
+    const reached = (act: () => void) => (e: { currentTarget: HTMLElement }) => {
+      if (!e.currentTarget.matches(':focus-visible')) return
+      setLayer(level + 1)
+      act()
+    }
     const toCard = () => {
       use()
+      setLayer(level + 1)
       cardChosen.current = true
       turnTo(path.slice(0, level + 1))
       setDepth(level + 1)
@@ -629,7 +671,7 @@ export function WheelMenu({ tree, selected, onGo, link, onSearch, anywhere = tru
                 aria-current={node === selected[level + 1] ? 'page' : undefined}
                 className={entry}
                 onFocus={reached(() => turn(level, node))}
-                onClick={follow(node.href)}
+                onClick={follow(node.href, level)}
               >
                 {node.name}
               </Anchor>
@@ -684,6 +726,29 @@ export function WheelMenu({ tree, selected, onGo, link, onSearch, anywhere = tru
           timer.current = setTimeout(close, LEAVE)
         }}
         onBlur={e => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && close()}
+        onKeyDown={e => {
+          if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return
+          const from = (e.target as HTMLElement).closest<HTMLElement>('[data-layer]')
+          if (!from) return
+          e.preventDefault()
+          const to = Number(from.dataset.layer) + (e.key === 'ArrowRight' ? 1 : -1)
+          const resting = () => root.current?.querySelector<HTMLElement>(`[data-layer="${to}"] > ul > [data-rest] > .turn`)
+          use()
+          const control = resting()
+          if (!control) {
+            // Right opens the level of the entry the wheel rests on, when it holds more: from the bar of a closed
+            // menu, or before the menu has moved on to it by itself.
+            const node = to === 1 ? first : path[to - 1]
+            if (e.key !== 'ArrowRight' || !node || (to === 1 ? open : !holdsMore(node))) return
+            if (to === 1) toggle(node)
+            else enter(to - 2, node)
+            requestAnimationFrame(() => requestAnimationFrame(() => resting()?.focus({ preventScroll: true })))
+            return
+          }
+          setLayer(to)
+          control.focus({ preventScroll: true })
+          if (to > 0) reveal(to - 1)
+        }}
       >
         <span aria-hidden className="glass" style={reach}>
           {Array.from({ length: RINGS }, (_, ring) => (
@@ -732,6 +797,23 @@ export function WheelMenu({ tree, selected, onGo, link, onSearch, anywhere = tru
               </li>
             ))}
           </Wheel>
+          {home && (
+            <Button asChild variant="ghost" size="icon" className="absolute top-2">
+              <Anchor
+                href={home}
+                aria-label="Home"
+                onClick={e => {
+                  if (!link && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) {
+                    e.preventDefault()
+                    onGo(home)
+                  }
+                  close()
+                }}
+              >
+                <House />
+              </Anchor>
+            </Button>
+          )}
           {onSearch && (
             <Button variant="ghost" size="icon" aria-label="Search" className="absolute bottom-2" onClick={onSearch}>
               <Search />
