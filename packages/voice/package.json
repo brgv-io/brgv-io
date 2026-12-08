@@ -1,0 +1,27 @@
+{
+  "name": "@brgv/voice",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Voices made of noise, as data: the expressions each voice makes (./express: hello, happy, curious, laugh and the rest, each a short gesture of notes that a voice makes its own), the player that sounds them with Web Audio (./speak), and the voices themselves, each a set of numbers under a name in voices.json, with how far each number goes (./voices). What a voice and an utterance are, and the moods that bend a voice (./voice). No dependencies but the item contract, for ./package.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package": "./src/package.ts",
+    "./speak": "./src/speak.ts",
+    "./voice": "./src/voice.ts",
+    "./voices": "./src/voices.ts",
+    "./voices.json": "./voices.json",
+    "./express": "./src/express.ts"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "7.0.2"
+  },
+  "dependencies": {
+    "@brgv/item": "workspace:*"
+  }
+}
