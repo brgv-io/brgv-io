@@ -7,6 +7,7 @@ import { Label } from '@brgv/thread/ui/label'
 import { RadioGroup, RadioGroupItem } from '@brgv/thread/ui/radio-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@brgv/thread/ui/select'
 import { Slider } from '@brgv/thread/ui/slider'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@brgv/thread/ui/tabs'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@brgv/thread/ui/tooltip'
 
 type Props = {
@@ -35,15 +36,35 @@ export function settingsNote(name: string, fields: Field[], values: Record<strin
   return `Make these the defaults for ${name}:\n${JSON.stringify(changed, null, 2)}`
 }
 
-/** A compact row for each field, in as many columns as fit (one in a narrow column), and a button that puts every value back. */
+/** A compact row for each field, in as many columns as fit (one in a narrow column), and a button that puts every value back.
+ * When the item sorts its controls into groups, each group is a tab, in the order its first control comes, and the
+ * controls in no group sit above the tabs. The tab picked stays as the item changes, while the item has it. */
 export function Controls({ label, fields, values, limits = {}, onChange, onReset, copyAs, copyFields, resetLabel = 'Reset' }: Props) {
+  const groups = [...new Set(fields.flatMap(field => (field.group ? [field.group] : [])))]
+  const [picked, pick] = useState<string>()
+  const tab = picked && groups.includes(picked) ? picked : groups[0]
+  const rows = (list: Field[]) => (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-x-8">
+      {list.map(field => <FieldControl key={field.path} field={field} value={values[field.path]} limits={limits[field.path]} onChange={value => onChange(field.path, value)} />)}
+    </div>
+  )
+  const loose = fields.filter(field => !field.group)
   return (
     <TooltipProvider delayDuration={150}>
     <fieldset className="flex min-w-0 flex-col gap-5 border-t">
       <legend className="sr-only">{label}</legend>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-x-8">
-        {fields.map(field => <FieldControl key={field.path} field={field} value={values[field.path]} limits={limits[field.path]} onChange={value => onChange(field.path, value)} />)}
-      </div>
+      {!groups.length && rows(fields)}
+      {groups.length > 0 && (
+        <>
+          {loose.length > 0 && rows(loose)}
+          <Tabs value={tab} onValueChange={pick} className="gap-0">
+            <TabsList aria-label={`${label}, by group`} className="w-full">
+              {groups.map(group => <TabsTrigger key={group} value={group}>{group}</TabsTrigger>)}
+            </TabsList>
+            {groups.map(group => <TabsContent key={group} value={group}>{rows(fields.filter(field => field.group === group))}</TabsContent>)}
+          </Tabs>
+        </>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="outline" onClick={onReset}>{resetLabel}</Button>
         {copyAs && <CopySettings note={() => settingsNote(copyAs, copyFields ?? fields, values)} />}

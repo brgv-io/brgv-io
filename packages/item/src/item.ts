@@ -180,7 +180,13 @@ export function withValues<Data>(data: Data, values: Record<string, unknown>): D
 
 /** A control as plain values a form can draw: its title, what it does in a line or two when it says, and its range or
  * its list. */
-export type Field = { readonly path: string; readonly title: string; readonly says?: string } & (
+export type Field = {
+  readonly path: string
+  readonly title: string
+  readonly says?: string
+  /** The tab it is shown under, when the item sorts its controls into groups (`meta({ group })`); none shows it above them. */
+  readonly group?: string
+} & (
   | { readonly type: 'number'; readonly min: number; readonly max: number; readonly step: number; readonly default: number }
   | { readonly type: 'select'; readonly options: readonly string[]; readonly default: string }
 )
@@ -191,7 +197,7 @@ export function fieldsOf(controls: Controls): Field[] {
   return Object.entries(properties).map(([path, p]) => {
     if (typeof p === 'boolean') throw new Error(`The control "${path}" has no schema.`)
     const title = p.title ?? path
-    const said = p.description ? { says: p.description } : {}
+    const said = { ...(p.description ? { says: p.description } : {}), ...(typeof p.group === 'string' ? { group: p.group } : {}) }
     if (p.enum) return { path, title, ...said, type: 'select', options: p.enum.map(String), default: String(p.default) }
     if (p.type !== 'number' || p.minimum === undefined || p.maximum === undefined || p.multipleOf === undefined) {
       throw new Error(`The control "${path}" needs a range and a step.`)
