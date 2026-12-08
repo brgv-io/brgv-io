@@ -28,6 +28,7 @@ export const DEMOS: { readonly [Name in ComponentName]: LazyExoticComponent<Comp
   'aspect-ratio': lazy(() => import('./aspect-ratio.tsx')),
   resizable: lazy(() => import('./resizable.tsx')),
   'scroll-area': lazy(() => import('./scroll-area.tsx')),
+  'metal-card': lazy(() => import('./metal-card.tsx')),
   collapsible: lazy(() => import('./collapsible.tsx')),
   accordion: lazy(() => import('./accordion.tsx')),
   item: lazy(() => import('./item.tsx')),

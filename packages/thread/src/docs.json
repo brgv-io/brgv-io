@@ -8368,6 +8368,64 @@
     ],
     "source": "packages/thread/src/ui/message-scroller.tsx"
   },
+  "component/metal-card": {
+    "import": "import { MetalCard } from \"@brgv/thread/ui/metal-card\"",
+    "parts": [
+      {
+        "name": "MetalCard",
+        "renders": "<div>",
+        "passes": "<div>",
+        "slot": "metal-card",
+        "attributes": [
+          "data-shape",
+          "data-glow"
+        ],
+        "props": [
+          {
+            "name": "glow",
+            "type": "boolean",
+            "default": "true",
+            "required": false,
+            "says": "Whether a soft glow of the blend shows behind the card while it is lit."
+          },
+          {
+            "name": "line",
+            "type": "number",
+            "default": "1.5",
+            "required": false,
+            "says": "How wide the lit edge is, in px. 1.5 if left out."
+          },
+          {
+            "name": "shape",
+            "type": "\"portrait\" | \"square\" | \"landscape\"",
+            "values": [
+              "portrait",
+              "square",
+              "landscape"
+            ],
+            "default": "portrait",
+            "required": false,
+            "says": "Square, or upright (portrait) or on its side (landscape) in the proportions of a bank card. Portrait if left out."
+          },
+          {
+            "name": "turn",
+            "type": "number",
+            "default": "2400",
+            "required": false,
+            "says": "How long the blend takes to run once round the lit edge, in ms. 2400 if left out."
+          }
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "label": "Hover or focus it",
+        "code": "const NAMES = { square: 'Square', portrait: 'Portrait', landscape: 'Landscape' } as const\n\n<MetalCard shape={shape} glow={glow !== 'off'} {...look} tabIndex={0}>\n  <span className=\"[font:var(--type-label)] tracking-(--label-tracking) text-muted-foreground uppercase\">brgv</span>\n  <span className=\"mt-auto text-base font-medium\">{NAMES[shape]}</span>\n</MetalCard>"
+      }
+    ],
+    "tokens": [],
+    "source": "packages/thread/src/ui/metal-card.tsx"
+  },
   "component/native-select": {
     "import": "import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from \"@brgv/thread/ui/native-select\"",
     "parts": [

@@ -129,6 +129,12 @@ export const NOTES: Readonly<Record<string, Readonly<Record<string, string>>>> =
     size: 'Default for words, icon for squares with only an icon.',
     spacing: 'The gap between toggles; 0 joins them into one control.',
   },
+  'metal-card': {
+    shape: 'Square, or upright (portrait) or on its side (landscape) in the proportions of a bank card. Portrait if left out.',
+    turn: 'How long the blend takes to run once round the lit edge, in ms. 2400 if left out.',
+    line: 'How wide the lit edge is, in px. 1.5 if left out.',
+    glow: 'Whether a soft glow of the blend shows behind the card while it is lit.',
+  },
   trail: {
     echoes: 'How many echoes trail it; 0 for none. Three if left out.',
     spacing: 'How far apart the echoes trail while it moves, in echo steps. 1.6 if left out.',
