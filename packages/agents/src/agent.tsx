@@ -56,7 +56,7 @@ import { sphereBowl, type SphereFrame, type SphereMotion } from "./sphere-motion
  */
 export type AgentLook = Pick<
   SphereMotion,
-  | "paint" | "shade" | "eyeColour" | "pupils" | "browColour" | "symbolColour"
+  | "paint" | "shade" | "eyeColour" | "eyeRimColour" | "pupils" | "browColour" | "symbolColour"
   | "texture" | "textureSize" | "textureWobble" | "textureColour" | "textureOpacity" | "depth"
 >
 
@@ -98,6 +98,10 @@ function Agent({ ref, frame, look, drawings, ...props }: AgentProps) {
   const lids = React.useRef<(SVGPathElement | null)[]>([])
   const pupils = React.useRef<(SVGCircleElement | null)[]>([])
   const shines = React.useRef<(SVGCircleElement | null)[]>([])
+  // A shaped eye (an almond, or a rimmed circle): its outline filled, what its pupil and catchlight are cut to, and its rim.
+  const shapes = React.useRef<(SVGPathElement | null)[]>([])
+  const shapeCuts = React.useRef<(SVGPathElement | null)[]>([])
+  const rims = React.useRef<(SVGPathElement | null)[]>([])
   const hoods = React.useRef<(SVGCircleElement | null)[]>([])
   const bands = React.useRef<(SVGPathElement | null)[]>([])
   const edges = React.useRef<(SVGPathElement | null)[]>([])
@@ -195,8 +199,21 @@ function Agent({ ref, frame, look, drawings, ...props }: AgentProps) {
       eyes.current[i]?.setAttribute("transform", `translate(${e.x.toFixed(2)} ${e.y.toFixed(2)})`)
       const ball = balls.current[i]
       if (ball) {
-        ball.setAttribute("r", Math.max(0, e.r).toFixed(2))
+        // A shaped eye is its outline, not the circle.
+        ball.setAttribute("r", e.outline ? "0" : Math.max(0, e.r).toFixed(2))
         ball.style.fill = eye
+      }
+      const shaped = shapes.current[i]
+      if (shaped) {
+        shaped.setAttribute("d", e.outline ?? "")
+        shaped.style.fill = eye
+      }
+      shapeCuts.current[i]?.setAttribute("d", e.outline ?? UNCUT_EYE)
+      const rim = rims.current[i]
+      if (rim) {
+        rim.setAttribute("d", e.rim ? (e.outline ?? "") : "")
+        rim.style.stroke = colour[m.eyeRimColour] ?? colour.shade
+        rim.style.strokeWidth = (e.rim ?? 0).toFixed(2)
       }
       lids.current[i]?.setAttribute("d", e.lids)
       disc(pupils.current[i], e.pupil, iris)
@@ -319,6 +336,9 @@ function Agent({ ref, frame, look, drawings, ...props }: AgentProps) {
             <clipPath id={`${id}-lid-${i}`}>
               <path ref={(el) => void (lids.current[i] = el)} />
             </clipPath>
+            <clipPath id={`${id}-shape-${i}`}>
+              <path ref={(el) => void (shapeCuts.current[i] = el)} d={UNCUT_EYE} />
+            </clipPath>
             <clipPath id={`${id}-hood-${i}`}>
               <circle ref={(el) => void (hoods.current[i] = el)} cx={0} cy={0} r={0} />
             </clipPath>
@@ -352,8 +372,12 @@ function Agent({ ref, frame, look, drawings, ...props }: AgentProps) {
                 <g key={i} ref={(el) => void (eyes.current[i] = el)} data-sphere-eye={i ? "right" : "left"}>
                   <g clipPath={`url(#${id}-lid-${i})`}>
                     <circle ref={(el) => void (balls.current[i] = el)} cx={0} cy={0} data-agent-eyeball />
-                    <circle ref={(el) => void (pupils.current[i] = el)} r={0} data-agent-pupil />
-                    <circle ref={(el) => void (shines.current[i] = el)} r={0} data-agent-shine />
+                    <path ref={(el) => void (shapes.current[i] = el)} data-agent-eye-shape />
+                    <g clipPath={`url(#${id}-shape-${i})`}>
+                      <circle ref={(el) => void (pupils.current[i] = el)} r={0} data-agent-pupil />
+                      <circle ref={(el) => void (shines.current[i] = el)} r={0} data-agent-shine />
+                    </g>
+                    <path ref={(el) => void (rims.current[i] = el)} fill="none" strokeLinejoin="round" data-agent-eye-rim />
                   </g>
                   <g clipPath={`url(#${id}-hood-${i})`} data-agent-lid>
                     <path ref={(el) => void (bands.current[i] = el)} />
@@ -382,6 +406,9 @@ function Agent({ ref, frame, look, drawings, ...props }: AgentProps) {
     </g>
   )
 }
+
+/** What a round eye's pupil and catchlight are cut to: far enough out to cut nothing. */
+const UNCUT_EYE = "M -1000 -1000 H 1000 V 1000 H -1000 Z"
 
 /** A circle about its eye's centre, or none. */
 function disc(el: SVGCircleElement | null | undefined, c: { x: number; y: number; r: number } | null, fill: string) {

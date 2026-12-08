@@ -5,6 +5,8 @@ import type { Docs, Item, Level } from '@brgv/item'
 import { AGENT_PAINTS } from './agent-colours.ts'
 import { AGENT_SHAPES } from './agent-shape.ts'
 import { AGENT_TEXTURES } from './agent-texture.ts'
+import { AGENT_FACE } from './agent-face.ts'
+import { COLOUR_NAMES } from './properties.ts'
 import type { CharacterLook } from './agent-body.ts'
 import { CAST, type CastMember } from './cast.ts'
 import { DOINGS, type Doing } from './play.ts'
@@ -23,21 +25,59 @@ export interface CastData { looks: CharacterLook[]; tempers: Temperament[]; doin
 
 const DOING = z.enum(DOINGS as [Doing, ...Doing[]]).meta({
   title: 'Doing',
-  description: 'Itself: living by its temperament, and noticing the pointer. Still, Bounce, Jump or Dive: only that, the same for every agent.',
+  description: 'Itself: living by its temperament, and noticing the pointer. Still, Jump or Dive: only that, the same for every agent.',
 })
+
+/** The same controls, each put under the tab `group` is: swatch shows a tab a group. */
+const grouped = <T extends Record<string, z.ZodType>>(group: string, controls: T): T =>
+  Object.fromEntries(Object.entries(controls).map(([path, c]) => [path, c.meta({ ...c.meta(), group })])) as T
 
 const agentControls = (data: AgentData) => controlsFor(data, {
   doing: DOING,
+  ...grouped('Look', LOOK),
+  ...grouped('Face', FACE),
+  ...grouped('Life', TEMPER),
+  ...grouped('Voice', VOICE),
+})
+
+const EYES = 'look.face.eyes.values'
+/** Its eyes. */
+const FACE = {
+  [`${EYES}.eye-shape`]: z.enum(['round', 'almond']).meta({ title: 'Eye shape', description: 'Round, or an almond pointed at both ends.' }),
+  [`${EYES}.eye-point`]: z.number().min(0).max(1).multipleOf(0.01).meta({ title: 'Point', description: 'How pointed an almond’s ends are. 0 is an oval.' }),
+  [`${EYES}.eye-slant`]: z.number().min(-1).max(1).multipleOf(0.01).meta({ title: 'Slant', description: 'An almond’s outer end up, or down below 0.' }),
+  [`${EYES}.eye-rim`]: z.number().min(0).max(0.5).multipleOf(0.01).meta({ title: 'Rim', description: 'A rim round each eye, of the eye’s radius. 0 is none.' }),
+  [`${EYES}.eye-rim-colour`]: z.enum(COLOUR_NAMES as unknown as [string, ...string[]]).meta({ title: 'Rim colour', description: 'What the rim is drawn in. Shade is its body’s dark side.' }),
+  [`${EYES}.eye-size`]: z.number().min(0).max(0.6).multipleOf(0.01).meta({ title: 'Eye size', description: 'Each eye across, of the head’s.' }),
+  [`${EYES}.eye-spacing`]: z.number().min(0).max(1).multipleOf(0.01).meta({ title: 'Spacing', description: 'How far apart, of the head across.' }),
+  [`${EYES}.eye-height`]: z.number().min(-0.8).max(0.8).multipleOf(0.01).meta({ title: 'Height', description: 'Over the head’s middle, or under it below 0.' }),
+  [`${EYES}.eye-colour`]: z.enum(COLOUR_NAMES as unknown as [string, ...string[]]).meta({ title: 'Eye colour', description: 'What the eyes are drawn in.' }),
+}
+
+/** Every eye setting the Face tab shows, at its default where a look leaves it out. */
+const withEyes = (look: CharacterLook): CharacterLook => {
+  const eyes = (look.face as Record<string, { values?: Record<string, unknown> }>).eyes ?? {}
+  const defaults = Object.fromEntries(AGENT_FACE.find(s => s.id === 'eyes')!.settings.filter(p => p.set === 'look').map(p => [p.id, p.default]))
+  return { ...look, face: { ...look.face, eyes: { ...eyes, values: { ...defaults, ...eyes.values } } } } as CharacterLook
+}
+
+/** Its give in 3D, as made unless its look sets it: set on no agent yet, so each starts at its material's. */
+const withGive = (look: CharacterLook): CharacterLook => ({ ...look, body: { 'give-stretch': 1, 'give-squash': 1, 'give-wobble': 1, ...look.body } })
+
+/** What it looks like. */
+const LOOK = {
   'look.body.paint': z.enum(AGENT_PAINTS.map(p => p.value) as [string, ...string[]]).meta({ title: 'Paint', description: 'Its colour.' }),
   'look.body.shape': z.enum(AGENT_SHAPES).meta({ title: 'Shape', description: 'The solid its head is, with soft edges.' }),
   'look.body.body': z.enum(['ball', 'jelly', 'slime']).meta({ title: 'Material', description: 'How it lands, settles and breathes: a ball barely settles, jelly softens, slime pools.' }),
   'look.body.texture': z.enum(AGENT_TEXTURES).meta({ title: 'Surface', description: 'Marks drawn on its surface, bending with it. None is plain.' }),
   'look.body.size': z.number().min(0.1).max(0.9).multipleOf(0.01).meta({ title: 'Size', description: 'Its head across, of its nest.' }),
+  'look.body.spread': z.number().min(0).max(0.6).multipleOf(0.01).meta({ title: 'Weight', description: 'How far it settles under its own weight, resting: its base spreads on what it rests on. 0 barely touches.' }),
+  'look.body.give-stretch': z.number().min(0).max(2).multipleOf(0.05).meta({ title: 'Stretch', description: 'How far speed stretches it along its way, of what its material does. In 3D.' }),
+  'look.body.give-squash': z.number().min(0).max(2).multipleOf(0.05).meta({ title: 'Squash', description: 'How flat a landing squashes it, of what its material does. In 3D.' }),
+  'look.body.give-wobble': z.number().min(0).max(2).multipleOf(0.05).meta({ title: 'Wobble', description: 'How long it wobbles after landing, of what its material does: 0 it stops at once. In 3D.' }),
   'look.body.shade': z.number().min(0).max(1).multipleOf(0.01).meta({ title: 'Shade', description: 'How dark its side away from the light is. 0 is flat.' }),
   'look.body.rotate-y': z.number().min(-180).max(180).multipleOf(1).meta({ title: 'Turn', description: 'Turned about its upright, in degrees.' }),
-  ...TEMPER,
-  ...VOICE,
-})
+}
 
 const ms = (max: number, step = 100) => z.number().min(0).max(max).multipleOf(step)
 const share = () => z.number().min(0).max(1).multipleOf(0.05)
@@ -91,7 +131,7 @@ const VOICE = {
 }
 
 const agentItem = (m: CastMember): Item<AgentData> => {
-  const data: AgentData = { id: m.id, look: structuredClone(m.look) as CharacterLook, temper: temperamentOf(m.id), doing: 'itself', voice: { ...VOICES[m.id] }, mood: 'plain' }
+  const data: AgentData = { id: m.id, look: withGive(withEyes(structuredClone(m.look) as CharacterLook)), temper: temperamentOf(m.id), doing: 'itself', voice: { ...VOICES[m.id] }, mood: 'plain' }
   return {
     id: m.id, name: `${m.name}, the ${m.role}`, kind: 'agent',
     says: `${m.for} ${m.words.join(', ')[0].toUpperCase()}${m.words.join(', ').slice(1)}. “${m.voice}”`,

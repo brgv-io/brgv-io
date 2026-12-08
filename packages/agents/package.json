@@ -2,7 +2,7 @@
   "name": "@brgv/agents",
   "version": "0.1.0",
   "private": true,
-  "description": "The six agents (Bali, Kino, Zaza, Oru, Mira, Lola), drawn as SVG: their looks, the engine that works out any moment of them sitting, bouncing, jumping or diving, the painter, and each one's temperament and voice. Who each one is: CHARACTERS.md. Brought from No Origins (packages/ui, 2026-10-19). The engine has no dependencies; ./react needs React.",
+  "description": "The six agents (Bali, Kino, Zaza, Oru, Mira, Lola), drawn as SVG: their looks, the engine that works out any moment of them sitting, bouncing, jumping or diving, the painter, and each one's temperament and voice. Who each one is: CHARACTERS.md. Brought from No Origins (packages/ui, 2026-10-19). The engine has no dependencies; ./react needs React; ./three, three.js (the 3D agent).",
   "type": "module",
   "exports": {
     ".": "./src/play.ts",
@@ -17,7 +17,8 @@
     "./speak": "./src/speak.ts",
     "./sphere": "./src/sphere-motion.ts",
     "./temperament": "./src/temperament.ts",
-    "./voice": "./src/voice.ts"
+    "./voice": "./src/voice.ts",
+    "./three": "./src/three.ts"
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",
@@ -27,13 +28,19 @@
     "@types/node": "22.20.7",
     "@types/react": "19.3.3",
     "react": "19.3.1",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "three": "0.187.0",
+    "@types/three": "0.187.0"
   },
   "peerDependencies": {
-    "react": "19.3.1"
+    "react": "19.3.1",
+    "three": "0.187.0"
   },
   "peerDependenciesMeta": {
     "react": {
+      "optional": true
+    },
+    "three": {
       "optional": true
     }
   },

@@ -61,7 +61,7 @@ export const PLAIN: Temperament = {
 /** Each agent's temperament, by its id. */
 export const TEMPERAMENTS: Readonly<Record<string, Temperament>> = {
   // Calm, patient, attentive: it sees you from far off and its eyes stay on you, smoothly. It never fidgets.
-  bali: { ...PLAIN, blinkEvery: 4200, blinkJitter: 0.2, breath: 4600, glanceEvery: 9000, glanceHold: 900, glanceReach: 0.3, eyeSpeed: 260, notice: 6, noticeDelay: 150, perk: 0.2 },
+  bali: { ...PLAIN, blinkEvery: 4200, blinkJitter: 0.2, breath: 4600, glanceEvery: 9000, glanceHold: 900, glanceReach: 0.3, eyeSpeed: 260, notice: 1, noticeDelay: 150, perk: 0.2 },
   // Eager, bold, happy: quick breath, little hops because it cannot wait, and a hop the moment you come near.
   kino: { ...PLAIN, blinkEvery: 2600, blinkJitter: 0.4, breath: 2600, breathDepth: 0.12, glanceEvery: 3500, glanceHold: 500, eyeSpeed: 120, notice: 2.5, noticeDelay: 0, perk: 0.6, greets: true, hopEvery: 5200, hopHeight: 0.45 },
   // Quick, curious, easily delighted: its eyes dart to the sides all the time, snap to you at once, and are off again.
