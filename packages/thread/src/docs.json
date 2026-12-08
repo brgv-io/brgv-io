@@ -12375,12 +12375,12 @@
     ],
     "examples": [
       {
-        "label": "{variant}: off, on",
-        "code": "<Toggle variant={variant} size=\"icon\" aria-label=\"Bold, off\">\n  <BoldIcon />\n</Toggle>\n<Toggle variant={variant} size=\"icon\" defaultPressed aria-label=\"Bold, on\">\n  <BoldIcon />\n</Toggle>\n<Toggle variant={variant}>\n  <BookmarkIcon data-icon=\"inline-start\" />\n  Save\n</Toggle>\n<Toggle variant={variant} defaultPressed>\n  <BookmarkIcon data-icon=\"inline-start\" />\n  Saved\n</Toggle>"
+        "label": "Off, on",
+        "code": "function Face({ size, word }: { size: ChoicesOf<'toggle'>['size']; word: string }) {\n  if (size === 'icon') return <BoldIcon />\n  return (\n    <>\n      <BookmarkIcon data-icon=\"inline-start\" />\n      {word}\n    </>\n  )\n}\n\n<Toggle variant={variant} size={size} aria-label={name}>\n  <Face size={size} word=\"Save\" />\n</Toggle>\n<Toggle variant={variant} size={size} defaultPressed aria-label={name}>\n  <Face size={size} word=\"Saved\" />\n</Toggle>"
       },
       {
-        "label": "Disabled",
-        "code": "<Toggle variant=\"outline\" disabled>\n  Off\n</Toggle>\n<Toggle variant=\"outline\" defaultPressed disabled>\n  On\n</Toggle>"
+        "label": "Disabled: off, on",
+        "code": "function Face({ size, word }: { size: ChoicesOf<'toggle'>['size']; word: string }) {\n  if (size === 'icon') return <BoldIcon />\n  return (\n    <>\n      <BookmarkIcon data-icon=\"inline-start\" />\n      {word}\n    </>\n  )\n}\n\n<Toggle variant={variant} size={size} disabled aria-label={name}>\n  <Face size={size} word=\"Save\" />\n</Toggle>\n<Toggle variant={variant} size={size} defaultPressed disabled aria-label={name}>\n  <Face size={size} word=\"Saved\" />\n</Toggle>"
       }
     ],
     "tokens": [

@@ -1,37 +1,39 @@
 import type { ComponentProps } from 'react'
 import { BoldIcon, BookmarkIcon } from 'lucide-react'
 import { Toggle } from '@brgv/thread/ui/toggle'
+import type { ChoicesOf } from '../components.ts'
 import { Row, Specimen } from './specimen.tsx'
 
-const VARIANTS = ['default', 'outline'] as const
+/** What a toggle holds: at the icon size an icon alone, else an icon and a word. */
+function Face({ size, word }: { size: ChoicesOf<'toggle'>['size']; word: string }) {
+  if (size === 'icon') return <BoldIcon />
+  return (
+    <>
+      <BookmarkIcon data-icon="inline-start" />
+      {word}
+    </>
+  )
+}
 
-export default function ToggleDemo() {
+export default function ToggleDemo({ variant, size }: ChoicesOf<'toggle'>) {
+  // An icon alone needs a name to be read out by.
+  const name = size === 'icon' ? 'Bold' : undefined
   return (
     <Specimen>
-      {VARIANTS.map(variant => (
-        <Row key={variant} label={`${variant}: off, on`}>
-          <Toggle variant={variant} size="icon" aria-label="Bold, off">
-            <BoldIcon />
-          </Toggle>
-          <Toggle variant={variant} size="icon" defaultPressed aria-label="Bold, on">
-            <BoldIcon />
-          </Toggle>
-          <Toggle variant={variant}>
-            <BookmarkIcon data-icon="inline-start" />
-            Save
-          </Toggle>
-          <Toggle variant={variant} defaultPressed>
-            <BookmarkIcon data-icon="inline-start" />
-            Saved
-          </Toggle>
-        </Row>
-      ))}
-      <Row label="Disabled">
-        <Toggle variant="outline" disabled>
-          Off
+      <Row label="Off, on">
+        <Toggle variant={variant} size={size} aria-label={name}>
+          <Face size={size} word="Save" />
         </Toggle>
-        <Toggle variant="outline" defaultPressed disabled>
-          On
+        <Toggle variant={variant} size={size} defaultPressed aria-label={name}>
+          <Face size={size} word="Saved" />
+        </Toggle>
+      </Row>
+      <Row label="Disabled: off, on">
+        <Toggle variant={variant} size={size} disabled aria-label={name}>
+          <Face size={size} word="Save" />
+        </Toggle>
+        <Toggle variant={variant} size={size} defaultPressed disabled aria-label={name}>
+          <Face size={size} word="Saved" />
         </Toggle>
       </Row>
     </Specimen>

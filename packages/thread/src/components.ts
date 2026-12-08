@@ -38,7 +38,7 @@ export interface Component {
 export const COMPONENTS = {
   button: { name: 'Button', group: 'Actions', says: 'Something to press, in six looks and one size.' },
   'button-group': { name: 'Button group', group: 'Actions', says: 'Buttons joined edge to edge into one control.', choices: { orientation } },
-  toggle: { name: 'Toggle', group: 'Actions', says: 'A button that stays on or off.' },
+  toggle: { name: 'Toggle', group: 'Actions', says: 'A button that stays on or off.', choices: { variant: pick('Variant', 'How it looks: plain, or with a border.', 'default', 'outline'), size: pick('Size', 'Default for words, icon for a square with only an icon.', 'default', 'icon') } },
   'toggle-group': { name: 'Toggle group', group: 'Actions', says: 'A row of toggles where one or several stay on.' },
 
   input: { name: 'Input', group: 'Inputs', says: 'One line to type in.' },
