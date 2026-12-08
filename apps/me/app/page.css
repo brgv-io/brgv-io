@@ -1,0 +1,54 @@
+/* The header: the logo on its own bar, held at the top while the page scrolls, lined up with the text below. */
+.bar {
+  position: sticky; top: 0; z-index: 1;
+  background: var(--ground);
+  border-bottom: 1px solid var(--raised);
+}
+.bar .inner { max-width: 44rem; margin: 0 auto; padding: 12px 24px; }
+.bar .mark { display: block; width: fit-content; }
+.bar .mark img { display: block; width: 80px; height: auto; margin-left: -4px; }
+.me {
+  position: relative;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: clamp(24px, 6vw, 64px) 24px 96px;
+  display: grid;
+  gap: 64px;
+}
+.me .head { display: grid; gap: 12px; }
+.me .head .links { margin-top: 12px; }
+.me section { display: grid; gap: 24px; max-width: 65ch; }
+.me .section-body { display: grid; gap: 24px; }
+.me .work { --step-gap: 40px; }
+.me .entry { display: grid; gap: 8px; }
+.me .points { display: grid; gap: 6px; margin-top: 4px; }
+.me .skills { display: grid; gap: 12px; margin: 0; }
+.me .skills dd { margin: 0; }
+.me .end { display: flex; flex-wrap: wrap; gap: 12px 32px; padding-top: 32px; border-top: 1px solid var(--raised); }
+.me [data-phone]:empty { display: none; }
+@media (max-width: 560px) {
+  /* The hero steps down to the display style on a phone. */
+  .me { --hero: 400 36px/48px var(--font-display); gap: 48px; }
+}
+/* The loader: brgv finishes typing at about 1.1 s; it holds a beat, fades, and stops catching the pointer. */
+.intro {
+  position: fixed; inset: 0; z-index: 2; background: var(--ground);
+  animation: intro-out 320ms ease-out 1700ms forwards;
+}
+/* It ends taken out of the page (`display: none`), not just unseen, so its blinking cursor stops and nothing is
+   painted over the page as it scrolls. */
+@keyframes intro-out { 99% { opacity: 0; } to { opacity: 0; visibility: hidden; display: none; } }
+@media (prefers-reduced-motion: reduce) { .intro { display: none; } }
+
+/* The browser's own bar is hidden from the first paint for the brand's (`PageBar`); the page still scrolls natively. */
+html { scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
+/* The design system's scroll bar over the window's right edge (`PageBar`): what its Tailwind classes say, written out. */
+.page-bar {
+  position: fixed; inset-block: 0; inset-inline-end: 0; z-index: 3;
+  width: var(--scroll-bar); padding: var(--scroll-inset);
+  display: flex; touch-action: none; user-select: none;
+}
+.page-bar[data-state='hidden'] { pointer-events: none; }
+.page-bar > [data-slot='scroll-area-thumb'] { position: relative; width: 100%; }
+.page-bar > [data-slot='scroll-area-thumb'][hidden] { display: none; }

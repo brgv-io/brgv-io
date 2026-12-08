@@ -1,0 +1,34 @@
+/* A4 at a print scale of 0.75 (scripts/pdf.mjs): 210 mm is 794 px, so the page is 1059 px wide in CSS pixels and
+   the type keeps its eight sizes. Body 16 px prints at about 9 pt. */
+@page { size: A4; margin: 0; }
+.cv {
+  position: relative;
+  width: 1059px;
+  margin: 0 auto;
+  padding: 72px 80px 64px;
+  /* Every printed page gets the top and bottom space, not only the first and last. */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  display: grid;
+  gap: 36px;
+}
+.cv .mark { position: absolute; top: 64px; right: 72px; width: 136px; height: auto; }
+.cv .head { display: grid; gap: 6px; padding-right: 168px; }
+.cv .head .links { margin-top: 10px; }
+.cv [data-phone]:empty { display: none; }
+.cv section { display: grid; grid-template-columns: 170px 1fr; column-gap: 32px; break-inside: avoid; }
+.cv section > .label { align-self: start; padding-top: 6px; }
+.cv .section-body { display: grid; gap: 22px; }
+.cv .work { break-inside: auto; --step-gap: 22px; }
+.cv .step { break-inside: avoid; }
+.cv .entry { display: grid; gap: 4px; break-inside: avoid; }
+.cv .points { display: grid; gap: 2px; margin-top: 4px; }
+.cv .stack { margin-top: 2px; }
+.cv .skills { display: grid; gap: 6px; margin: 0; }
+.cv .skills > div { display: grid; grid-template-columns: 140px 1fr; gap: 16px; align-items: baseline; }
+.cv .skills dd { margin: 0; }
+.cv .summary { max-width: 65ch; }
+@media screen {
+  body:has(.cv) { background: #0a0a0a; padding: 24px 0; }
+  .cv { background: var(--ground); outline: 1px solid var(--raised); }
+}
