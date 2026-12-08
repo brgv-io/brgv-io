@@ -2,11 +2,11 @@
 /* The loading screen: a bare terminal, where brgv is typed a letter at a time in the main look (the gradient outline),
    and the cursor then blinks after it for as long as the wait lasts. The typing is CSS, so it plays from the first
    paint, before any script has run; React only lays it out. */
-import { useId, useMemo } from 'react';
+import { useId, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { Settings } from './engine.ts';
 import { LOOKS } from './kit.ts';
-import { BLINK_MS, KEYS, typing } from './typing.ts';
+import { BLINK_MS, KEYS, TYPED_MS, typing } from './typing.ts';
 
 export interface LoadingProps {
   /** What a screen reader says, and the terminal's title bar shows. */
@@ -48,6 +48,9 @@ const CSS = `
 }
 @keyframes brgv-loading-on{from,to{opacity:1}}
 @keyframes brgv-loading-blink{0%{opacity:1}50%{opacity:0}100%{opacity:0}}
+.brgv-intro{position:fixed;inset:0;z-index:50;background:var(--background,#000);animation:brgv-intro-out var(--time-arrive,420ms) var(--ease-out,ease-out) calc(var(--typed) + var(--time-draw,560ms)) forwards}
+@keyframes brgv-intro-out{99%{opacity:0}to{opacity:0;visibility:hidden;display:none}}
+@media (prefers-reduced-motion:reduce){.brgv-intro{display:none}}
 `;
 
 /** When each cursor shows: before b until b is typed, after each letter until the next, and after v from then on. */
@@ -90,6 +93,25 @@ export function Loading({ label = 'Loading', title = '~/brgv', typed = false, lo
           </svg>
         </div>
       </div>
+    </div>
+  );
+}
+
+export interface IntroProps {
+  /** What a screen reader says, and the terminal's title bar shows. */
+  label?: string;
+}
+
+/** The loader over the whole window as a page opens, the same in every app: brgv is typed at a terminal, the cursor
+ * blinks once, then it fades and the page is there. It waits for the typing (TYPED_MS) and a draw, then fades over an
+ * arrive, by thread's motion tokens where the app loads them, so a change to the typing moves the fade with it. It is all CSS, so it plays from the first paint and needs no script to go away; once its fade has
+ * ended it is also taken off the page, so its cursor stops blinking under the page. Reduced motion skips it. */
+export function Intro({ label = 'Opening' }: IntroProps) {
+  const [gone, setGone] = useState(false);
+  if (gone) return null;
+  return (
+    <div className="brgv-intro" aria-hidden="true" style={{ '--typed': `${TYPED_MS}ms` } as CSSProperties} onAnimationEnd={e => e.target === e.currentTarget && setGone(true)}>
+      <Loading label={label} />
     </div>
   );
 }

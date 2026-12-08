@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { Intro } from '@brgv/logo/loading'
 import { Cycle } from '@/components/Cycle'
 import { openGraph, site } from '@/lib/site'
 
@@ -12,9 +13,12 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: sit
 
 export default function Home() {
   return (
-    <main>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
-      <Cycle />
-    </main>
+    <>
+      <Intro />
+      <main>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+        <Cycle />
+      </main>
+    </>
   )
 }
