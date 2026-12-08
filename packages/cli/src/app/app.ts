@@ -93,7 +93,8 @@ export function startApp() {
     const node = resting()
     if (node.fn && node.arg && node.value !== undefined) {
       pick(node.fn, node.arg, node.value)
-      back()
+      // Back to the command, from however deep the value was: an id sits under its section and group.
+      while (layers.length > 1 && top().title?.arg) back()
     } else if (node.fn && node.id === RUN) {
       if (!missing(node.fn).length) start(node.fn, run)
     } else into()
@@ -261,9 +262,9 @@ export function startApp() {
   /** What an entry shows on the wheel: an argument, the value picked for it. */
   function labelOf(entry: Node) {
     if (entry.id === HOME) return '⌂ home'
-    if (!entry.arg || entry.value !== undefined || !entry.fn) return entry.name
+    if (!entry.argument || !entry.fn) return entry.name
     if (entry.later) return `${entry.name}  soon`
-    return `${entry.name}  ${givenFor(entry.fn)[entry.arg] ?? '—'}`
+    return `${entry.name}  ${givenFor(entry.fn)[entry.arg!] ?? '—'}`
   }
 
   /** Beside the wheel: the page of the command it rests on, its line as picked so far (with the value the wheel rests
