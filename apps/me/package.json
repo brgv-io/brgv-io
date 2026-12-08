@@ -1,0 +1,25 @@
+{
+  "name": "me",
+  "private": true,
+  "description": "me.brgv.io: the CV as a page, and the printable CV it is made into a PDF from.",
+  "scripts": {
+    "dev": "next dev --hostname localhost --port 3010",
+    "build": "next build",
+    "start": "next start --hostname localhost --port 3010",
+    "pdf": "node scripts/pdf.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@brgv/logo": "workspace:*",
+    "@brgv/thread": "workspace:*",
+    "next": "16.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}

@@ -4,10 +4,11 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { RINGS, RING_PICKED, activeOf, buildRing, shownRing, trialsOf } from '@brgv/cards'
-import { LIGHT, flatPlate, light, makeTiles, openStage, tileGrid, type DrawnTiles, type Stage, type Xyz } from '@brgv/loom'
+import { LIGHT, flatPlate, light, makeSand, makeTiles, openStage, sandUnder, tileGrid, undersideOf, type DrawnTiles, type Stage, type Xyz } from '@brgv/loom'
 import { Loading } from '@brgv/logo/loading'
 import { Logo } from '@brgv/logo/react'
 import { MIN_MS } from '@brgv/logo/typing'
+import { sandRound } from '@brgv/motifs'
 import { colourOf } from '@brgv/thread'
 import { Arrive } from '@brgv/thread/ui/arrive'
 import { Button } from '@brgv/thread/ui/button'
@@ -53,6 +54,9 @@ const PASS = 8
 /** Cards further than this many metres away are not shown; they fade in from `FAR` to `NEAR`. */
 const FAR = 44
 const NEAR = 30
+
+/** How many places round the ring its underside is measured at, to set the sand under it. */
+const SAND_SAMPLES = 72
 
 /** One station a package: where it is on the ring, and where it leads. */
 const STATIONS = PACKAGES.filter(pkg => pkg.items.length > 0).map(pkg => ({
@@ -113,7 +117,8 @@ function cssOnto(width: number, height: number, corners: readonly { x: number; y
  * card it was thrown toward. Enter opens that package. The cards are thread's, laid
  * into the world by the camera, so they come into view, grow and pass as the tiles do. The ring is the cards
  * package's Ring platform as its page shows it by default (bent tiles half a metre apart, its banking and its camera);
- * the home adds only the cards, the camera and the ride. `?3d=off` forces the no-3D message, with the packages still
+ * the home adds the cards, the camera, the ride and the land: sand in rings (motifs' `sandRound`), the ring lying on
+ * its first crest. `?3d=off` forces the no-3D message, with the packages still
  * listed. With no package to ride to, it says so instead. */
 export function Home() {
   if (STATIONS.length === 0) return <p className="p-4 type-body">No packages to show.</p>
@@ -214,6 +219,26 @@ function Ride() {
       tiles.current = null
     }
   }, [stage, typed, built, base])
+
+  // The land under the ring: sand whose crests run in rings, the first one under the ring, set as high as it can be
+  // with every tile's underside still over it. The ring leans, so its inner edge is what comes nearest the sand.
+  useEffect(() => {
+    const [box, surface, ribbon] = [host.current, built.surface, built.ribbon]
+    if (!stage || !typed || !box || !surface || !ribbon) return
+    const frames = Array.from({ length: SAND_SAMPLES }, (_, i) => surface.frameAt((i / SAND_SAMPLES) * surface.length))
+    const middle = { x: frames.reduce((sum, f) => sum + f.at.x, 0) / frames.length, y: frames.reduce((sum, f) => sum + f.at.y, 0) / frames.length }
+    const sand = sandRound(surface.length / (2 * Math.PI))
+    const under = undersideOf(surface, ribbon.width, ribbon.thickness)
+    const drawn = makeSand(stage, sand, colourOf)
+    drawn.object.position.set(middle.x, middle.y, sandUnder(sand, under, middle))
+    stage.scene.add(drawn.object)
+    box.dataset.sand = drawn.object.position.z.toFixed(2)
+    stage.render()
+    return () => {
+      drawn.dispose()
+      delete box.dataset.sand
+    }
+  }, [stage, typed, built])
 
   // The ride: pushes move where the rider is going, the camera glides after it, and once nothing pushes it settles
   // on the nearest station.

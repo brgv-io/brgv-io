@@ -1,0 +1,39 @@
+/* The header: the logo on its own bar, held at the top while the page scrolls, lined up with the text below. */
+.bar {
+  position: sticky; top: 0; z-index: 1;
+  background: var(--ground);
+  border-bottom: 1px solid var(--raised);
+}
+.bar .inner { max-width: 44rem; margin: 0 auto; padding: 12px 24px; }
+.bar .mark { display: block; width: fit-content; }
+.bar .mark img { display: block; width: 80px; height: auto; margin-left: -4px; }
+.me {
+  position: relative;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: clamp(24px, 6vw, 64px) 24px 96px;
+  display: grid;
+  gap: 64px;
+}
+.me .head { display: grid; gap: 12px; }
+.me .head .links { margin-top: 12px; }
+.me section { display: grid; gap: 24px; max-width: 65ch; }
+.me .section-body { display: grid; gap: 24px; }
+.me .work { --step-gap: 40px; }
+.me .entry { display: grid; gap: 8px; }
+.me .points { display: grid; gap: 6px; margin-top: 4px; }
+.me .skills { display: grid; gap: 12px; margin: 0; }
+.me .skills dd { margin: 0; }
+.me .end { display: flex; flex-wrap: wrap; gap: 12px 32px; padding-top: 32px; border-top: 1px solid var(--raised); }
+.me [data-phone]:empty { display: none; }
+@media (max-width: 560px) {
+  /* The hero steps down to the display style on a phone. */
+  .me { --hero: 400 36px/48px var(--font-display); gap: 48px; }
+}
+/* The loader: brgv finishes typing at about 1.1 s; it holds a beat, fades, and stops catching the pointer. */
+.intro {
+  position: fixed; inset: 0; z-index: 2; background: var(--ground);
+  animation: intro-out 320ms ease-out 1700ms forwards;
+}
+@keyframes intro-out { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .intro { display: none; } }
