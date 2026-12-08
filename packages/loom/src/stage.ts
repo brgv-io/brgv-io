@@ -31,6 +31,10 @@ export interface Stage extends Scene3D {
   readonly camera: PerspectiveCamera
   /** Places the camera at `from`, looking at `at`, with `up` (z by default) up. */
   look(from: Xyz, at: Xyz, up?: Xyz): void
+  /** Where a point in the world lands on the canvas as the camera stands now, in CSS pixels from its top left, and how
+   * far in front of the camera it is (`depth`, in metres); null when it is behind the camera. It is how a part of the
+   * page is laid into the world (`cssOnto`). */
+  onScreen(p: Xyz): { readonly x: number; readonly y: number; readonly depth: number } | null
   /** Renders on the next animation frame. The stage renders only on request and on resize. */
   render(): void
   close(): void
@@ -85,6 +89,15 @@ export async function openStage(canvas: HTMLCanvasElement, options: { background
       camera.position.set(from.x, from.y, from.z)
       camera.lookAt(at.x, at.y, at.z)
       render()
+    },
+    onScreen(p) {
+      camera.updateMatrixWorld()
+      const v = camera.matrixWorldInverse.elements
+      const m = camera.projectionMatrix.elements
+      const [ex, ey, ez] = [v[0]! * p.x + v[4]! * p.y + v[8]! * p.z + v[12]!, v[1]! * p.x + v[5]! * p.y + v[9]! * p.z + v[13]!, v[2]! * p.x + v[6]! * p.y + v[10]! * p.z + v[14]!]
+      const [cx, cy, cw] = [m[0]! * ex + m[4]! * ey + m[8]! * ez + m[12]!, m[1]! * ex + m[5]! * ey + m[9]! * ez + m[13]!, m[3]! * ex + m[7]! * ey + m[11]! * ez + m[15]!]
+      if (cw <= 0) return null
+      return { x: ((cx / cw + 1) / 2) * canvas.clientWidth, y: ((1 - cy / cw) / 2) * canvas.clientHeight, depth: -ez }
     },
     render,
     close() {
