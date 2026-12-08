@@ -1,14 +1,73 @@
-/* The page is the logo and nothing else, for now. It fits the screen whatever its shape, with room round it for
-   echoes that reach out while one look blends into the next. It is never wider than 33rem: about half what it filled
-   on a 13-inch laptop, and a quarter of the pixels to paint each frame, which Safari's blur filters pay for. */
+/* The page is the world (components/World.tsx): a canvas the whole window, with the logo and the first station's card
+   laid into it by the camera, under the loading screen until it opens. */
 html, body {
   margin: 0;
   height: 100%;
 }
-/* thread's ground, from its tokens (tokens.css, loaded by the layout). */
+/* thread's ground, from its tokens (tokens.css, loaded by the layout), and its type in the fonts the layout loads. */
+:root {
+  --font-display: var(--font-yatra-one), sans-serif;
+  --font-text: var(--font-geist), sans-serif;
+}
 html {
   background: var(--background);
+  color: var(--foreground);
+  font: var(--type-body);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
 }
+
+/* The world fills the window and never scrolls: the camera moves, not the page. */
+main.world {
+  display: block;
+  position: fixed;
+  inset: 0;
+  height: auto;
+  padding: 0;
+  background: var(--world-ground);
+}
+.world-stage { position: absolute; inset: 0; }
+.world-canvas { display: block; width: 100%; height: 100%; }
+/* The logo and the card are laid onto the frame by a transform worked out from the camera, from their top left. */
+.world-logo, .station {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.world-logo { visibility: hidden; pointer-events: none; }
+main.world .world-logo svg { display: block; width: 100%; max-width: none; height: auto; overflow: visible; }
+/* The loading screen, over everything until the world is behind it; then it fades, and leaves the word it typed. */
+.world-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  transition: opacity var(--time-arrive) var(--ease-out);
+}
+.world-loader[data-leaving] { opacity: 0; pointer-events: none; }
+/* The first station's card: thread's card, standing on its tile. It is in the page from the start, for a screen reader
+   and a search engine, and is seen once the camera has reached it. */
+.station {
+  width: 20rem;
+  max-width: 80vw;
+  box-sizing: border-box;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--card-foreground);
+  opacity: 0;
+  transition: opacity var(--time-arrive) var(--ease-out);
+}
+.station[data-here] { opacity: 1; }
+.station-words { display: grid; gap: 12px; }
+.station h1 { margin: 0; font: var(--type-display); }
+.station p { margin: 0; font: var(--type-body); color: var(--muted-foreground); }
+
+/* Where 3D can't run, the page is the logo and nothing else. It fits the screen whatever its shape, with room round it
+   for echoes that reach out while one look blends into the next. It is never wider than 33rem: about half what it
+   filled on a 13-inch laptop, and a quarter of the pixels to paint each frame, which Safari's blur filters pay for. */
 main {
   display: grid;
   grid-template-rows: minmax(0, 1fr);

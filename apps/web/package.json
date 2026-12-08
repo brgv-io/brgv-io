@@ -12,7 +12,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@brgv/cards": "workspace:*",
     "@brgv/logo": "workspace:*",
+    "@brgv/loom": "workspace:*",
     "@brgv/thread": "workspace:*",
     "next": "16.5.0",
     "react": "19.3.1",

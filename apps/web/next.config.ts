@@ -6,7 +6,7 @@ import type { NextConfig } from 'next'
 const root = path.join(__dirname, '../..')
 
 const config: NextConfig = {
-  transpilePackages: ['@brgv/item', '@brgv/logo', '@brgv/thread'],
+  transpilePackages: ['@brgv/cards', '@brgv/item', '@brgv/logo', '@brgv/loom', '@brgv/motifs', '@brgv/thread'],
   outputFileTracingRoot: root,
   turbopack: { root },
   devIndicators: false,
