@@ -16,8 +16,8 @@ test('every item keeps the contract', () => {
   assert.deepEqual(problems(cards), [])
 })
 
-test('the examples are runs cards under Examples, the test S first, with controls only for lanes, each run and how it is shown (view, draw, effect)', () => {
-  const examples = cards.items.filter(i => i.kind === 'card' && i.group === 'Examples')
+test('the examples are runs cards under Paths, the test S first, with controls only for lanes, each run and how it is shown (view, draw, effect)', () => {
+  const examples = cards.items.filter(i => i.kind === 'card' && i.group === 'Paths')
   assert.deepEqual(examples.map(i => i.id), ['runs/test-s', 'runs/long-sweep', 'runs/hairpin', 'runs/chicane', 'runs/oval', 'runs/narrow', 'runs/wide', 'runs/grown-to-fit', 'runs/no-room'])
   assert.ok(examples.every(i => i.data.kind === 'runs'))
   const [item] = examples
@@ -83,7 +83,7 @@ test('each rule is an item of kind rule, with no controls, worked out or enforce
   const rules = cards.items.filter(i => i.kind === 'rule')
   assert.equal(rules.length, Object.keys(cards.RULES).length)
   assert.deepEqual([...new Set(rules.map(r => r.group))], ['Worked out', 'Enforced'])
-  assert.ok(rules.every(r => r.id.startsWith('rules/') && fieldsOf(r.controls).length === 0 && r.data.name === r.name && r.data.says === r.says))
+  assert.ok(rules.every(r => r.id.startsWith('rule/') && fieldsOf(r.controls).length === 0 && r.data.name === r.name && r.data.says === r.says))
   assert.deepEqual(rules.filter(r => r.group === 'Worked out').map(r => r.name), ['Fit the grid', 'Smooth bends', 'The tighter the bend, the more it leans', 'The lean leads', 'Where the twist happens', 'One camera, sized from the width', 'Tightest bend', 'A sphere is rings of tiles', 'A sphere turns under the camera'])
   assert.deepEqual(rules.filter(r => r.group === 'Enforced').map(r => r.name), ['Smoothness', 'Room to ease', 'Clearance', 'Loops close', 'Whole tiles', 'Smallest sphere'])
 })

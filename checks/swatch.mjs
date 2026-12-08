@@ -877,7 +877,7 @@ try {
   const RULE_VALUES = { bends: ['0.036°/m per m', '20 m'], lean: ['64 m', '20°', '45°'], 'lean-leads': ['2 ×'], camera: ['1 × width', '0.4 × width', '1.3 × width', '0.2 s', '10 px per m'], tightest: ['2 × width'], clearance: ['2 m'], 'room': ['Uses Smooth bends'], twist: ['Uses Smoothness'], sphere: ['10 m'], 'sphere-ride': ['3 lanes', 'Uses One camera, sized from the width, Tightest bend'], 'smallest-sphere': ['8 tiles'] }
   const unshown = []
   for (const [id, values] of Object.entries(RULE_VALUES)) {
-    await page.goto(`${BASE}/cards/rules/${id}`)
+    await page.goto(`${BASE}/cards/rule/${id}`)
     await until(`!!document.querySelector('main h2')`)
     const text = await page.run(`document.querySelector('main').innerText`)
     for (const value of values) if (!text.includes(value)) unshown.push(`${id}: ${value}`)

@@ -28,6 +28,11 @@ function LayoutView({ data }: { data: unknown }) {
   return <CardView data={data} />
 }
 
+/** A piece of the world is drawn by its own view: the sand as the ground it is, any other element as an object to turn. */
+function PieceView({ data }: { data: unknown }) {
+  return (data as { dunes?: unknown }).dunes ? <SandView data={data} /> : <ElementView data={data} />
+}
+
 /** Which renderer draws each kind of item. Each one fills the canvas area. A renderer that changes what it draws by itself
  * hands the new data to `set`, so the controls show it too. */
 export const RENDERERS: Record<string, ComponentType<{ data: unknown; set?: (data: unknown) => void }>> = {
@@ -36,8 +41,7 @@ export const RENDERERS: Record<string, ComponentType<{ data: unknown; set?: (dat
   motion: MotionView,
   icon: LogoView,
   file: LogoView,
-  element: ElementView,
-  layer: SandView,
+  element: PieceView,
   component: ComponentView,
   card: LayoutView,
   rule: RuleView,

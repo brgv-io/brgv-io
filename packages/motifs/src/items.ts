@@ -23,7 +23,7 @@ export const items: readonly Item[] = [
   {
     id: SAND_FIELD.id,
     name: SAND_FIELD.name,
-    kind: 'layer',
+    kind: 'element',
     says: SAND_FIELD.says,
     data: SAND_FIELD,
     controls: controlsFor(SAND_FIELD, {

@@ -45,8 +45,8 @@ test('every element has docs: its controls as props, its data as the first examp
   assert.deepEqual(docs.tile.tokens, ['--tile-black'])
 })
 
-test('sand is a layer by itself, with controls for its range, its dunes, its crests, its haze, its grain and its light', () => {
-  assert.equal(sand.kind, 'layer')
+test('sand is an element of the world, the ground under the rest, with controls for its range, its dunes, its crests, its haze, its grain and its light', () => {
+  assert.equal(sand.kind, 'element')
   assert.equal(sand.data, motifs.SAND_FIELD)
   const fields = Object.fromEntries(fieldsOf(sand.controls).map(f => [f.path, f]))
   assert.deepEqual(Object.keys(fields), ['range', 'dunes.height', 'dunes.length', 'crests.shape', 'crests.radius', 'crests.wander', 'haze.height', 'grain.size', 'light.strength', 'light.swatch'])

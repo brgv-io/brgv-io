@@ -143,7 +143,7 @@ const kebab = (key: string) => key.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)
 
 /** Each rule as an item, listed under its group. */
 export const ruleItems: readonly Item<Rule>[] = Object.entries(RULES).map(([key, rule]: [string, Rule]) => ({
-  id: `rules/${kebab(key)}`,
+  id: `rule/${kebab(key)}`,
   name: rule.name,
   kind: 'rule',
   group: rule.group,

@@ -59,7 +59,7 @@ export function followRuns(values: Readonly<Record<string, unknown>>, closed?: b
 }
 
 /** A runs card as an item under `group`, ridden by default, drawn as tiles at rest. */
-export function runsItem(id: string, name: string, says: string, card: Runs, group = 'Examples'): Item<Shown<Runs>> {
+export function runsItem(id: string, name: string, says: string, card: Runs, group = 'Paths'): Item<Shown<Runs>> {
   const data: Shown<Runs> = { ...card, view: 'ride', draw: 'tiles', effect: 'none' }
   return { id: `runs/${id}`, name, kind: 'card', group, says, data, controls: runsControls(data), follow: values => followRuns(values, card.closed), allows: values => allowsRuns(values, card.closed) }
 }
