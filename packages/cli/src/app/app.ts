@@ -56,7 +56,7 @@ export function startApp(packages: readonly Package[] = [thread as unknown as Pa
   let loop: ReturnType<typeof setInterval> | undefined
   let advance: ReturnType<typeof setTimeout> | undefined
   /** The logo's look on home; Tab switches it. */
-  let look: LookName = 'main'
+  let look: LookName = 'small'
   /** When home last came on screen, for its arrival; undefined while it is not on screen. */
   let homeFrom: number | undefined
   /** Where each layer's column was drawn, for the mouse. */
