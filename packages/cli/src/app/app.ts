@@ -7,6 +7,7 @@ import * as cli from '../package.ts'
 import { BRAND, Screen, mix, type Style } from './screen.ts'
 import { CARD, HOME, treeOf, type Node } from './tree.ts'
 import { NOTCH, Wheel } from './wheel.ts'
+import { logo, sizeAt } from './logo.ts'
 
 // Left alone this long, the menu moves on by itself, as the web menu does (ADVANCE in wheel-menu.tsx), in ms.
 const ADVANCE = 2000
@@ -20,6 +21,13 @@ const BAR = 12
 const GAP = ECHOES + 1
 const FRAME = 16
 const PAGE = 34
+// Home: the logo's echoes come out from behind its front, a letter after another, left to right, then its lines.
+const ECHO_OUT = 650
+const ECHO_STAGGER = 110
+const LINES_FROM = 650
+const LINES_IN = 450
+const HOME_MS = LINES_FROM + LINES_IN
+const LINES = ['Product engineer', 'Thinking in systems; building with agents.']
 
 const blue = BRAND.blue ?? [61, 112, 255]
 const text = BRAND.text ?? [255, 255, 255]
@@ -47,6 +55,8 @@ export function startApp(packages: readonly Package[] = [thread as unknown as Pa
   let last = now()
   let loop: ReturnType<typeof setInterval> | undefined
   let advance: ReturnType<typeof setTimeout> | undefined
+  /** When home last came on screen, for its arrival; undefined while it is not on screen. */
+  let homeFrom: number | undefined
   /** Where each layer's column was drawn, for the mouse. */
   let columns: { x: number; width: number }[] = []
 
@@ -187,11 +197,36 @@ export function startApp(packages: readonly Package[] = [thread as unknown as Pa
     const left = Math.min(x + 1, width - PAGE - 2)
     page(screen, left, width - left - 2)
 
+    const atHome = layers.length === 1 && resting(0).id === HOME
+    if (!atHome) homeFrom = undefined
+    else {
+      homeFrom ??= t
+      home(screen, x + 2, width - x - 4, t - homeFrom)
+    }
+
     const node = resting(current)
-    const says = node.says ?? ''
+    const says = atHome ? '' : (node.says ?? '')
     screen.text(2, height - 2, says.slice(0, width - 4), { fg: muted })
     screen.text(2, height - 1, '↑↓ turn   ←→ levels   ⏎ open   esc close   q quit   or scroll', { fg: quiet })
     out.write(screen.toString())
+  }
+
+  /** Home: the logo, drawn live from the logo engine, and under it what brgv is. */
+  function home(screen: Screen, x: number, width: number, since: number) {
+    const room = screen.height - 4 - LINES.length - 2
+    const rows = Math.min(14, room, ...[4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].filter(r => sizeAt(r).cols <= width).slice(-1))
+    if (rows < 4) return
+    const echo = [0, 1, 2, 3].map(k => easeOut(Math.max(0, Math.min(1, (since - k * ECHO_STAGGER) / ECHO_OUT))))
+    const drawn = logo(rows, echo)
+    const cols = drawn[0]!.length
+    const left = x + Math.floor((width - cols) / 2)
+    const top = Math.max(2, Math.floor((screen.height - rows - LINES.length - 2) / 2))
+    drawn.forEach((row, y) => row.forEach((cell, i) => cell && screen.text(left + i, top + y, cell.ch, { fg: cell.fg })))
+    const lit = easeOut(Math.max(0, Math.min(1, (since - LINES_FROM) / LINES_IN)))
+    LINES.forEach((words, i) => {
+      const fg = mix(ground, i === 0 ? text : muted, lit)
+      screen.text(left + 1, top + rows + 1 + i, words, { fg, bold: i === 0 })
+    })
   }
 
   /** A lens: the outline the entry in a wheel's middle rests in. */
@@ -257,7 +292,7 @@ export function startApp(packages: readonly Package[] = [thread as unknown as Pa
       if (rest !== undefined) opened(i)
     })
     draw()
-    const arriving = layers.some(l => t - l.wheel.born < ARRIVE)
+    const arriving = layers.some(l => t - l.wheel.born < ARRIVE) || (homeFrom !== undefined && t - homeFrom < HOME_MS)
     if (!arriving && !layers.some(l => l.wheel.moving)) {
       clearInterval(loop)
       loop = undefined
