@@ -1,7 +1,7 @@
 import { ChevronRightIcon, InboxIcon } from 'lucide-react'
 import { Button } from '@brgv/thread/ui/button'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemSeparator, ItemTitle } from '@brgv/thread/ui/item'
-import { ICONS } from '../assets.ts'
+import { ICONS } from '@brgv/logo/files'
 import type { ChoicesOf } from '../components.ts'
 import { Row, Specimen } from './specimen.tsx'
 

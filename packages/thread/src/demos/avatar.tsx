@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { CheckIcon, PlusIcon } from 'lucide-react'
 import { Avatar, AvatarBadge, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage } from '@brgv/thread/ui/avatar'
-import { ICONS } from '../assets.ts'
+import { ICONS } from '@brgv/logo/files'
 import { Row, Specimen } from './specimen.tsx'
 
 const SIZES = ['sm', 'default', 'lg'] as const

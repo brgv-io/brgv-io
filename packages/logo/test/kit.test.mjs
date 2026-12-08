@@ -5,7 +5,7 @@ import { stripTypeScriptTypes } from 'node:module'
 import * as E from '../src/engine.ts'
 import * as W from '../src/wiggle.ts'
 import { kitFiles } from '../src/kit.ts'
-import { FILES } from '../src/files.ts'
+import { FILES, ICONS } from '../src/files.ts'
 
 const looks = new URL('../looks/', import.meta.url), assets = new URL('../assets/', import.meta.url)
 
@@ -16,9 +16,17 @@ const files = kitFiles()
 
 test('the kit has four looks, and makes every logo file in assets/, each listed with its use', () => {
   assert.deepEqual(readdirSync(looks).filter(f => f.endsWith('.json')).sort(), ['brgv-interactive.json', 'brgv-main.json', 'brgv-poster.json', 'brgv-small.json'])
-  assert.deepEqual(Object.keys(files).sort(), readdirSync(assets).sort())
-  assert.deepEqual(Object.keys(FILES).sort(), readdirSync(assets).sort())
+  const logoFiles = readdirSync(assets).filter(f => f.startsWith('brgv-')).sort()
+  assert.deepEqual(Object.keys(files).sort(), logoFiles)
+  assert.deepEqual(Object.keys(FILES).sort(), logoFiles)
   for (const [f, { url }] of Object.entries(FILES)) assert.ok(url.endsWith(`/assets/${f}`), f)
+})
+
+test('the rest of assets/ is the icon files, copied from the kit and listed with their uses', () => {
+  const iconFiles = readdirSync(assets).filter(f => !f.startsWith('brgv-')).sort()
+  assert.deepEqual(Object.keys(ICONS).sort(), iconFiles)
+  for (const f of iconFiles) assert.match(readFileSync(new URL(f, assets), 'utf8'), /^<svg[\s>]/, f)
+  for (const [f, { url }] of Object.entries(ICONS)) assert.ok(url.endsWith(`/assets/${f}`), f)
 })
 
 for (const [name, svg] of Object.entries(files)) {

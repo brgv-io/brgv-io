@@ -8,7 +8,6 @@ export const docs = () => import('./docs.ts').then(m => m.docs)
 
 export { TILE_SWATCHES, colourGroups, colours, control, motion, radius, row, tokens, typography, type Colour, type ColourRole, type Source } from './tokens.ts'
 export { colourOf, toHex } from './colour.ts'
-export { ICONS } from './assets.ts'
 export { items } from './items.ts'
 export { RULES, type DesignRule, type RuleName } from './rules.ts'
 export { docsOfData, type DataSource } from './data-docs.ts'

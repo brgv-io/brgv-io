@@ -5,20 +5,19 @@ import * as thread from '../src/index.ts'
 import { COMPONENTS } from '../src/components.ts'
 import { fieldsOf, problems } from '@brgv/item'
 
-const { ICONS, RULES, colours, items, typography } = thread
+const { RULES, colours, items, typography } = thread
 
 test('every item keeps the contract: required fields, unique ids, defaults that fit their controls', () => {
   assert.deepEqual(problems(thread), [])
 })
 
-test('one item per colour, type style, motion token set, icon file and rule', () => {
+test('one item per colour, type style, motion token set, component and rule', () => {
   const count = kind => items.filter(i => i.kind === kind).length
   assert.equal(count('colour'), Object.keys(colours).length)
   assert.equal(count('type'), Object.keys(typography.styles).length)
   assert.deepEqual(items.filter(i => i.kind === 'motion').map(i => i.id), ['motion/times', 'motion/easings', 'motion/travel'])
-  assert.equal(count('icon'), Object.keys(ICONS).length)
   assert.equal(count('rule'), Object.keys(RULES).length)
-  assert.equal(items.length, count('colour') + count('type') + 3 + count('icon') + count('component') + count('rule'))
+  assert.equal(items.length, count('colour') + count('type') + 3 + count('component') + count('rule'))
 })
 
 test('every file in ui/ has a component item, and every item a demo of the same name', () => {
@@ -42,11 +41,6 @@ test('colours are grouped as the README lists them', () => {
   assert.deepEqual(groups, ['Interface', 'Brand', '3D world'])
   const swatch = items.find(i => i.id === 'colour/tile-blue')
   assert.deepEqual(swatch.data, { role: 'tile-blue', value: '#3d70ff', source: 'brgv', brand: 'blue', colourOf: '#3d70ff' })
-})
-
-test('the icon items point at their files', () => {
-  assert.deepEqual(items.filter(i => i.kind === 'icon').map(i => i.id), ['icon/large', 'icon/small', 'icon/favicon'])
-  assert.match(items.find(i => i.id === 'icon/small').data.url, /\/assets\/icon-small\.svg$/)
 })
 
 test('the package is organised by kind, then group', () => {

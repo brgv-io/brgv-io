@@ -6,14 +6,14 @@ import type { Docs, Item, Level } from '@brgv/item';
 import { ENUMS, RANGES, clean } from './engine.ts';
 import type { NumKey, Settings } from './engine.ts';
 import { GROUPS } from './controls.ts';
-import { FILES } from './files.ts';
+import { FILES, ICONS } from './files.ts';
 import type { Range } from './controls.ts';
 import { LOOKS } from './kit.ts';
 
 export const name = '@brgv/logo';
 export const says = 'The logo engine: the brand kit’s looks drawn live, the logo files it draws, and the logo lab where looks are made.';
 export const icon = 'pen-tool';
-export const levels: readonly Level[] = ['kind'];
+export const levels: readonly Level[] = ['kind', 'group'];
 
 /** A look as an item draws it: which of the kit's looks it is, and every setting. */
 export interface LookData { look: string; settings: Settings }
@@ -66,10 +66,21 @@ const FILE_NAMES: Record<keyof typeof FILES, string> = {
   'brgv-small-tile.svg': 'Small on tile',
 };
 /** One per logo file of the kit, still, as it ships. */
-const files: Item<FileData>[] = Object.entries(FILES).map(([file, { use, url }]) => ({
-  id: `file/${file.replace(/^brgv-/, '').replace(/\.svg$/, '')}`, name: FILE_NAMES[file as keyof typeof FILES], kind: 'file',
+const logoFiles: Item<FileData>[] = Object.entries(FILES).map(([file, { use, url }]) => ({
+  id: `file/${file.replace(/^brgv-/, '').replace(/\.svg$/, '')}`, name: FILE_NAMES[file as keyof typeof FILES], kind: 'file', group: 'Logo',
   says: `${use}.`, data: { file, url }, controls: z.object({}),
 }));
+const ICON_NAMES: Record<keyof typeof ICONS, string> = {
+  'icon-large.svg': 'Large',
+  'icon-small.svg': 'Small',
+  'favicon.svg': 'Favicon',
+};
+/** One per icon file of the kit, the b alone, as it ships. */
+const iconFiles: Item<FileData>[] = Object.entries(ICONS).map(([file, { use, url }]) => ({
+  id: `file/${file.replace(/\.svg$/, '')}`, name: ICON_NAMES[file as keyof typeof ICONS], kind: 'file', group: 'App icon',
+  says: `${use}.`, data: { file, url }, controls: z.object({}),
+}));
+const files = [...logoFiles, ...iconFiles];
 
 const lab: Item<LabData> = {
   id: 'lab', name: 'Logo lab', kind: 'lab', data: { href: '/logo-lab' }, controls: z.object({}),

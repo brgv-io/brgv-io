@@ -39,7 +39,6 @@ export const RENDERERS: Record<string, ComponentType<{ data: unknown; set?: (dat
   colour: ColourView,
   type: TypeView,
   motion: MotionView,
-  icon: LogoView,
   file: LogoView,
   element: PieceView,
   component: ComponentView,

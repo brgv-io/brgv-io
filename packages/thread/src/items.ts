@@ -1,4 +1,3 @@
-import { ICONS } from './assets.ts'
 import { colourOf } from './colour.ts'
 import { COMPONENTS, type Component } from './components.ts'
 import { NO_CONTROLS, controlsFor, type Item } from '@brgv/item'
@@ -39,22 +38,6 @@ const motions: Item[] = [
   { id: 'motion/travel', name: 'Travel', varies: 'distance', tokens: motion.distance, says: 'How far: things arrive from this far down and right; echoes sit this far apart at rest.' },
 ].map(({ varies, tokens, ...item }) => ({ ...item, kind: 'motion', data: { varies, tokens }, controls: NO_CONTROLS }))
 
-const ICON_NAMES: Record<keyof typeof ICONS, string> = {
-  'icon-large.svg': 'Large',
-  'icon-small.svg': 'Small',
-  'favicon.svg': 'Favicon',
-}
-
-/** One per icon file; the logo files are @brgv/logo's. */
-const icons: Item[] = Object.entries(ICONS).map(([file, { use, url }]) => ({
-  id: `icon/${file.replace(/^icon-/, '').replace(/\.svg$/, '')}`,
-  name: ICON_NAMES[file as keyof typeof ICONS],
-  kind: 'icon',
-  says: `${use}.`,
-  data: { file, url },
-  controls: NO_CONTROLS,
-}))
-
 /** One per file in `ui/`; its demo is given the data's choices. */
 const components: Item[] = Object.entries<Component>(COMPONENTS).map(([file, { name, group, says, choices = {} }]) => {
   const pairs = Object.entries(choices)
@@ -80,4 +63,4 @@ const rules: Item[] = Object.entries(RULES).map(([key, rule]) => ({
   controls: NO_CONTROLS,
 }))
 
-export const items: readonly Item[] = [...colours, ...type, ...motions, ...icons, ...components, ...rules]
+export const items: readonly Item[] = [...colours, ...type, ...motions, ...components, ...rules]

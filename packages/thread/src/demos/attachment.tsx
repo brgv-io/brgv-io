@@ -12,7 +12,7 @@ import {
   AttachmentTrigger,
 } from '@brgv/thread/ui/attachment'
 import { Spinner } from '@brgv/thread/ui/spinner'
-import { ICONS } from '../assets.ts'
+import { ICONS } from '@brgv/logo/files'
 import { Row, Specimen } from './specimen.tsx'
 
 const SIZES = ['default', 'sm', 'xs'] as const

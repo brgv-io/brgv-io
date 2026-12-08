@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync } from 'node:fs'
-import { ICONS, TILE_SWATCHES, colourOf, colours, control, motion, name, row, toHex, typography } from '../src/index.ts'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { TILE_SWATCHES, colourOf, colours, control, motion, name, row, toHex, typography } from '../src/index.ts'
 import { css } from '../src/css.ts'
 import { withColourTable } from '../src/readme.ts'
 
@@ -154,9 +154,7 @@ test('thread\'s CSS comes from the same version of the CLI that adds the compone
   assert.equal(thread.dependencies.shadcn, swatch.devDependencies.shadcn)
 })
 
-test('the icon files are all in assets/, and nothing else is', () => {
-  const files = readdirSync(new URL('../assets/', import.meta.url)).sort()
-  assert.deepEqual(files, Object.keys(ICONS).sort())
-  for (const f of files) assert.match(read(`../assets/${f}`), /^<svg[\s>]/, f)
-  for (const [f, { url }] of Object.entries(ICONS)) assert.ok(url.endsWith(`/assets/${f}`), f)
+test('thread ships no brand files: the logo and the icon are @brgv/logo\'s', () => {
+  assert.equal(existsSync(new URL('../assets/', import.meta.url)), false)
+  assert.equal(Object.hasOwn(JSON.parse(read('../package.json')).exports, './assets/*'), false)
 })

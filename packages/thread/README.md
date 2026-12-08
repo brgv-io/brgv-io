@@ -1,14 +1,13 @@
 # @brgv/thread
 
-brgv's design system basics: colours, typefaces, motion and the icon, from the approved brand kit (the logo files are `@brgv/logo`'s), and the components built on them. Where the brand kit has no value for a role yet, the role holds an interim neutral until it does. Dark only: brgv never has a light theme.
+brgv's design system basics: colours, typefaces and motion, from the approved brand kit (the logo and the icon are `@brgv/logo`'s), and the components built on them. Where the brand kit has no value for a role yet, the role holds an interim neutral until it does. Dark only: brgv never has a light theme.
 
 ## What it gives
 
 - `src/tokens.ts`: every token with its value, the one source of truth. Exported as `tokens`, `colours`, `colourGroups`, `radius`, `control`, `row`, `typography` and `motion`.
 - `@brgv/thread/tokens.css`: the same tokens as CSS variables in `:root`, mapped into Tailwind v4 with `@theme inline` (so `bg-background`, `text-muted-foreground`, `border-line`, `bg-blue`, `font-display` and so on work). Import it after `tailwindcss`.
 - `colourOf(role)`: a role's colour as an opaque `#rrggbb` for the 3D engine. Translucent colours come back as they look on the background. Throws on an unknown role.
-- `@brgv/thread/assets/<file>`: the icon SVGs, listed with their uses and bundled addresses in `ICONS`. The logo files are `@brgv/logo/assets/<file>`, listed in `FILES`.
-- `items`: the package's items for the viewer, one per colour, type style, motion token set, icon file, component and rule.
+- `items`: the package's items for the viewer, one per colour, type style, motion token set, component and rule.
 - `@brgv/thread/ui/<name>`: the components (see Components below).
 - `@brgv/thread/demos`: `DEMOS`, one React demo per component, by file name, each loaded when first shown. A demo is a specimen sheet: every variant side by side, then the states.
 

@@ -190,7 +190,7 @@ try {
   check(await until(`!${barHidden} && !${BAR}.inert && !${closed} && ${restsOn('Packages')} === 'motifs' && ${restsOn('@brgv/motifs')} === 'element' && ${restsOn('element')} === 'tile'`), 'pointing at that level brings the bar back and opens every level down to the item on screen')
   check(opening.some(w => w > closedCurve + 20 && w < opening.at(-1) - 20) && opening.at(-1) > closedCurve * 2, `the curve behind the navigation swells as it opens: ${closedCurve}, then ${opening.join(', ')} px wide`)
   await press(packageButton('@brgv/thread'))
-  check(await until(`['colour', 'type', 'motion', 'icon'].every(name => [...document.querySelectorAll('nav button')].some(b => b.textContent === name))`), 'pressing a package opens its first level')
+  check(await until(`['colour', 'type', 'motion', 'component'].every(name => [...document.querySelectorAll('nav button')].some(b => b.textContent === name))`), 'pressing a package opens its first level')
   const grounds = `[...document.querySelectorAll('nav[aria-label=Packages], nav[aria-label=Packages] div, nav[aria-label=Packages] ul')].every(e => getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)')`
   const rings = `[...document.querySelectorAll('nav .glass > span')].map(ring => getComputedStyle(ring)).map(ring => ring.maskImage.includes('radial-gradient') ? parseFloat(ring.backdropFilter.match(/blur\\(([\\d.]+)px\\)/)?.[1]) : NaN)`
   const blurs = await page.run(rings)
