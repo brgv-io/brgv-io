@@ -83,7 +83,7 @@ silence; when it speaks it is usually to ask, and it asks because it wants the a
 
 **What it wants:** for you to find your way, at your own pace.
 
-**How it carries itself.** It sees you from further off than any of the others, turns to you almost at once, and
+**How it carries itself.** It lets you come close before it sees you (2026-12-08), then turns to you almost at once, and
 then stays with you: its eyes follow smoothly and it does not lose interest. It never fidgets, hops or sways.
 
 **How it sounds.** Round and warm, low but not deep, every syllable running into the next. Even and unhurried. Its
@@ -230,7 +230,7 @@ breath of the six. Its sentences do not come down at the end: they drift off whe
 | Syllables | run together | apart | apart, wobbling | apart | apart | run together, wavering |
 | A full stop | comes down gently | lands | hardly falls | drops | comes down gently | drifts off |
 | Shows a mood | some | most of all | fully | hardly | some | nearly fully |
-| Notices you | from far, at once | when close, with a hop | at once | after a beat | after a moment | slowly |
+| Notices you | when close, at once | when close, with a hop | at once | after a beat | after a moment | slowly |
 
 From deepest to highest: Oru, Bali, Mira, Kino, Lola, Zaza. From slowest to fastest: Lola, Mira, Bali, Oru, Kino,
 Zaza. A test holds both orders.

@@ -5,14 +5,14 @@ import { Button } from '@brgv/thread/ui/button'
 /** The steps an item is made in, in a short row at the left, in order: each a number and its name, joined by a short line, with
  * two small arrows beside it. The step shown is
  * filled in blue, the one colour of state; the ones before it are ticked. Where the row is narrow, as in the column beside
- * the frame, only the step shown keeps its name. Any step can be gone to by pressing it, and
+ * the frame, only the step shown keeps its name and the lines between the steps go, so five steps fit a phone; more wrap. Any step can be gone to by pressing it, and
  * the arrows go one step back or on. Under the row, what the step shown makes. */
 export function Stepper({ steps, at, onStep }: { steps: readonly Step[]; at: number; onStep: (index: number) => void }) {
   const step = steps[at]!
   return (
     <nav aria-label="Steps" data-stepper className="@container flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <ol className="flex items-center gap-2">
+      <ol className="flex min-w-0 flex-wrap items-center gap-2">
         {steps.map((s, i) => (
           <li key={s.value} className="flex min-w-0 items-center gap-2">
             <button type="button" data-step={s.value} data-state={i === at ? 'current' : i < at ? 'done' : 'ahead'} aria-current={i === at ? 'step' : undefined} onClick={() => onStep(i)}
@@ -25,7 +25,7 @@ export function Stepper({ steps, at, onStep }: { steps: readonly Step[]; at: num
                 {s.title}
               </span>
             </button>
-            {i < steps.length - 1 && <span aria-hidden="true" data-state={i < at ? 'done' : 'ahead'} className="h-px w-6 bg-border data-[state=done]:bg-selected" />}
+            {i < steps.length - 1 && <span aria-hidden="true" data-state={i < at ? 'done' : 'ahead'} className="hidden h-px w-6 bg-border data-[state=done]:bg-selected @[30rem]:block" />}
           </li>
         ))}
       </ol>

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { SAND, SAND_CLEAR, SAND_STAND, SAND_TILT, SAND_VIEW, describeSand, fieldAt, sandCrest, sandHeight, sandUnder, sandView, wanderOf } from '../src/index.ts'
+import { SAND, SAND_CLEAR, SAND_STAND, SAND_TILT, SAND_VIEW, describeSand, fieldAt, sandBedded, sandCrest, sandHeight, sandPressed, sandUnder, sandView, wanderOf } from '../src/index.ts'
 
 const sand = { id: 'sand', name: 'Sand', says: 'Sand.', range: 400, dunes: { height: 14, length: 110 }, crests: { shape: 'rows', radius: 55, wander: 12 }, grain: { size: 1 }, haze: { height: 2 }, light: { swatch: 'blue', strength: 1 }, body: 'line' }
 const places = Array.from({ length: 41 }, (_, i) => -200 + i * 10)
@@ -127,4 +127,18 @@ test('with a field the first crest runs along the field\'s line and is lifted as
   }
   // A crest's length from the line the sand is not lifted: it is no higher than the dunes.
   assert.ok(sandHeight(rings, 10 + 64, 0, field) <= 14 + 1e-9)
+})
+
+test('a bed presses the sand flat under what lies on the first crest, leaning as it leans, and leaves the dunes past its margin', () => {
+  const round = { id: 'sand', name: 'Sand', says: 'Sand.', range: 400, dunes: { height: 14, length: 64 }, crests: { shape: 'rings', radius: 32, wander: 12 }, grain: { size: 1 }, haze: { height: 2 }, light: { swatch: 'blue', strength: 1 }, body: 'line', surface: 'texture' }
+  const bedded = { ...round, bed: { width: 10, tilt: 0.2 } }
+  // Across the bed the sand is a straight line through the crest's top, rising 0.2 m a metre outward.
+  for (const out of [-5, -2, 0, 3, 5]) assert.ok(Math.abs(sandHeight(bedded, 32 + out, 0) - (14 + 0.2 * out)) < 1e-9, `at ${out}`)
+  // Past the margin it is the dunes as they were.
+  const past = 32 + 5 + SAND.bed.margin + 0.5
+  assert.equal(sandHeight(bedded, past, 0), sandHeight(round, past, 0))
+  assert.equal(sandPressed(round, 32, 0), null)
+  assert.equal(sandPressed(bedded, 32, 0).share, 1)
+  // Set by its bed, the sand is just under the underside of what lies on it.
+  assert.ok(Math.abs(sandBedded(bedded, 5, 0.2) + 14 - (5 - 0.2 - SAND.bed.under)) < 1e-9)
 })

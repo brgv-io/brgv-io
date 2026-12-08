@@ -4,6 +4,7 @@ import { exampleItems } from './runs/examples.ts'
 import { ringItems } from './ring/ring.ts'
 import { sphereItems } from './sphere/sphere.ts'
 import { terrainItems } from './terrain/terrain.ts'
+import { cameraItems } from './camera/camera.ts'
 
 export const name = '@brgv/cards'
 export const says = 'The layouts an agent writes for the 3D world (paths, platforms and terrain), and the world’s rules they keep.'
@@ -17,6 +18,7 @@ export const sections: Sections = {
       Möbius: 'Closed paths whose surface makes half twists.',
       Platforms: 'Places rather than paths: spheres and rings of tiles.',
       Terrain: 'Land made in steps: an outline, a path over it, then tiles and dunes.',
+      Cameras: 'How the camera rides between stations: from one shot to the next on a rail of its own.',
     },
   },
   rule: {
@@ -28,7 +30,7 @@ export const sections: Sections = {
   },
 }
 
-export const items: readonly Item[] = [...exampleItems, ...sphereItems, ...ringItems, ...terrainItems, ...ruleItems]
+export const items: readonly Item[] = [...exampleItems, ...sphereItems, ...ringItems, ...terrainItems, ...cameraItems, ...ruleItems]
 
 export { DRAWS, EFFECTS, VIEWS, type Draw, type Effect, type View } from './ride.ts'
 export { RULES, TWIST_PLACE, TWIST_PLACES, ruleItems, type Measure, type Rule, type TwistPlace } from './rules.ts'
@@ -37,5 +39,6 @@ export { LARGEST_RING, RING, RINGS, RING_ACTIVE, RING_ACTIVE_STATES, RING_CAMERA
 export { RUNS, bankOf, build, grown, pathOf, refusals, turnOf, twistOf, windowsOf, type Built, type Runs } from './runs/runs.ts'
 export { LONGEST_RUN, TEST_S, allowsRuns, followRuns, runsControls, runsItem, type Shown } from './runs/test-s.ts'
 export { LARGEST_SPHERE, SPHERE, SPHERES, SPHERE_TILES, SPHERE_VIEWS, WIDEST_GAP, buildSphere, radiusOf, sphereItem, sphereItems, sphereRefusals, type BuiltSphere, type ShownSphere, type Sphere, type SphereTiles, type SphereView } from './sphere/sphere.ts'
-export { LARGEST_TERRAIN, SMALLEST_TERRAIN, TERRAIN_BLOB, TERRAIN_STEPPED, TERRAIN_STEPS, buildTerrain, terrainItem, terrainItems, type BuiltTerrain, type Terrain, type TerrainStep } from './terrain/terrain.ts'
+export { LARGEST_TERRAIN, SMALLEST_TERRAIN, TERRAIN_BLOB, TERRAIN_HOME, TERRAINS, TERRAIN_STATIONS, TERRAIN_STEPPED, TERRAIN_STEPS, stationsOf, buildTerrain, terrainItem, terrainItems, type BuiltTerrain, type Terrain, type TerrainStation, type TerrainStep } from './terrain/terrain.ts'
+export { CAMERAS, CAMERA_NAMES, SHOT, cameraItem, cameraItems, follower, railShot, shotAt, type Camera, type CameraName, type Shot, type Stations } from './camera/camera.ts'
 export * from './world.ts'

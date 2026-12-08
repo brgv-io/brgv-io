@@ -3,6 +3,10 @@ import type { Xyz } from './space.ts'
 /** How a sand's crests run: in rows, side by side, or in rings round its middle. */
 export const SAND_CRESTS = ['rows', 'rings'] as const
 
+/** How a sand's own surface is drawn: as grains, points of light on black, or as a texture, a surface shaded all over
+ * and rippled by the wind, which leaves the haze only the glow over the crests to draw. */
+export const SAND_SURFACES = ['grains', 'texture'] as const
+
 /** A field of dunes as data: dark sand lit from behind, so only its crests and the grains blown off them show. It is
  * round, centred on x 0, y 0, and lies on z 0. It stands by itself: nothing in it knows of tiles or platforms. */
 export interface Sand {
@@ -44,6 +48,13 @@ export interface Sand {
   }
   /** The colour of the unlit sand's own grains, a role name. */
   readonly body: string
+  /** How the sand's own surface is drawn. */
+  readonly surface: (typeof SAND_SURFACES)[number]
+  /** What lies along the first crest of a sand in rings, or along a field's line: the sand under it is pressed flat
+   * to its underside, as sand is under a rock, and meets the dunes again just past its edges. `width` is how wide it
+   * is, in metres; `tilt` how much it rises for each metre out from the middle (a field says its own, place by
+   * place, and this one is not read). Without it nothing lies on the sand. */
+  readonly bed?: { readonly width: number; readonly tilt: number }
 }
 
 /** The numbers the look is made of. Provisional: each was set by eye against one picture. */
@@ -61,9 +72,24 @@ export const SAND = {
   strayMost: 0.25,
   /** The sand is one square sheet of this many cells a side. */
   cells: 256,
-  /** The haze is the sheet drawn again this many times, each lifted further, up to `reach` haze heights. */
-  shells: 48,
-  reach: 6,
+  /** The haze is the sheet drawn again this many times, each lifted further, up to `reach` haze heights. Above four
+   * heights there is under a fiftieth of the haze, so the shells stop there; they are as close together as 48 were
+   * over six heights (reach / shells² is the same). */
+  shells: 39,
+  reach: 6 * (39 / 48) ** 2,
+  /** A textured sand shows its own shape, so its haze is only the glow over the crests: this many shells are enough. */
+  glowShells: 12,
+  /** A textured sand's ripples: how far one is from the next, in metres, how much lighter and darker they make the
+   * sand, the direction the wind lays them across, how far they bend from straight, in metres, and how much one grain
+   * differs from the next. They fade out where a pixel is too big to hold one. */
+  /** A textured sand is lit all over, darkest in the troughs: how bright a crest is seen straight on, and how much
+   * brighter where the view grazes it. */
+  lit: { crest: 0.16, grazed: 0.5 },
+  /** A bed: how far under what lies on it the pressed sand is, and how far past its edges the sand takes to meet the
+   * dunes again, both in metres. For `shade` metres past its edges the sand gives off no grains and is not lit: a
+   * shadow where the two touch. */
+  bed: { under: 0.06, margin: 3, shade: 1 },
+  ripple: { length: 0.9, depth: 0.45, wind: { x: 0.8, y: 0.6 }, bend: 1.6, grain: 0.7 },
   /** The share of the pixels that hold a lit grain, looking straight down through all the haze at strength 1. */
   density: 1.4,
   /** Grains leave the crests: how much a place gives off is how far up it is from trough to crest, to this power. */
@@ -103,10 +129,13 @@ export interface SandField {
   readonly cells: number
   readonly span: number
   readonly data: Float32Array
+  /** For a bed: one number a cell, how much what lies on the line rises for each metre to the + side, at the line's
+   * nearest place. */
+  readonly tilt?: Float32Array
 }
 
 /** A field's two numbers at x, y, blended between the four cells round it; past the field, the edge's. */
-export function fieldAt(field: SandField, x: number, y: number): { readonly out: number; readonly lift: number } {
+export function fieldAt(field: SandField, x: number, y: number): { readonly out: number; readonly lift: number; readonly tilt: number } {
   const { cells, span, data } = field
   const cell = (v: number) => Math.min(cells - 1, Math.max(0, (v / span + 0.5) * cells - 0.5))
   const [i, j] = [cell(x), cell(y)]
@@ -115,7 +144,11 @@ export function fieldAt(field: SandField, x: number, y: number): { readonly out:
   const read = (of: 0 | 1) =>
     (data[2 * (j0 * cells + i0) + of]! * (1 - tx) + data[2 * (j0 * cells + i0 + 1) + of]! * tx) * (1 - ty) +
     (data[2 * ((j0 + 1) * cells + i0) + of]! * (1 - tx) + data[2 * ((j0 + 1) * cells + i0 + 1) + of]! * tx) * ty
-  return { out: read(0), lift: read(1) }
+  const tilt = field.tilt
+  const lean = tilt
+    ? (tilt[j0 * cells + i0]! * (1 - tx) + tilt[j0 * cells + i0 + 1]! * tx) * (1 - ty) + (tilt[(j0 + 1) * cells + i0]! * (1 - tx) + tilt[(j0 + 1) * cells + i0 + 1]! * tx) * ty
+    : 0
+  return { out: read(0), lift: read(1), tilt: lean }
 }
 
 /** How far up between trough (0) and crest (1) the sand is at x, y, before the edge flattens it: two runs of crests
@@ -144,8 +177,23 @@ export function sandHeight(sand: Sand, x: number, y: number, field?: SandField):
   const fade = 1 - smoothstep(SAND.edge, 1, Math.hypot(x, y) / (sand.range / 2))
   const near = field ? fieldAt(field, x, y) : null
   const lift = near ? near.lift * (1 - smoothstep(0, sand.dunes.length, Math.abs(near.out))) : 0
-  return fade * (sand.dunes.height * sandCrest(sand, x, y, field) + lift)
+  const dunes = fade * (sand.dunes.height * sandCrest(sand, x, y, field) + lift)
+  const pressed = sandPressed(sand, x, y, field)
+  if (!pressed) return dunes
+  return dunes + (sand.dunes.height + pressed.lift + pressed.out * pressed.tilt - dunes) * pressed.share
 }
+
+/** Where a sand has a bed: how much of the sand at x, y is pressed flat (1 under what lies on it, 0 past the margin),
+ * and what the bed is made from there. Null when nothing lies on the sand. */
+export function sandPressed(sand: Sand, x: number, y: number, field?: SandField): { readonly share: number; readonly out: number; readonly lift: number; readonly tilt: number } | null {
+  if (!sand.bed || !(field || sand.crests.shape === 'rings')) return null
+  const near = field ? fieldAt(field, x, y) : { out: Math.hypot(x, y) - sand.crests.radius, lift: 0, tilt: sand.bed.tilt }
+  return { ...near, share: 1 - smoothstep(sand.bed.width / 2, sand.bed.width / 2 + SAND.bed.margin, Math.abs(near.out)) }
+}
+
+/** How high to set a sand with a bed so that what lies on it rests in the bed: the z of the sand's own z 0. `low` is
+ * the lowest z of the middle line of what lies on it, and `thickness` how thick that is. */
+export const sandBedded = (sand: Sand, low: number, thickness: number) => low - thickness - SAND.bed.under - sand.dunes.height
 
 /** How far over what lies on it the sand's crest may come no nearer than, in metres. */
 export const SAND_CLEAR = 0.1

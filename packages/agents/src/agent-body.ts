@@ -140,6 +140,16 @@ export const AGENT_BODY: readonly BodyGroup[] = [
     ],
   },
   {
+    // In 3D only for now (2026-12-08): how it gives as it moves, each a share of what its material gives.
+    id: "give",
+    label: "Give",
+    settings: [
+      { id: "give-stretch", label: "Stretch", touches: "How far speed stretches it along its way, of what its material does", type: "number", unit: "share", min: 0, max: 2, step: 0.05, default: S.giveStretch, set: "look" },
+      { id: "give-squash", label: "Squash", touches: "How flat a landing squashes it, of what its material does", type: "number", unit: "share", min: 0, max: 2, step: 0.05, default: S.giveSquash, set: "look" },
+      { id: "give-wobble", label: "Wobble", touches: "How long it wobbles after, of what its material does: 0 it stops at once", type: "number", unit: "share", min: 0, max: 2, step: 0.05, default: S.giveWobble, set: "look" },
+    ],
+  },
+  {
     // Orbit.md C15 (his, 2026-09-30, a sheet of hand-drawn swatches: "Take inspiration from the image I
     // provide and then update the textures"), and C14's depth. Defaults leave the body as it has always been.
     id: "surface",

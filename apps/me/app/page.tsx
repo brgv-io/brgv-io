@@ -1,5 +1,5 @@
+import { Intro } from '@brgv/logo/loading'
 import { Body, Head } from '@/components/Cv'
-import { Intro } from '@/components/Intro'
 import { person } from '@/content/cv'
 import './page.css'
 

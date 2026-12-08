@@ -64,6 +64,8 @@ function live(id, ms, seen = () => null, temper = TEMPERAMENTS[id]) {
 }
 const nest = nestOf(g, 0)
 const beside = { x: nest.x + 150, y: nest.y }
+// Close by: inside a cell of its nest, where Bali, who lets you come close (2026-12-08), notices it.
+const near = { x: nest.x + 80, y: nest.y }
 
 test('every agent has a temperament of its own, and each control’s default is on its control’s steps', () => {
   assert.deepEqual(Object.keys(TEMPERAMENTS), CAST.map(m => m.id))
@@ -90,9 +92,13 @@ test('the pointer beside them: Zaza looks at once, Oru after a beat, Kino hops t
   const noticed = id => at[id].find(s => s.watching)?.t - 1000
   assert.ok(noticed('zaza') < 40 && noticed('kino') < 40)
   assert.ok(noticed('oru') >= 700 && noticed('oru') < 800)
-  assert.ok(noticed('bali') < noticed('mira') && noticed('mira') < noticed('lola') && noticed('lola') < noticed('oru'))
+  assert.ok(noticed('mira') < noticed('lola') && noticed('lola') < noticed('oru'))
+  // Bali lets it come close: beside, it does not notice; near, at once.
+  assert.ok(at.bali.every(s => !s.watching), 'Bali does not notice it beside')
+  const close = live('bali', 4000, t => (t >= 1000 ? near : null))
+  assert.ok(close.find(s => s.watching)?.t - 1000 < 200 && close.at(-1).gaze.x > 0.4, 'Bali notices it near, at once, and looks at it')
   // Looking right, toward it. Oru, deadpan: one slow blink as it looks, lids lifting a fraction, its head tilting.
-  for (const id of ['bali', 'mira']) assert.ok(at[id].at(-1).gaze.x > 0.4, `${id} looks at it`)
+  assert.ok(at.mira.at(-1).gaze.x > 0.4, 'mira looks at it')
   assert.ok(at.oru.at(-1).gaze.x > 0.25, 'Oru looks at it, a little')
   assert.ok(at.oru.at(-1).m.lidOpen > at.oru[30].m.lidOpen + 0.1 && at.oru.at(-1).m.lidOpen < 0.3)
   assert.ok(at.oru.at(-1).m.rotateZ > at.oru[30].m.rotateZ + 7 && at.bali.at(-1).m.rotateZ === at.bali[30].m.rotateZ)
@@ -105,7 +111,7 @@ test('the pointer beside them: Zaza looks at once, Oru after a beat, Kino hops t
     assert.ok(long.some((s, i) => i > 0 && long[i - 1].watching && !s.watching), `${id} drifts off`)
     assert.ok(long.filter((s, i) => i > 0 && !long[i - 1].watching && s.watching).length >= 2, `${id} comes back`)
   }
-  assert.ok(live('bali', 12000, () => beside).slice(30).every(s => s.watching))
+  assert.ok(live('bali', 12000, () => near).slice(30).every(s => s.watching))
 })
 
 test('too far away, nobody notices; the same seed lives the same life', () => {
@@ -263,7 +269,7 @@ test('small sounds: each one a sound in its agent’s voice, only for what its t
   assert.equal(happens('kino', 1200)[0][0], 'greet')
   const zaza = happens('zaza', 12000).map(([moment]) => moment)
   assert.deepEqual(zaza.slice(0, 3), ['notice', 'drift', 'notice'])
-  assert.deepEqual(happens('bali', 12000).map(([moment]) => moment), ['notice'])
+  assert.deepEqual(happens('bali', 12000, t => (t >= 1000 ? near : null)).map(([moment]) => moment), ['notice'])
   assert.ok(happens('kino', 30000, () => null).filter(([moment]) => moment === 'hop').length >= 3)
 })
 

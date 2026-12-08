@@ -38,8 +38,9 @@ export interface DrawnTiles extends Drawn {
   readonly triangles: number
   readonly batches: number
   /** Plays an effect, or with 'none' shows the tiles at rest. Under reduced motion `build` shows its end and `lift`
-   * shows nothing. `from` is where along the ride the build starts, and `reach` how far ahead it is seen, in metres. */
-  play(effect: TileEffect, options?: { readonly reduced?: boolean; readonly from?: number; readonly reach?: number }): void
+   * shows nothing. `from` is where along the ride the build starts, and `reach` how far ahead it is seen, in metres;
+   * `rise` and `spread` are the build's seconds, when they are not `TILE_EFFECT.build`'s. */
+  play(effect: TileEffect, options?: { readonly reduced?: boolean; readonly from?: number; readonly reach?: number; readonly rise?: number; readonly spread?: number }): void
   /** Where the rider is along the ride, in metres: lifting and fading follow it. */
   ride(s: number): void
   /** Moves a timed effect, and the active state's easing, on to `seconds` (any clock); whether either is still moving. */
@@ -80,6 +81,8 @@ export function makeTiles(scene: Scene3D, surface: Along, options: TilesOptions,
     clock: uniform(0),
     from: uniform(0),
     reach: uniform(surface.length),
+    rise: uniform(TILE_EFFECT.build.rise as number),
+    spread: uniform(TILE_EFFECT.build.spread as number),
     build: uniform(0),
     lift: uniform(0),
     fade: uniform(0),
@@ -124,7 +127,7 @@ export function makeTiles(scene: Scene3D, surface: Along, options: TilesOptions,
 
   const top = grid.top
   const middle = top - grid.thickness / 2
-  const { rise, spread, lanes: laneStep, depth } = TILE_EFFECT.build
+  const { lanes: laneStep, depth } = TILE_EFFECT.build
   const { reach: liftReach, height: liftHeight } = TILE_EFFECT.lift
 
   const bent = Fn(() => {
@@ -133,7 +136,7 @@ export function makeTiles(scene: Scene3D, surface: Along, options: TilesOptions,
     const fromRider = along(u.rider, centreS)
     // Build: each row rises from below once its turn comes, growing as it starts.
     const ahead = clamp(closed ? mod(centreS.sub(u.from), L) : centreS.sub(u.from), 0, u.reach).div(u.reach)
-    const risen = clamp(u.clock.sub(delay).sub(ahead.mul(spread)).div(rise), 0, 1)
+    const risen = clamp(u.clock.sub(delay).sub(ahead.mul(u.spread)).div(u.rise), 0, 1)
     const eased = float(1).sub(float(1).sub(risen).pow(3))
     const building = u.build.greaterThan(0.5)
     const grown = select(building, smoothstep(0, 0.4, risen), float(1))
@@ -270,7 +273,6 @@ export function makeTiles(scene: Scene3D, surface: Along, options: TilesOptions,
 
   let started: number | null = null
   let moving = false
-  const total = spread + rise + laneStep * (grid.lanes - 1)
 
   // The active state per segment: where each is now, and where it is going.
   const shown = { lift: new Float32Array(grid.segments), chosen: new Float32Array(grid.segments) }
@@ -318,7 +320,9 @@ export function makeTiles(scene: Scene3D, surface: Along, options: TilesOptions,
     count: grid.segments * grid.lanes,
     triangles: (shape.indices.length / 3) * grid.segments * grid.lanes,
     batches: geometries.length,
-    play(effect, { reduced = false, from = 0, reach = surface.length } = {}) {
+    play(effect, { reduced = false, from = 0, reach = surface.length, rise = TILE_EFFECT.build.rise, spread = TILE_EFFECT.build.spread } = {}) {
+      u.rise.value = Math.max(0.01, rise)
+      u.spread.value = Math.max(0, spread)
       u.build.value = effect === 'build' && !reduced ? 1 : 0
       u.lift.value = effect === 'lift' && !reduced ? 1 : 0
       u.fade.value = effect === 'fade' ? 1 : 0
@@ -344,7 +348,7 @@ export function makeTiles(scene: Scene3D, surface: Along, options: TilesOptions,
       if (!moving) return easing
       if (started === null) started = seconds
       u.clock.value = seconds - started
-      moving = u.clock.value < total
+      moving = u.clock.value < u.spread.value + u.rise.value + laneStep * (grid.lanes - 1)
       if (!moving) u.build.value = 0
       return moving || easing
     },

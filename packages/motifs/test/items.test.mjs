@@ -49,7 +49,7 @@ test('sand is an element of the world, the ground under the rest, with controls 
   assert.equal(sand.kind, 'element')
   assert.equal(sand.data, motifs.SAND_FIELD)
   const fields = Object.fromEntries(fieldsOf(sand.controls).map(f => [f.path, f]))
-  assert.deepEqual(Object.keys(fields), ['range', 'dunes.height', 'dunes.length', 'crests.shape', 'crests.radius', 'crests.wander', 'haze.height', 'grain.size', 'light.strength', 'light.swatch'])
+  assert.deepEqual(Object.keys(fields), ['range', 'dunes.height', 'dunes.length', 'crests.shape', 'crests.radius', 'crests.wander', 'surface', 'haze.height', 'grain.size', 'light.strength', 'light.swatch'])
   assert.deepEqual([fields.range.default, fields['dunes.height'].default, fields['dunes.length'].default, fields['haze.height'].default, fields['grain.size'].default, fields['light.strength'].default], [400, 14, 110, 2, 1, 1])
   assert.deepEqual(fields['light.swatch'].options, [...motifs.SAND_LIGHTS])
   assert.equal(fields['light.swatch'].default, 'blue')

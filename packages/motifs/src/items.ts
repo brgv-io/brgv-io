@@ -1,5 +1,5 @@
 import { controlsFor, z, type Item } from '@brgv/item'
-import { SAND_CRESTS } from '@brgv/loom'
+import { SAND_CRESTS, SAND_SURFACES } from '@brgv/loom'
 import { TILE_SWATCHES } from '@brgv/thread'
 import { SAND_FIELD, SAND_LIGHTS } from './sand/sand.ts'
 import { TILE } from './tile/tile.ts'
@@ -33,6 +33,7 @@ export const items: readonly Item[] = [
       'crests.shape': z.enum(SAND_CRESTS).meta({ title: 'Crests', description: 'Whether the crests run in rows, side by side, or in rings round the middle.' }),
       'crests.radius': z.number().min(10).max(150).multipleOf(1).meta({ title: 'First ring (m)', description: 'Rings only: how far from the middle the first crest is. That crest is a true circle at full height, so a round platform can lie on it.' }),
       'crests.wander': z.number().min(0).max(40).multipleOf(1).meta({ title: 'Wander (m)', description: 'Rings only: how far the other crests stray from true circles. The first crest never strays, and none strays more than a quarter of the dune length.' }),
+      surface: z.enum(SAND_SURFACES).meta({ title: 'Surface', description: 'How the sand itself is drawn: as grains, points of light on black, or as a texture, a rippled surface with only the glow over its crests as haze. A texture is much less work to draw.' }),
       'haze.height': z.number().min(0.5).max(12).multipleOf(0.5).meta({ title: 'Haze height (m)', description: 'How high the grains blown off the sand reach before they thin out.' }),
       'grain.size': z.number().min(1).max(4).multipleOf(0.5).meta({ title: 'Grain (px)', description: 'How big one grain is drawn, however far away it is.' }),
       'light.strength': z.number().min(0).max(3).multipleOf(0.1).meta({ title: 'Light', description: 'How strong the light is. Where grains crowd, its colour burns out toward white.' }),

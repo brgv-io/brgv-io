@@ -718,8 +718,11 @@ export function WheelMenu({ tree, selected, onGo, link, home, onSearch, anywhere
         data-open={open || undefined}
         inert={held || undefined}
         className={cn('absolute inset-y-0 left-0 z-20 flex', held && 'invisible', className)}
-        onPointerEnter={e => {
-          if (e.pointerType !== 'mouse') return
+        // The menu stands the full height of the page, but only its entries and buttons are the menu: the cursor
+        // arrives when it reaches one of them, not the empty room around them.
+        onPointerOver={e => {
+          if (e.pointerType !== 'mouse' || inside.current) return
+          if (!(e.target as Element).closest('li, a, button')) return
           const still = seen.current?.x === e.clientX && seen.current.y === e.clientY
           seen.current = { x: e.clientX, y: e.clientY }
           inside.current = true

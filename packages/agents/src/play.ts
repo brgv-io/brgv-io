@@ -6,8 +6,9 @@ import type { SphereGeometry, SphereMotion } from './sphere-motion.ts'
 
 /** What an agent does: live by its temperament (./life.ts), sit still, breathing and blinking as every agent does, or
  * one of its actions, again and again. */
-export type Doing = 'itself' | 'still' | 'bounce' | 'jump' | 'dive'
-export const DOINGS: readonly Doing[] = ['itself', 'still', 'bounce', 'jump', 'dive']
+export type Doing = 'itself' | 'still' | 'jump' | 'dive'
+/** Bounce is not one, for any agent (Bhargav, 2026-12-08); its hops of its own still bounce (./life.ts). */
+export const DOINGS: readonly Doing[] = ['itself', 'still', 'jump', 'dive']
 
 /** One moment of the loop: the action's frame, and the look it is painted in then. */
 export type LoopFrame = AgentActionFrame & { m: SphereMotion }

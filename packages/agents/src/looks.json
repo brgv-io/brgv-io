@@ -8,10 +8,11 @@
       "rotate-x": -5,
       "rotate-y": 0,
       "rotate-z": 0,
-      "shade": 0.72,
+      "shade": 0.48,
       "shape": "sphere",
-      "size": 0.8,
-      "spread": 0.06,
+      "size": 0.9,
+      "spread": 0.12,
+      "tail": false,
       "taper": 0.05,
       "texture": "none",
       "texture-colour": "light",
@@ -34,9 +35,13 @@
       "eyes": {
         "values": {
           "eye-colour": "light",
-          "eye-height": 0.3,
+          "eye-height": 0.27,
           "eye-size": 0.24,
-          "eye-spacing": 0.3
+          "eye-spacing": 0.37,
+          "eye-shape": "almond",
+          "eye-point": 0.6,
+          "eye-slant": 1,
+          "eye-rim": 0.14
         }
       },
       "lower-lids": {
@@ -78,7 +83,7 @@
       "shape": "cube",
       "size": 0.9,
       "spread": 0,
-      "tail": true,
+      "tail": false,
       "taper": 0,
       "texture": "none",
       "texture-colour": "light",
@@ -369,6 +374,7 @@
       "stretch": 0,
       "sway": 0.5,
       "swing": 0,
+      "tail": false,
       "taper": 0,
       "texture": "waves",
       "texture-colour": "light",
