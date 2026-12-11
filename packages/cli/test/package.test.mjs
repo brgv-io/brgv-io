@@ -22,7 +22,7 @@ test("a command's controls are only its arguments that have a list of values", (
     'command/check': ['args.package'],
   })
   const check = fieldsOf(cli.items.find(i => i.id === 'command/check').controls).find(f => f.path === 'args.package')
-  assert.deepEqual(check.options, ['thread', 'web', 'me'], 'check takes the apps as well as thread')
+  assert.deepEqual(check.options, ['thread', 'web', 'me', 'lab', 'control-center'], 'check takes the apps as well as thread')
   assert.deepEqual(fieldsOf(cli.items[1].controls)[0].options, ['thread'])
   const show = fieldsOf(cli.items[2].controls).find(f => f.path === 'args.id')
   assert.equal(show.default, 'component/toggle')

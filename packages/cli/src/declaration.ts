@@ -10,7 +10,7 @@ export type PackageName = (typeof PACKAGES)[number]
 
 /** The packages `check` checks, by short name: thread, and every package whose role is app (D-054). A test holds the
  * list to the roles the packages declare, so a new app cannot be left out. */
-export const CHECKED = ['thread', 'web', 'me'] as const
+export const CHECKED = ['thread', 'web', 'me', 'lab', 'control-center'] as const
 export type CheckedName = (typeof CHECKED)[number]
 
 /** Which lines the design rules read: those the branch changes since main, or all of them, for an audit. */

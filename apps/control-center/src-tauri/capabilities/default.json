@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What the lab's window may ask the native side for: nothing yet but the core's defaults.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

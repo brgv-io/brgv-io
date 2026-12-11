@@ -1,0 +1,32 @@
+{
+  "name": "lab",
+  "private": true,
+  "description": "The World Building Lab's screens, which brgv.io's control center hosts.",
+  "brgv": {
+    "role": "app"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host localhost --port 3200 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --host localhost --port 3200 --strictPort",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@brgv/cards": "workspace:*",
+    "@brgv/loom": "workspace:*",
+    "@brgv/thread": "workspace:*",
+    "@tauri-apps/api": "2.13.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
+  }
+}

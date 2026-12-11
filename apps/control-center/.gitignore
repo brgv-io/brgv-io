@@ -1,0 +1,5 @@
+# What Cargo builds, what the Tauri command makes (the Xcode project and the schemas), and the icons made from
+# @brgv/logo's icon by `pnpm icons`: all of them made again from what is here.
+src-tauri/target/
+src-tauri/gen/
+src-tauri/icons/

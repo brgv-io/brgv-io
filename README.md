@@ -33,10 +33,13 @@ role of the innermost package it is in (`@brgv/cli/roles`).
 | [`@brgv/cli`](packages/cli/README.md) (`packages/cli`) | `rules` | The brgv command: what an agent may do to the garden, and the checks its work must pass. |
 | [`web`](apps/web/README.md) (`apps/web`) | `app` | brgv.io, the website. |
 | [`me`](apps/me/README.md) (`apps/me`) | `app` | me.brgv.io: the CV as a page, and the printable CV it is made into a PDF from. |
+| [`lab`](apps/lab/README.md) (`apps/lab`) | `app` | The World Building Lab's screens, which brgv.io's control center hosts. |
+| [`control-center`](apps/control-center/README.md) (`apps/control-center`) | `app` | brgv.io's control center: the application, on the Mac and the iPhone, that every lab lives in. |
 
 Each package's README opens with that sentence, and for a package swatch shows, lists its sections: what each holds
 there, and its groups. A section is a kind of item; what each kind is, one sentence each, is in the item contract's
-README. The packages ship TypeScript source; `swatch`, `web` and `me` compile them with Next.js `transpilePackages`.
+README. The packages ship TypeScript source; `swatch`, `web` and `me` compile them with Next.js `transpilePackages`,
+and `lab` with Vite.
 
 ## Commands
 

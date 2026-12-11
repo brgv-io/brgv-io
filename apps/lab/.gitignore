@@ -1,0 +1,2 @@
+# What vite build makes, for the control center to load.
+dist/
