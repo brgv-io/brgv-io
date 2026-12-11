@@ -12,8 +12,10 @@ import { SLOTS, outlineOf, type DuneShape, type DunesPart, type DunesStage } fro
 export const DUNES_DRAWN = {
   /** The land is one square sheet of this many cells a side, as wide as the dunes reach. */
   cells: 320,
-  /** Past the sheet the land is level, drawn this far out, in metres: to the horizon. */
+  /** Past the sheet the land is level, drawn this far out, in metres, or this many reaches of the dunes if that is
+   * further: past where the camera can see, so the land reaches the horizon. */
   far: 6000,
+  reaches: 4,
   /** The land's colour, a role name. A cover laid on the land later gives it its own. */
   land: 'line',
   /** A line has this many pieces round, and is this wide as a share of how far the dunes reach. */
@@ -195,7 +197,7 @@ function land(scene: Scene3D, on: DrawnOn): Staged {
       sheet.attributes.position!.needsUpdate = true
       sheet.attributes.normal!.needsUpdate = true
       sheet.computeBoundingSphere()
-      const far = DUNES_DRAWN.far
+      const far = Math.max(DUNES_DRAWN.far, DUNES_DRAWN.reaches * half)
       const edge = to.land.height(half, half)
       corners.set([-half, -half, edge, half, -half, edge, half, half, edge, -half, half, edge, -far, -far, edge, far, -far, edge, far, far, edge, -far, far, edge])
       frame.attributes.position!.needsUpdate = true
