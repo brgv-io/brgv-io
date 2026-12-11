@@ -25,7 +25,7 @@ Their colours are thread's 3D world roles.
 
 The world's elements, which a world's Terrain is built from (`@brgv/world`'s element contract), are each in their own
 folder, a folder for each version: Dunes v1 (`src/dunes/v1/`), blobs lifted into paths of crests and troughs and then
-piled into dunes, up to six of them, each blob with its own seeds; and Sky v1 (`src/sky/v1/`), the sky's colour, the
+piled into dunes, up to six of them, each blob with its own seed, lobes and depth, and each path its own seed; and Sky v1 (`src/sky/v1/`), the sky's colour, the
 daylight, the sun and the haze, the sky the grass carried without its clouds and mist. Each version's settings, stages
 and land are in its own file (`dunes.ts`, `sky.ts`), and its drawing beside it (`draw.ts`), loaded only when it is
 drawn. `LIBRARY` (`src/library.ts`) is every version, as `@brgv/world`'s `Library`: the one name the lab and brgv.io's
