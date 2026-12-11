@@ -215,6 +215,19 @@ importers:
         specifier: 7.0.2
         version: 7.0.2
 
+  packages/api:
+    dependencies:
+      '@brgv/world':
+        specifier: workspace:*
+        version: link:../world
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+
   packages/cards:
     dependencies:
       '@brgv/item':
@@ -398,6 +411,19 @@ importers:
       ts-morph:
         specifier: 28.0.0
         version: 28.0.0
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+
+  packages/world:
+    dependencies:
+      '@brgv/item':
+        specifier: workspace:*
+        version: link:../item
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
       typescript:
         specifier: 7.0.2
         version: 7.0.2

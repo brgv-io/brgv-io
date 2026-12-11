@@ -1,0 +1,24 @@
+{
+  "name": "@brgv/world",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A 3D world as one record: its format and the check that holds it, the contract every element keeps, the land elements build, and the versions shipped to brgv.io.",
+  "brgv": {
+    "role": "design-system"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@brgv/item": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}
