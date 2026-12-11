@@ -1,0 +1,53 @@
+// Made-up arguments and answers for every function on the menu: one that fits and some that do not. Nothing here is
+// a real world, round or picture.
+import { emptyRecord } from '@brgv/world'
+
+export const PICTURE = `${'0a'.repeat(32)}.png`
+export const ROUND = '2f1d7c1e-6c1f-4c50-9a55-0d3a1b7e9c11'
+export const EARLIER = '8b9c2a34-1d2e-4f56-8a7b-9c0d1e2f3a4b'
+export const WHEN = '2026-12-11T09:30:00.000Z'
+export const BYTES = { type: 'image/png', data: 'iVBORw0KGgo=' }
+export const RECORD = { ...emptyRecord('dunes'), terrain: [{ element: 'dunes', version: 1, settings: { blobs: { count: 3 } } }] }
+export const BRIEF = { name: 'Dunes', description: 'A field of dunes at dusk.\nThe home world.', references: [PICTURE], revision: 3, savedAt: WHEN }
+export const WORLD = { id: 'dunes', brief: BRIEF, step: 'terrain', madeAt: WHEN, changedAt: WHEN, archived: false }
+export const SUMMARY = { id: ROUND, world: 'dunes', name: 'Dunes · Blobs', step: 'terrain', savedBy: 'Claude Code', savedAt: WHEN, from: EARLIER, uses: [{ element: 'dunes', version: 1 }], still: null, check: null }
+export const VERSION = { world: 'dunes', number: 1, round: ROUND, madeAt: WHEN, shipping: 'not shipped', pullRequest: null }
+const LINK = 'https://github.com/brgv-io/brgv-io/pull/12'
+
+/** For each function: arguments that fit, arguments that do not, and an answer that fits. */
+export const SAMPLES = {
+  worlds_list: {
+    args: {},
+    bad: [{ archived: true }],
+    answer: { ok: true, worlds: [{ id: 'dunes', name: 'Dunes', line: 'A field of dunes at dusk.', still: PICTURE, step: 'terrain', changedAt: WHEN }, { id: 'salt-flats', name: 'Salt flats', line: '', still: null, step: 'terrain', changedAt: WHEN }] },
+  },
+  worlds_show: { args: { world: 'dunes' }, bad: [{}, { world: 'Dunes' }], answer: { ok: true, world: WORLD } },
+  worlds_create: { args: { name: 'Salt flats', description: '' }, bad: [{ name: '', description: '' }, { name: 'Salt flats' }, { name: 'Salt flats', description: '', id: 'salt' }], answer: { ok: true, world: { ...WORLD, id: 'salt-flats' } } },
+  worlds_brief: { args: { world: 'dunes', from: 3, name: 'Dunes', description: 'At dusk.' }, bad: [{ world: 'dunes', name: 'Dunes', description: '' }, { world: 'dunes', from: 0, name: 'Dunes', description: '' }], answer: { ok: true, brief: { ...BRIEF, revision: 4 } } },
+  worlds_archive: { args: { world: 'dunes' }, bad: [{ world: 7 }], answer: { ok: true, world: { ...WORLD, archived: true } } },
+  references_add: { args: { world: 'dunes', picture: BYTES }, bad: [{ world: 'dunes', picture: PICTURE }, { world: 'dunes', picture: { type: 'image/gif', data: 'R0lGODlh' } }], answer: { ok: true, picture: PICTURE, brief: BRIEF } },
+  references_remove: { args: { world: 'dunes', picture: PICTURE }, bad: [{ world: 'dunes', picture: 'dunes.png' }], answer: { ok: true, brief: { ...BRIEF, references: [], revision: 4 } } },
+  rounds_list: { args: { world: 'dunes' }, bad: [{}], answer: { ok: true, rounds: [SUMMARY, { ...SUMMARY, id: EARLIER, savedBy: 'Bhargav', from: null, still: PICTURE, check: { fps: 58, triangles: 131072, device: 'iPhone' } }] } },
+  rounds_show: { args: { world: 'dunes', round: ROUND }, bad: [{ world: 'dunes', round: 'latest' }], answer: { ok: true, round: { ...SUMMARY, record: RECORD } } },
+  rounds_save: {
+    args: { world: 'dunes', id: ROUND, name: 'Dunes · Blobs', step: 'terrain', from: EARLIER, record: RECORD },
+    bad: [{ world: 'dunes', name: 'Dunes · Blobs', step: 'terrain', from: null, record: RECORD }, { world: 'dunes', id: ROUND, name: 'Dunes · Blobs', step: 'camera', from: null, record: RECORD }, { world: 'dunes', id: ROUND, name: 'Dunes · Blobs', step: 'terrain', from: null, record: { ...RECORD, format: 2 } }],
+    answer: { ok: true, round: SUMMARY },
+  },
+  rounds_rename: { args: { world: 'dunes', round: ROUND, name: 'Taller crests' }, bad: [{ world: 'dunes', round: ROUND, name: '  ' }], answer: { ok: true, round: { ...SUMMARY, name: 'Taller crests' } } },
+  versions_make: { args: { world: 'dunes', round: ROUND, number: 1 }, bad: [{ world: 'dunes', round: ROUND }, { world: 'dunes', round: ROUND, number: 0 }], answer: { ok: true, version: VERSION } },
+  versions_list: { args: { world: 'dunes' }, bad: [{ world: '' }], answer: { ok: true, versions: [VERSION, { ...VERSION, number: 2, shipping: 'shipping', pullRequest: LINK }] } },
+  versions_shipping: { args: { world: 'dunes', number: 1, shipping: 'shipping', pullRequest: LINK }, bad: [{ world: 'dunes', number: 1, shipping: 'shipping', pullRequest: 'https://example.com/pull/12' }, { world: 'dunes', number: 1, shipping: 'sent', pullRequest: LINK }], answer: { ok: true, version: { ...VERSION, shipping: 'shipping', pullRequest: LINK } } },
+  library_list: {
+    args: {},
+    bad: [{ element: 'dunes' }],
+    answer: { ok: true, elements: [{ id: 'dunes', name: 'Dunes', version: 1, pruned: true }, { id: 'dunes', name: 'Dunes', version: 2, pruned: false, says: 'A made-up field of dunes.', places: ['terrain'], needs: [], gives: ['shape'], stages: [{ value: 'blobs', title: 'Blobs', says: 'Lay the blobs out.', controls: ['blobs.count'] }], settings: { type: 'object' }, defaults: { blobs: { count: 3 } } }] },
+  },
+  world_still: {
+    args: { source: { kind: 'round', world: 'dunes', round: ROUND }, view: { kind: 'top' } },
+    bad: [{ source: { kind: 'record' }, view: { kind: 'top' } }, { source: { kind: 'record', record: RECORD }, view: { kind: 'element', at: 0 } }, { source: { kind: 'draft' }, view: { kind: 'top' } }, { source: { kind: 'round', world: 'dunes', round: ROUND } }],
+    answer: { ok: true, picture: BYTES, numbers: { triangles: 131072, buildMs: 41.5, frameMs: 6.2 } },
+  },
+  pictures_show: { args: { name: PICTURE }, bad: [{ name: '../secrets.png' }, {}], answer: { ok: true, picture: BYTES } },
+  status_show: { args: {}, bad: [{ deep: true }], answer: { ok: true, since: WHEN, backup: { at: WHEN, ok: true, says: 'Copied the database and 212 pictures to both places.' }, restore: null } },
+}

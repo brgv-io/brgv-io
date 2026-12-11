@@ -28,6 +28,8 @@ role of the innermost package it is in (`@brgv/cli/roles`).
 | [`@brgv/motifs`](packages/motifs/README.md) (`packages/motifs`) | `design-system` | The pieces the 3D world is made of, as data the engine draws: the tile and the sand. |
 | [`@brgv/cards`](packages/cards/README.md) (`packages/cards`) | `design-system` | The layouts an agent writes for the 3D world (paths, platforms and terrain), and the world’s rules they keep. |
 | [`@brgv/loom`](packages/loom/README.md) (`packages/loom`) | `design-system` | The engine that draws the 3D world from data: it knows how to draw, not what. |
+| [`@brgv/world`](packages/world/README.md) (`packages/world`) | `design-system` | A 3D world as one record: its format and the check that holds it, the contract every element keeps, the land elements build, and the versions shipped to brgv.io. |
+| [`@brgv/api`](packages/api/README.md) (`packages/api`) | `design-system` | The menu of brgv.io’s server: every function it offers, with its arguments and its answer as Zod schemas, whether it is safe to repeat, what it writes, and who may call it. |
 | [`swatch`](apps/swatch/README.md) (`apps/swatch`) | `design-system` | The design system’s viewer: it draws every package’s items, and owns none. |
 | [`@brgv/item`](packages/item/README.md) (`packages/item`) | `rules` | The item contract: the shape every package gives its items in, what each kind of item is, and the check that holds a package to it. |
 | [`@brgv/cli`](packages/cli/README.md) (`packages/cli`) | `rules` | The brgv command: what an agent may do to the garden, and the checks its work must pass. |

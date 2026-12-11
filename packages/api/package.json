@@ -1,0 +1,32 @@
+{
+  "name": "@brgv/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The menu of brgv.io’s server: every function it offers, with its arguments and its answer as Zod schemas, whether it is safe to repeat, what it writes, and who may call it.",
+  "brgv": {
+    "role": "design-system"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./worlds": "./src/worlds.ts",
+    "./references": "./src/references.ts",
+    "./rounds": "./src/rounds.ts",
+    "./versions": "./src/versions.ts",
+    "./library": "./src/library.ts",
+    "./stills": "./src/stills.ts",
+    "./pictures": "./src/pictures.ts",
+    "./status": "./src/status.ts"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@brgv/world": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}
