@@ -1,9 +1,10 @@
 /* The element contract (W-015, W-016): what every element version in the library says about itself, and the check
    that holds it to that. The library is motifs' (`@brgv/motifs`, one folder per element, one per version inside),
    and motifs imports this, never the other way round. Nothing here draws: an element's drawing is its own, in its
-   own folder, and is added on the contract in the next slice of work. */
+   own folder, and a version only says where it is (`drawing`), so reading the contract never loads it. */
 import { z } from 'zod'
 import { controlsFor, oneSentence, type Control, type Item, type Step } from '@brgv/item'
+import type { Drawing } from './drawing.ts'
 import type { Land } from './land.ts'
 import { ELEMENT_ID, type Placed } from './record.ts'
 import { sentencesOf } from './sentences.ts'
@@ -28,9 +29,22 @@ export const LAYERS = {
 export type Layer = keyof typeof LAYERS
 
 /** One stage of making an element, as the item contract's `Step`: its value, its title, one line on what it makes,
- * and the paths of the settings that are its own. Every setting belongs to exactly one stage. A stage has no `pick`
- * yet: a picker's value would be a viewer's, and a record holds only the world. */
-export type Stage = Omit<Step, 'pick'>
+ * and the paths of the settings that are its own. Every setting belongs to exactly one stage: to its `controls`, or
+ * to one slot of its `pick`. */
+export interface Stage extends Omit<Step, 'pick'> {
+  readonly pick?: StagePick
+}
+
+/** When a stage sets the same few settings for each of several slots (a seed for each blob), one slot at a time: a
+ * viewer shows a picker, then only the picked slot's settings. Which slot is picked is the viewer's and is never in a
+ * record: a record holds every slot's settings, picked or not. */
+export interface StagePick {
+  /** What the picker is called, and one or two sentences on what it picks. */
+  readonly title: string
+  readonly says: string
+  /** For each slot, by its name, the paths of the settings that are that slot's, in order. Two slots or more. */
+  readonly slots: Readonly<Record<string, readonly string[]>>
+}
 
 /** What making an element gives. */
 export interface Made<Part = unknown> {
@@ -70,6 +84,9 @@ export interface ElementVersion<Settings = any, Part = unknown> {
    * nothing read from outside. With a `stage` (one of its stages' values) it is made only that far, to be seen
    * part-made; without one it is made whole, which is how a stack makes it. */
   make(settings: Settings, land: Land, stage?: string): Made<Part>
+  /** How its part is drawn: its drawing, loaded when first asked for, so reading the contract, checking a record and
+   * listing the library never load drawing code. The drawing is the version's own, in its own folder. */
+  drawing(): Promise<Drawing<Part>>
   /** The conversion step from the version before: that version's settings in, this version's out. Small and plain.
    * A first version has none. It is kept when this version is pruned (W-032). */
   from?(previous: Record<string, unknown>): Settings
@@ -171,43 +188,88 @@ export function elementProblems(version: ElementVersion): string[] {
       if (!text(stage.value) || !ELEMENT_ID.test(stage.value)) found.push(`${label}: the stage "${String(stage.value)}" must be named in lower case words and dashes.`)
       if (values.filter(value => value === stage.value).length > 1) found.push(`${label}: the stage "${stage.value}" is there twice.`)
       if (!text(stage.title) || !text(stage.says)) found.push(`${label}: the stage "${stage.value}" needs a title and a one-line says.`)
-      if ('pick' in stage) found.push(`${label}: the stage "${stage.value}" has a pick, which an element's stages do not have.`)
       for (const path of stage.controls ?? []) if (!paths.includes(path)) found.push(`${label}: the stage "${stage.value}" lists "${path}", which is not one of its settings.`)
+      if (stage.pick !== undefined) found.push(...pickProblems(stage.pick, `${label}: the stage "${stage.value}"`, paths))
     }
-    const staged = stages.flatMap(stage => stage.controls ?? [])
+    const staged = stages.flatMap(stage => [...(stage.controls ?? []), ...slotsOf(stage.pick).flatMap(([, slot]) => slot)])
     for (const path of paths) if (staged.filter(each => each === path).length !== 1) found.push(`${label}: the setting "${path}" must belong to exactly one stage.`)
   }
 
   if (typeof version.make !== 'function') found.push(`${label}: it needs make: how it is made from its settings and the land so far.`)
+  if (typeof version.drawing !== 'function') found.push(`${label}: it needs drawing: where its drawing is, to load when it is drawn.`)
   if (version.version === 1 && version.from) found.push(`${label}: a first version has no conversion step.`)
   if (version.version > 1 && typeof version.from !== 'function') found.push(`${label}: it needs its conversion step, from: v${version.version - 1}'s settings in, its own out.`)
   return [...new Set(found)]
 }
 
+/** A pick's slots, each with its settings' paths; none when there is no pick, or it is not in the shape of one. */
+const slotsOf = (pick: StagePick | undefined): [string, readonly string[]][] =>
+  typeof pick?.slots === 'object' && pick.slots !== null ? Object.entries(pick.slots).map(([name, slot]) => [name, Array.isArray(slot) ? slot : []]) : []
+
+/** What is wrong with a stage's pick: `where` names the stage, `paths` are the element's settings. */
+function pickProblems(pick: StagePick, where: string, paths: readonly string[]): string[] {
+  const found: string[] = []
+  if (typeof pick !== 'object' || pick === null) return [`${where} has a pick that is not an object: a title, a says and its slots.`]
+  if (!text(pick.title)) found.push(`${where} has a pick with no title.`)
+  if (!text(pick.says) || pick.says.split(/(?<=[.!?])\s+/).length > 2) found.push(`${where} has a pick that needs a says of one or two sentences.`)
+  const slots = slotsOf(pick)
+  if (slots.length < 2) found.push(`${where} has a pick with fewer than two slots: a pick chooses one of several.`)
+  for (const [name, slot] of slots) {
+    if (!KEY.test(name)) found.push(`${where} has a slot "${name}", which must be named in letters and digits only.`)
+    if (slot.length === 0) found.push(`${where} has a slot "${name}" with no settings.`)
+    for (const path of slot) if (!paths.includes(path)) found.push(`${where} lists "${path}" in its slot "${name}", which is not one of its settings.`)
+  }
+  return found
+}
+
 /** A new placing of an element version, with its defaults: what "+ Add element" adds to Terrain. */
 export const placed = (version: ElementVersion): Placed => ({ element: version.id, version: version.version, settings: structuredClone(version.defaults) })
 
-/** What an element version's swatch item holds: the stage shown, which is the viewer's, and the settings. */
+/** What an element version's swatch item holds: a placing of the version, as a record holds one (its id, its version
+ * and its settings), and what is the viewer's and never in a record: the stage shown, and for each stage with a pick,
+ * by the stage's value, the slot picked. */
 export interface ElementData<Settings = any> {
+  readonly element: string
+  readonly version: number
   readonly stage: string
+  readonly picked?: Readonly<Record<string, string>>
   readonly settings: Settings
 }
 
 /** An element version as a swatch item (W-015): its settings as the item's controls and its stages as the item's
  * `steps`, so swatch shows its page with its own stepper. The stage shown is the item's `stage` control; the settings
- * sit under `settings`, so a control's path is `settings.` and the setting's own. Give it a version that keeps the
- * contract. */
+ * sit under `settings`, so a control's path is `settings.` and the setting's own. A stage's pick becomes the step's:
+ * its picker is the control `picked.` and the stage's value, a list of the slots' names. Give it a version that keeps
+ * the contract. */
 export function itemOf<Settings>(version: ElementVersion<Settings>): Item<ElementData<Settings>> {
-  const data: ElementData<Settings> = { stage: version.stages[0]!.value, settings: version.defaults }
+  const picking = version.stages.filter(each => each.pick)
+  const data: ElementData<Settings> = {
+    element: version.id,
+    version: version.version,
+    stage: version.stages[0]!.value,
+    ...(picking.length ? { picked: Object.fromEntries(picking.map(each => [each.value, Object.keys(each.pick!.slots)[0]!])) } : {}),
+    settings: version.defaults,
+  }
   const stage = z.enum(version.stages.map(each => each.value) as [string, ...string[]]).meta({ title: 'Stage', description: `Which stage of making ${version.name} is shown.` })
+  const pickers = picking.map(each => [`picked.${each.value}`, z.enum(Object.keys(each.pick!.slots) as [string, ...string[]]).meta({ title: each.pick!.title, description: each.pick!.says })] as const)
   const settings = settingsOf(version).map(({ path, control }) => [`settings.${path}`, control as Control] as const)
+  const under = (paths: readonly string[]) => paths.map(path => `settings.${path}`)
   return {
     id: `${version.id}/v${version.version}`,
     name: labelOf(version),
     kind: 'element',
     says: version.says,
     data,
-    controls: controlsFor(data, { stage, ...Object.fromEntries(settings) }),
-    steps: { control: 'stage', steps: version.stages.map(each => ({ ...each, controls: each.controls.map(path => `settings.${path}`) })) },
+    controls: controlsFor(data, { stage, ...Object.fromEntries(pickers), ...Object.fromEntries(settings) }),
+    steps: {
+      control: 'stage',
+      steps: version.stages.map(each => ({
+        value: each.value,
+        title: each.title,
+        says: each.says,
+        controls: under(each.controls),
+        ...(each.pick ? { pick: { control: `picked.${each.value}`, controls: Object.fromEntries(Object.entries(each.pick.slots).map(([name, slot]) => [name, under(slot)])) } } : {}),
+      })),
+    },
   }
 }

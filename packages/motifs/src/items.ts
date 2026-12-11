@@ -1,6 +1,8 @@
 import { controlsFor, z, type Item } from '@brgv/item'
 import { SAND_CRESTS, SAND_SURFACES } from '@brgv/loom'
 import { TILE_SWATCHES } from '@brgv/thread'
+import { isPruned, itemOf } from '@brgv/world'
+import { LIBRARY } from './library.ts'
 import { SAND_FIELD, SAND_LIGHTS } from './sand/sand.ts'
 import { TILE } from './tile/tile.ts'
 
@@ -40,4 +42,7 @@ export const items: readonly Item[] = [
       'light.swatch': z.enum(SAND_LIGHTS).meta({ title: 'Light colour', description: 'The light’s colour, one of the brand’s own.' }),
     }),
   },
+  // The world's elements (W-015): each version is an item, its settings its controls and its stages its stepper. A
+  // pruned version has only its numbers left, so it has no page.
+  ...LIBRARY.flatMap(version => (isPruned(version) ? [] : [itemOf(version)])),
 ]

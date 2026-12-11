@@ -10,11 +10,12 @@ The World Building Lab builds brgv's 3D worlds from a library of elements. This 
 rests on. The lab, the `brgv` command and brgv.io's server all read a world with this same code, so they cannot
 disagree about what a world is.
 
-So far it holds shapes and checks only: Zod schemas, types, and functions that answer in plain sentences. Nothing
-here draws, and nothing here talks to a server. Drawing a record comes next, in this package, on top of these shapes.
+Its main entry holds shapes and checks: Zod schemas, types, and functions that answer in plain sentences. It needs
+only Zod and the item contract (`@brgv/item`), and never loads three.js. Drawing a record is its own entry,
+`@brgv/world/draw` (below), which draws through loom (`@brgv/loom`). Nothing here talks to a server.
 
-It needs only Zod and the item contract (`@brgv/item`). It does not import the library: `@brgv/motifs` holds the
-elements and imports this package, so whoever checks a record hands the library in.
+It does not import the library: `@brgv/motifs` holds the elements (as `LIBRARY`) and imports this package, so whoever
+checks or draws a record hands the library in.
 
 ## The record
 
@@ -83,6 +84,7 @@ A version is frozen when it merges; a change after that is a new version. Each v
 | What it needs and gives | `needs` and `gives`, from the four below |
 | How it is made | `make(settings, land, stage?)` gives its part and the land as it leaves it |
 | How to come from the version before | `from(previous)`: that version's settings in, its own out. v1 has none |
+| Where its drawing is | `drawing()`: loads its own drawing (`Drawing` in `src/drawing.ts`) when it is drawn, and not before |
 
 **Settings are controls.** Every leaf of the settings is a control as the item contract means one: a number with a
 range and a step, or one of a list, with a title and a says. So the same schema checks a record, draws the lab's
@@ -90,7 +92,15 @@ controls, and tells an agent what it can set. A setting is named by its path, su
 
 **Stages are item steps.** Every setting belongs to exactly one stage. `itemOf(version)` gives the version as a
 swatch item, its settings as the item's controls and its stages as the item's `steps`, so swatch shows it with its own
-stepper. A stage has no `pick` yet.
+stepper.
+
+**A stage may have a picker.** When an element has several of one thing, each with its own settings (Dunes v1 has
+six blobs, each with its own seed), the stage says so with `pick`: a title, one line on what is picked, and `slots`,
+each slot's name and the settings that are its own. The item gets a picker control, `picked.` and the stage's value,
+and its step a `pick` (the item contract's), so the controls show only the picked slot's settings. Which slot is
+picked is the viewer's: it is never in the record, and the settings schema refuses it. A slot's settings belong to
+that stage like its other settings. The item's data is `ElementData`: the element's id and version, the stage shown,
+the slot picked in each picking stage, and the settings.
 
 **What an element does to the land** decides where it may come in Terrain's stack:
 
@@ -105,7 +115,11 @@ An element that needs a layer must come after one that gives it.
 
 **The same settings always give the same result.** `make` uses seeds, never chance, and reads nothing from outside.
 With a stage it makes the element only that far, to be seen part-made. Its part is plain data; drawing that part is
-the element's own, in its own folder, and is not in this contract yet.
+the element's own, in its own folder: `drawing()` loads it. A drawing draws a part on a stage loom opened and gives
+back what it drew, how many triangles that is, how far it reaches and how high it stands, from where it asks to be
+seen first, and `update`, which takes another part of the same stage as a change of numbers where it can. It is
+handed the land before it and after it, the colour of each role, whether it is seen from above or across, and the
+slot picked. Nothing it draws moves by itself.
 
 **Pruning.** An old version that no shipped world uses is pruned: its drawing code and its schema go. What stays is
 its name, its number and its conversion step (`Pruned`), so a round that used it can say what it needs and can still
@@ -125,6 +139,32 @@ A land answers one question, for everything that comes after Terrain (`Land` in 
 
 Places are in metres, x and y on the ground and z up, as loom lays them. `FLAT` is the land before any element.
 `landOf(height)` makes a land from heights alone and works the slope out from them.
+
+## The stack
+
+`stack(record, library, shown?)` makes Terrain's elements in Terrain's order, each handed the land as those before
+it left it, and gives back what each made (`laid`: its place, version, part, and the land before and after it), the
+land as the last left it, and whether anything shaped it. It runs the check first, and a record that fails is refused
+in the check's own sentences. `shown` is one placed element at one of its stages: at its last stage the whole world is
+made; at an earlier one the element is made only that far and is the only one laid, on the land those before it left
+(they are made for their land, but are not seen), and those after it are not made.
+
+## Drawing a record
+
+`drawWorld(stage, record, library, { colourOf, shown?, seen?, picked? })`, from `@brgv/world/draw`, draws a record on
+a stage loom opened: the stack's parts, each by its own element's drawing, in the stack's order. Where nothing drawn
+shapes the land it draws a level land, and where nothing fills the air loom's neutral light. An element shown by
+itself at an early stage is first seen from where its drawing asks (Dunes v1's blobs from straight above), anything
+else across the land. The same record always draws the same picture.
+
+It answers `{ ok, world }`, or `{ ok: false, problems }` for a record that fails the check. The world says its land,
+reach, height, triangles and how long it took to build; `look('above')` or `look(angle)` places the camera (the angle
+is a viewing aid, never the record's); `update(record, options)` draws a change, handing each part that is already
+there its new numbers and drawing again only what cannot take them; `dispose()` takes it all off the stage.
+
+`test/same-picture.mjs` draws a world of Dunes v1 under Sky v1 three times on WebGPU and on WebGL 2 and compares the
+pictures pixel by pixel, and measures what it costs. It needs a browser, so it is not one of the tests; how to run it
+is at its top.
 
 ## Shipped versions
 
@@ -146,16 +186,23 @@ holds a file to its shape, its place, and the library. Nothing is shipped yet.
 |---|---|
 | `src/record.ts` | Record format 1, placed elements, the conversion steps and `convert` |
 | `src/check.ts` | The record's check |
-| `src/element.ts` | The element contract, its check, and an element version as a swatch item |
+| `src/element.ts` | The element contract, its check, a stage's picker, and an element version as a swatch item |
+| `src/drawing.ts` | What an element's drawing is: its types only |
+| `src/stack.ts` | The stack: Terrain's elements made in order, each on the land the ones before left |
+| `src/draw.ts` | Drawing a record on a stage: the `@brgv/world/draw` entry |
 | `src/library.ts` | A library as a list of versions, its check, and the library in plain values |
 | `src/land.ts` | The land: height and slope at a point |
 | `src/world.ts` | A world's id, its Brief, a stored picture's name, and the steps a world is built in |
 | `src/shipped.ts` | A shipped version's file, where it lives, and its check |
 | `src/sentences.ts` | A failed Zod parse as plain sentences |
 | `shipped/` | The shipped versions. Empty so far |
-| `test/library.ts` | A library made up for the tests. The real elements are motifs' |
+| `test/library.ts` | A library made up for the tests, with made-up drawings. The real elements are motifs' |
+| `test/stage.mjs` | A stage for the drawing's tests: loom's three.js and a real scene, with no GPU |
+| `test/same-picture.mjs` | The same record, the same picture, in a browser; and what a world costs to draw |
 
 ## Tests
 
 `pnpm --filter @brgv/world test`. They hold a record that passes, one failing case for every sentence the check
-says, the conversion steps on a made-up older format, the element contract, and the shipped folder's shape.
+says, the conversion steps on a made-up older format, the element contract and a stage's picker, the stack's order, the
+drawing's order and what it fills in (on a stage with no GPU), that the main entry never reaches three.js, and the
+shipped folder's shape.

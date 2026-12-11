@@ -20,6 +20,7 @@
     "@brgv/loom": "workspace:*",
     "@brgv/motifs": "workspace:*",
     "@brgv/thread": "workspace:*",
+    "@brgv/world": "workspace:*",
     "lucide-react": "1.86.0",
     "next": "16.5.0",
     "react": "19.3.1",
