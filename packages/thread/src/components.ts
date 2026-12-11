@@ -51,11 +51,13 @@ export const COMPONENTS = {
   'radio-group': { name: 'Radio group', group: 'Inputs', says: 'One choice from a short list, all in view.' },
   switch: { name: 'Switch', group: 'Inputs', says: 'On or off, taking effect at once.' },
   slider: { name: 'Slider', group: 'Inputs', says: 'Drag a thumb to pick a number, or two for a range.' },
+  controls: { name: 'Controls', group: 'Inputs', says: 'A row for each thing that can be changed in an item, drawn from its controls: sliders, lists and colours.' },
   select: { name: 'Select', group: 'Inputs', says: 'One of a list, opened from a button.' },
   'native-select': { name: 'Native select', group: 'Inputs', says: 'One of a list, opened as the device’s own list.' },
   combobox: { name: 'Combobox', group: 'Inputs', says: 'One or several of a list, found by typing.' },
   calendar: { name: 'Calendar', group: 'Inputs', says: 'A month of days to pick one, several or a range.' },
 
+  workbench: { name: 'Workbench', group: 'Layout', says: 'A page to look at one thing and change it: the thing in a frame, its controls beside it.', choices: { side: pick('Side', 'Which side the frame stands on, on a large screen.', 'left', 'right') } },
   card: { name: 'Card', group: 'Layout', says: 'A framed block with a header, content and a footer.' },
   separator: { name: 'Separator', group: 'Layout', says: 'A thin line between things, across or upright.' },
   'aspect-ratio': { name: 'Aspect ratio', group: 'Layout', says: 'Holds a box at a fixed shape, whatever its width.' },
@@ -91,6 +93,7 @@ export const COMPONENTS = {
   direction: { name: 'Direction', group: 'Layout', says: 'Tells components which way the words read.', choices: { dir: pick('Direction', 'Which way the words read: left to right, or right to left.', 'ltr', 'rtl') } },
 
   tabs: { name: 'Tabs', group: 'Navigation', says: 'Switches between views that share one place.', choices: { orientation } },
+  stepper: { name: 'Stepper', group: 'Navigation', says: 'The steps a thing is made in, in order: press one to go to it, or go one back or on.', choices: { size: pick('Size', 'Default for a page’s own steps; small for the steps of one part inside a step.', 'default', 'sm') } },
   breadcrumb: { name: 'Breadcrumb', group: 'Navigation', says: 'A trail of links showing where this page sits.' },
   pagination: { name: 'Pagination', group: 'Navigation', says: 'Links for moving between the pages of a long list.' },
   'navigation-menu': { name: 'Navigation menu', group: 'Navigation', says: 'A bar of links, some opening a panel of more links.' },

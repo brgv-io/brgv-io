@@ -49,6 +49,14 @@ Every component is in `src/ui` (with `src/hooks` and `src/lib`), so the viewer a
 
 Each component has a row in `src/components.ts` (its name, its group in the viewer, one line on what it is, and what its demo lets a viewer change) and a demo of the same file name in `src/demos`; a test fails if either is missing. A component item's data is `{ component: '<file>' }` plus those choices. Adding or updating one is under Upkeep below.
 
+### The parts of a page that changes one thing
+
+Three components make the page that shows one thing and lets it be changed. swatch builds every item's page from them, and the World Building Lab builds a world's page from them, so the two never drift apart. They are thread's own, not the CLI's.
+
+- `Workbench` (`ui/workbench`): the page. The thing is drawn in a bordered frame, with its controls in a column beside it on a large screen and under it on a small one, where the frame stays pinned. The frame stands at the left, or at the right with `side="right"`. `lead` is what leads the column, such as a title row and the steps; `tools` is what belongs to the frame, such as playback; `below` is what comes after, such as the docs. The frame's own settings, speed and zoom, sit behind a button in its corner: they change what the frame shows and nothing else. It is the page's contents, not the page: the app puts it in what scrolls.
+- `Stepper` (`ui/stepper`): the steps a thing is made in, in order, as the item contract's `Step`s. `dense` is for many steps in a narrow row, `size="sm"` for the steps of one part inside a larger step, and `soon` names the steps that are not built yet.
+- `Controls` (`ui/controls`): a row for each thing that can be changed, drawn from the item contract's fields (`fieldsOf` in `@brgv/item`): a slider for a number, a list, or swatches for a colour role. It keeps no value itself, so the controls and what they change never disagree.
+
 ## The item contract and docs
 
 thread's `items` and `docs` follow the item contract every package swatch shows follows: `Item`, `Package` and `Docs`
@@ -237,3 +245,4 @@ Then run the four rule tests, and `pnpm --filter @brgv/thread build` to remake `
 - 2026-12-03, Claude, when Bhargav handed over the system's upkeep: the row size. Change freely.
 - 2026-12-11, Bhargav: the wheel menu opens from a menu button, every level down to the item on screen; pointing at it opens nothing, because opening on hover was uncomfortable. Closed, the button stands in the selected row of the level it keeps, outlined like the lens, its left edge where the level's words begin: the selected entry moves aside to stand just right of it, and turning the wheel brings the next entry beside it. Open, the button is gone and the bar takes its place; Escape or a press outside closes it. Claude's calls with it: with no level kept (narrower screens) the closed menu is the button alone, an open menu stays open when the cursor leaves, pressing an item closes it, pressing the button opens at the entry the kept wheel was turned to, focus moves from the button into the menu and back, and search stands at the bottom of the left edge.
 - 2026-12-11, Bhargav: on every level the entry in focus stands apart from the entries above and below it, with more room than the rest of the list. Claude's call with it: a quarter of the control height on each side (`--rest-room`), twice the room there was, so 20 px between the lens and the words next to it.
+- 2026-12-11, Bhargav (the World Building Lab's W-022): `Workbench`, `Stepper` and `Controls` move here from swatch, so the lab and swatch share them. Claude's calls with the move, each his to change: `Workbench` no longer brings swatch's page with it, so an app puts it in its own scrolling page and gives its width with `className`; its name is optional and `lead` takes its place for a page with a title row; `side` puts the frame at the right, for the lab only so far; `Stepper` gains the small size and the steps marked Next.

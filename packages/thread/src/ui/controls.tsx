@@ -1,7 +1,9 @@
+'use client'
 import { useEffect, useState } from 'react'
 import { Info } from 'lucide-react'
 import type { Field, Limits } from '@brgv/item'
-import { colourOf, colours } from '@brgv/thread'
+import { colourOf } from '../colour.ts'
+import { colours } from '../tokens.ts'
 import { Button } from '@brgv/thread/ui/button'
 import { Label } from '@brgv/thread/ui/label'
 import { RadioGroup, RadioGroupItem } from '@brgv/thread/ui/radio-group'
@@ -13,11 +15,15 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@brgv/
 type Props = {
   /** Names the group for screen readers. */
   label: string
+  /** The controls to draw, in order: each a number in a range or one of a list, at its path (`fieldsOf` in `@brgv/item`). */
   fields: Field[]
+  /** Each control's value now, by its path. */
   values: Record<string, unknown>
   /** How far each number control can go now, by the item's rules, when it has any. */
   limits?: Readonly<Record<string, Limits>>
+  /** Called with a control's path and its new value when it is changed. */
   onChange: (path: string, value: number | string) => void
+  /** Called when the Reset button is pressed. */
   onReset: () => void
   /** What the item is called where its defaults live, e.g. `motifs/tile`; given, a Copy settings button copies the
    * values that differ from their defaults as a note asking for them to become the defaults. */
@@ -36,41 +42,48 @@ export function settingsNote(name: string, fields: Field[], values: Record<strin
   return `Make these the defaults for ${name}:\n${JSON.stringify(changed, null, 2)}`
 }
 
-/** A compact row for each field, in as many columns as fit (one in a narrow column), and a button that puts every value back.
+/** The controls of an item, drawn from its fields: a compact row for each, in as many columns as fit (one in a narrow
+ * column), and a button that puts every value back. It keeps no value itself: what it shows is `values`, and a change
+ * is handed back with `onChange`, so the controls and what they change never disagree.
  * When the item sorts its controls into groups, each group is a tab, in the order its first control comes, and the
  * controls in no group sit above the tabs. The tab picked stays as the item changes, while the item has it. */
-export function Controls({ label, fields, values, limits = {}, onChange, onReset, copyAs, copyFields, resetLabel = 'Reset' }: Props) {
+export function Controls({ label, fields, values, limits = {}, onChange, onReset, copyAs, copyFields, resetLabel = "Reset" }: Props) {
   const groups = [...new Set(fields.flatMap(field => (field.group ? [field.group] : [])))]
   const [picked, pick] = useState<string>()
   const tab = picked && groups.includes(picked) ? picked : groups[0]
-  const rows = (list: Field[]) => (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-x-8">
-      {list.map(field => <FieldControl key={field.path} field={field} value={values[field.path]} limits={limits[field.path]} onChange={value => onChange(field.path, value)} />)}
-    </div>
-  )
+  const row = { values, limits, onChange }
   const loose = fields.filter(field => !field.group)
   return (
     <TooltipProvider delayDuration={150}>
-    <fieldset className="flex min-w-0 flex-col gap-5 border-t">
-      <legend className="sr-only">{label}</legend>
-      {!groups.length && rows(fields)}
-      {groups.length > 0 && (
-        <>
-          {loose.length > 0 && rows(loose)}
-          <Tabs value={tab} onValueChange={pick} className="gap-0">
-            <TabsList aria-label={`${label}, by group`} className="w-full">
-              {groups.map(group => <TabsTrigger key={group} value={group}>{group}</TabsTrigger>)}
-            </TabsList>
-            {groups.map(group => <TabsContent key={group} value={group}>{rows(fields.filter(field => field.group === group))}</TabsContent>)}
-          </Tabs>
-        </>
-      )}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="outline" onClick={onReset}>{resetLabel}</Button>
-        {copyAs && <CopySettings note={() => settingsNote(copyAs, copyFields ?? fields, values)} />}
-      </div>
-    </fieldset>
+      <fieldset data-slot="controls" className="flex min-w-0 flex-col gap-5 border-t">
+        <legend className="sr-only">{label}</legend>
+        {!groups.length && <Rows fields={fields} {...row} />}
+        {groups.length > 0 && (
+          <>
+            {loose.length > 0 && <Rows fields={loose} {...row} />}
+            <Tabs value={tab} onValueChange={pick} className="gap-0">
+              <TabsList aria-label={`${label}, by group`} className="w-full">
+                {groups.map(group => <TabsTrigger key={group} value={group}>{group}</TabsTrigger>)}
+              </TabsList>
+              {groups.map(group => <TabsContent key={group} value={group}><Rows fields={fields.filter(field => field.group === group)} {...row} /></TabsContent>)}
+            </Tabs>
+          </>
+        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="outline" onClick={onReset}>{resetLabel}</Button>
+          {copyAs && <CopySettings note={() => settingsNote(copyAs, copyFields ?? fields, values)} />}
+        </div>
+      </fieldset>
     </TooltipProvider>
+  )
+}
+
+/** A row for each field, in as many columns as fit. */
+function Rows({ fields, values, limits, onChange }: { fields: Field[] } & Required<Pick<Props, 'values' | 'limits' | 'onChange'>>) {
+  return (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-x-8">
+      {fields.map(field => <FieldControl key={field.path} field={field} value={values[field.path]} limits={limits[field.path]} onChange={value => onChange(field.path, value)} />)}
+    </div>
   )
 }
 

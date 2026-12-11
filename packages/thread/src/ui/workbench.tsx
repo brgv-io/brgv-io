@@ -1,96 +1,108 @@
 'use client'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { Settings2 } from 'lucide-react'
+import { cn } from 'cn'
 import { Button } from '@brgv/thread/ui/button'
 import { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger } from '@brgv/thread/ui/popover'
 import { ScrollArea, ScrollBar } from '@brgv/thread/ui/scroll-area'
 import { ToggleGroup, ToggleGroupItem } from '@brgv/thread/ui/toggle-group'
-import { Page } from '@/components/Page'
-import { COLUMN, SIDE, TEXT } from '@/lib/column'
 
 type Props = {
   /** What is looked at: drawn in the frame. */
   children: ReactNode
-  /** The page's name, its heading. */
-  name: string
+  /** The page's name, its heading. A page that names itself another way, as in `lead`, leaves it out. */
+  name?: string
   /** What it is, in a line or two under the name. */
   says?: ReactNode
+  /** What leads the column, above the name: a title row, the steps. On a small screen it stays pinned under the frame. */
+  lead?: ReactNode
   /** What changes what the frame shows, given: the controls, beside the frame or under it. */
   controls?: ReactNode
   /** What belongs to the frame itself, such as playback: right under it, and kept in view with it on a large screen. */
   tools?: ReactNode
   /** What comes after, the full width of the page, such as the docs. */
   below?: ReactNode
+  /** Which side the frame stands on, on a large screen, when it has controls beside it. */
+  side?: 'left' | 'right'
+  /** Classes for the page's width, to keep clear of what stands beside it. */
+  className?: string
 }
 
+/** The page's width: a reading column on a small screen, and room for the frame to grow on a large one. */
+const WIDTH = 'mx-auto w-full max-w-3xl px-4 sm:px-8 lg:max-w-[96rem]'
+
 /** A page to look at one thing and change it: the thing drawn in a bordered frame, its name, its controls, and below
- * them anything else, such as its docs. It is every item's page in swatch, and any page made like one.
+ * them anything else, such as its docs. It is every item's page in swatch, a world's page in the lab, and any page made
+ * like one. It is the page's contents, not the page: put it in what scrolls, as tall as the screen.
  *
  * With controls, the frame stays in view while they are changed: pinned at the top on a small screen, with the
- * controls going under it, and on a large one standing at the left, as tall as the screen, with the name and the
+ * controls going under it, and on a large one standing at one side (`side`), as tall as the screen, with the name and the
  * controls in a column beside it. What belongs to the frame (`tools`) sits under it: in view with it on a large screen,
- * and scrolling with the controls on a small one, so the pinned frame stays small. Without controls, the page is one column: the frame, then the name. The page keeps clear of
- * the navigation's bar (`--bar`).
+ * and scrolling with the controls on a small one, so the pinned frame stays small. What leads the column (`lead`) stays
+ * pinned under the frame on a small screen. Without controls, the page is one column: the frame, then the name.
  *
  * The frame has settings of its own, behind a button in its top right corner (`FrameSettings`): it can be zoomed, to
  * look up close (`Zoom`), and slowed, to watch motion (`useSlow`). They change nothing but what the frame shows, and
  * live here only; nothing is saved. */
-export function Workbench({ children, name, says, controls, tools, below }: Props) {
+export function Workbench({ children, name, says, lead, controls, tools, below, side = "left", className }: Props) {
+  const right = side === 'right'
+  return (
+    <div data-slot="workbench" data-side={controls ? side : undefined} className="flex flex-1 flex-col">
+      {controls ? (
+        <div className={cn(WIDTH, '[--frame:clamp(10rem,40svh,22rem)] lg:grid lg:items-start lg:gap-8', right ? 'lg:grid-cols-[minmax(20rem,24rem)_minmax(0,1fr)] 2xl:grid-cols-[28rem_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)] 2xl:grid-cols-[minmax(0,1fr)_28rem]', className)}>
+          {/* On a small screen this column is no box of its own, so the frame stays pinned all down the page. */}
+          <div className={cn('contents lg:sticky lg:top-0 lg:flex lg:h-svh lg:flex-col lg:gap-4 lg:py-8', right && 'lg:col-start-2 lg:row-start-1')}>
+            <div data-pinned className="sticky top-0 z-20 bg-background pt-4 pb-3 sm:pt-8 lg:static lg:z-auto lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:p-0">
+              <Frame className="h-(--frame) lg:h-auto lg:min-h-0 lg:flex-1">{children}</Frame>
+            </div>
+            {tools && <div className="pt-2 lg:pt-0">{tools}</div>}
+          </div>
+          <div className={cn('flex min-w-0 flex-col gap-8 pt-5 lg:pt-8', right && 'lg:col-start-1 lg:row-start-1')}>
+            {/* Under the pinned frame, which is the frame's height and the room above and below it. */}
+            {lead && <div data-lead className="sticky top-[calc(var(--frame)+1.75rem)] z-20 bg-background pb-3 sm:top-[calc(var(--frame)+2.75rem)] lg:static lg:z-auto lg:pb-0">{lead}</div>}
+            {(name || says) && <header><Heading name={name} says={says} /></header>}
+            {controls}
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className={cn(WIDTH, 'pt-4 sm:pt-8', className)}>
+            <Frame className="h-[clamp(16rem,60svh,24rem)] sm:h-[clamp(20rem,60svh,28rem)] lg:h-[clamp(24rem,60svh,40rem)] 2xl:h-[clamp(28rem,65svh,60rem)]">{children}</Frame>
+            {tools && <div className="pt-4">{tools}</div>}
+          </div>
+          {/* Text under the frame keeps a reading width, on the frame's left edge. */}
+          {(name || says) && <header className={cn(WIDTH, 'pt-8 *:max-w-3xl', className)}><Heading name={name} says={says} /></header>}
+        </>
+      )}
+      {below}
+    </div>
+  )
+}
+
+/** The page's name and what it is. */
+function Heading({ name, says }: Pick<Props, 'name' | 'says'>) {
+  return (
+    <>
+      {name && <h1 className="type-heading">{name}</h1>}
+      {says && <p className="type-body wrap-anywhere text-muted-foreground">{says}</p>}
+    </>
+  )
+}
+
+/** The frame: what is looked at, in a bordered box, with the frame's own settings in its top right corner. */
+function Frame({ className, children }: { className: string; children: ReactNode }) {
   const [zoom, setZoom] = useState(1)
   const [slow, setSlow] = useState(1)
   const frame = useRef<HTMLElement>(null)
   useSlow(frame, slow)
-
-  const inside = (
-    <>
+  return (
+    <section ref={frame} aria-label="Preview" style={{ '--slow': slow } as CSSProperties} className={cn('relative grid grid-rows-[minmax(0,1fr)] overflow-clip rounded-xl border', className)}>
       <Zoom zoom={zoom}>{children}</Zoom>
       <FrameSettings changed={[slow !== 1 && `${SPEEDS.find(o => o.value === slow)?.name} speed`, zoom !== 1 && `${zoom}× zoom`].filter(Boolean).join(' · ') || undefined}>
         <FrameSetting name="Speed" value={slow} onChange={setSlow} options={SPEEDS} />
         <FrameSetting name="Zoom" value={zoom} onChange={setZoom} options={ZOOMS} />
       </FrameSettings>
-    </>
-  )
-  const frameProps = { ref: frame, 'aria-label': 'Preview', style: { '--slow': slow } as CSSProperties }
-  const heading = (
-    <>
-      <h1 className="type-heading">{name}</h1>
-      {says && <p className="type-body wrap-anywhere text-muted-foreground">{says}</p>}
-    </>
-  )
-
-  return (
-    <Page>
-      <div className="flex flex-1 flex-col">
-        {controls ? (
-          <div className={`${SIDE} lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)] lg:items-start lg:gap-8 2xl:grid-cols-[minmax(0,1fr)_28rem]`}>
-            {/* On a small screen this column is no box of its own, so the frame stays pinned all down the page. */}
-            <div className="contents lg:sticky lg:top-0 lg:flex lg:h-svh lg:flex-col lg:gap-4 lg:py-8">
-              <div data-pinned className="sticky top-0 z-20 bg-background pt-4 pb-3 sm:pt-8 lg:static lg:z-auto lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:p-0">
-                <section {...frameProps} className="relative grid h-[clamp(10rem,40svh,22rem)] grid-rows-[minmax(0,1fr)] overflow-clip rounded-xl border lg:h-auto lg:min-h-0 lg:flex-1">
-                  {inside}
-                </section>
-              </div>
-              {tools && <div className="pt-2 lg:pt-0">{tools}</div>}
-            </div>
-            <div className="flex min-w-0 flex-col gap-8 pt-5 lg:pt-8">
-              <header>{heading}</header>
-              {controls}
-            </div>
-          </div>
-        ) : (
-          <>
-            <div className={`${COLUMN} pt-4 sm:pt-8`}>
-              <section {...frameProps} className="relative grid h-[clamp(16rem,60svh,24rem)] grid-rows-[minmax(0,1fr)] overflow-clip rounded-xl border sm:h-[clamp(20rem,60svh,28rem)] lg:h-[clamp(24rem,60svh,40rem)] 2xl:h-[clamp(28rem,65svh,60rem)]">
-                {inside}
-              </section>
-              {tools && <div className="pt-4">{tools}</div>}
-            </div>
-            <header className={`${COLUMN} ${TEXT} pt-8`}>{heading}</header>
-          </>
-        )}
-        {below}
-      </div>
-    </Page>
+    </section>
   )
 }
 

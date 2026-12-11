@@ -1,14 +1,16 @@
 'use client'
 import { useMemo, useState } from 'react'
 import { fieldsOf, limitsOf, stepControls, valueAt, withValues, type Docs as ItemDocs, type Field } from '@brgv/item'
-import { Controls } from '@/components/Controls'
+import { Controls } from '@brgv/thread/ui/controls'
+import { Stepper } from '@brgv/thread/ui/stepper'
+import { Workbench } from '@brgv/thread/ui/workbench'
 import { Docs } from '@/components/Docs'
-import { Stepper } from '@/components/Stepper'
-import { Workbench } from '@/components/Workbench'
+import { Page } from '@/components/Page'
 import { PLAYGROUNDS, RENDERERS } from '@/components/renderers'
+import { COLUMN, SIDE } from '@/lib/column'
 import { findItem } from '@/lib/items'
 
-/** An item's page: the item drawn in a `Workbench`'s frame, with its name, its controls, and its docs when its package
+/** An item's page: the item drawn in the frame of thread's `Workbench`, with its name, its controls, and its docs when its package
  * gives them. An item made in steps (`steps`) shows them in order, as a stepper, and under it only the controls of the
  * step it is on. Control values live here only; nothing is saved. */
 export function Viewer({ pkg, id, docs }: { pkg: string; id: string; docs?: ItemDocs }) {
@@ -56,9 +58,11 @@ export function Viewer({ pkg, id, docs }: { pkg: string; id: string; docs?: Item
   )
 
   return (
-    <Workbench name={item.name} says={item.says} controls={controls || undefined} below={docs && <Docs docs={docs} playground={played || undefined} />}>
-      {Renderer ? <Renderer data={data} set={adopt} /> : <p className="grid place-items-center p-4 type-body">No renderer for this kind yet.</p>}
-    </Workbench>
+    <Page>
+      <Workbench name={item.name} says={item.says} controls={controls || undefined} className={controls ? SIDE : COLUMN} below={docs && <Docs docs={docs} playground={played || undefined} />}>
+        {Renderer ? <Renderer data={data} set={adopt} /> : <p className="grid place-items-center p-4 type-body">No renderer for this kind yet.</p>}
+      </Workbench>
+    </Page>
   )
 }
 
