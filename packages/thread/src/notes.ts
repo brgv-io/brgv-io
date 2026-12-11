@@ -154,7 +154,6 @@ export const NOTES: Readonly<Record<string, Readonly<Record<string, string>>>> =
     'WheelMenu.label': 'The menu’s name, read aloud by screen readers.',
     anywhere: 'Lets ⌘ or Ctrl with scroll, search and Enter work from anywhere on the page.',
     held: 'Hides the menu and holds its arrival while a screen covers it; it arrives once let go.',
-    hover: 'Opens the menu, every level down to the item on screen, when a mouse points at it.',
     keepFrom: 'The media query of screens wide enough to keep the current level beside the closed bar without covering the page.',
     link: 'The link component to use, such as Next’s Link.',
     onGo: 'Called with an address when an item is chosen by key or scroll.',

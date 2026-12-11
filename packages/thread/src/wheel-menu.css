@@ -3,8 +3,12 @@
    Its measures, on the box it lies over. What people press takes the design system's one control size; the rest is
    built from it or is the menu's own.
    `--bar`: the bar's thickness, a control and its padding on a narrow screen and two controls on a wide one. Pages
-   keep this much clear of the left edge.
+   keep this much clear of the left edge: the closed menu's button stands within it, where the bar's icons do.
+   `--beside`: how far the entry resting in the middle of the level the closed menu keeps moves aside for the menu's
+   button: the button stands where the level's words begin, an entry's padding in, and the entry just right of it.
    `--lens-gap`: the room between a filled entry and the lens around it.
+   `--rest-room`: the room a level keeps above and below the entry resting in its middle, past its place in the list,
+   so the entry in focus stands apart from those before and after it.
    `--wheel`: a wheel's window, eleven entries, so one rests in the middle with five on each side.
    `--level-min`, `--level-max`: how narrow and how wide a level may be.
    `--measure`: the line width of a card's description.
@@ -13,7 +17,9 @@
    this far under the bar, so the first level's echoes are not cut off at the bar's edge as it comes out from under it. */
 .wheel-room {
   --bar: calc(var(--control-height) + var(--control-padding));
+  --beside: calc(var(--control-padding) + var(--control-height) + 2 * var(--lens-gap));
   --lens-gap: 0.25rem;
+  --rest-room: calc(var(--control-height) / 4);
   --echo-reach: calc(var(--echo-step) * 3 * 1.6 + 4px);
   --wheel: calc(var(--control-height) * 11);
   --level-min: 7rem;
@@ -51,16 +57,27 @@
   scroll-snap-align: center;
 }
 
-/* An entry whose box is larger than its place in the list, as an open card is, moves the entries before and after
-   it aside by `--rest-over`. Their places in the list stay as they are, so the wheel's own measures never change. */
+/* The entry resting in the middle moves the entries before and after it aside by `--rest-apart`: on a level, the
+   level's `--rest-room`, and more for an entry whose box is larger than its place in the list, as an open card is, by
+   how far it reaches past that place (`--rest-over`). Their places in the list stay as they are, so the wheel's own
+   measures never change. */
+.wheel {
+  --rest-apart: var(--rest-over, 0px);
+}
+[data-level] .wheel {
+  --rest-apart: calc(var(--rest-over, 0px) + var(--rest-room));
+}
 .wheel > li {
   transition: translate var(--time-quick) var(--ease-out);
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 .wheel > li[data-rest] ~ li {
-  translate: 0 var(--rest-over, 0px);
+  translate: 0 var(--rest-apart);
 }
 .wheel > li:has(~ li[data-rest]) {
-  translate: 0 calc(var(--rest-over, 0px) * -1);
+  translate: 0 calc(var(--rest-apart) * -1);
 }
 
 /* A bar entry's card: an entry that opens (`data-open`) to say what it is (its `.bio`, `--bio` wide) while its wheel
@@ -104,7 +121,8 @@
   pointer-events: none;
   transition:
     width var(--time-quick) var(--ease-out),
-    height var(--time-quick) var(--ease-out);
+    height var(--time-quick) var(--ease-out),
+    left var(--time-quick) var(--ease-out);
 }
 [data-current] > .lens {
   border-width: 2px;
@@ -121,6 +139,25 @@
 }
 [data-level] .wheel > li > .turn {
   transform-origin: left center;
+}
+
+/* The closed menu's button stands in the middle row of the level it keeps (`data-beside`), its left edge where the
+   level's words begin, so the words below and above line up under it. The entry resting in the middle moves aside by
+   `--beside` to stand beside it, and the lens with it. The wheel keeps room on its right for the entry moved aside. */
+[data-beside] .wheel {
+  padding-inline-end: var(--beside);
+}
+[data-beside] .wheel > li > .turn {
+  transition: translate var(--time-quick) var(--ease-out);
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+[data-beside] .wheel > li[data-rest] > .turn {
+  translate: var(--beside) 0;
+}
+[data-beside] > .lens {
+  left: var(--beside);
 }
 .wheel > li[data-rest] > .turn:not([aria-current]) {
   color: var(--sidebar-foreground);

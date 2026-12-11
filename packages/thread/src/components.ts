@@ -97,7 +97,7 @@ export const COMPONENTS = {
   menubar: { name: 'Menubar', group: 'Navigation', says: 'A row of menus, like the one along the top of a desktop app.' },
   sidebar: { name: 'Sidebar', group: 'Navigation', says: 'A column of navigation down one side of the screen.' },
   command: { name: 'Command', group: 'Navigation', says: 'A search box over a list of commands, driven by the keyboard.' },
-  'wheel-menu': { name: 'Wheel menu', group: 'Navigation', says: 'A bar of icons whose levels open as turning wheels; closed, it keeps the level you are in.', choices: { hover: pick('Open on hover', 'Pointing at the menu with a mouse opens every level down to the item on screen.', 'on', 'off') } },
+  'wheel-menu': { name: 'Wheel menu', group: 'Navigation', says: 'A bar of icons whose levels open as turning wheels; closed, it keeps the level you are in.' },
 
   dialog: { name: 'Dialog', group: 'Overlays', says: 'A window over the page that waits for an answer.' },
   'alert-dialog': { name: 'Alert dialog', group: 'Overlays', says: 'A window that stops you until you answer yes or no.' },
