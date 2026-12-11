@@ -1,0 +1,19 @@
+{
+  "name": "control-center",
+  "private": true,
+  "description": "brgv.io's control center: the application, on the Mac and the iPhone, that every lab lives in.",
+  "brgv": {
+    "role": "app"
+  },
+  "type": "module",
+  "scripts": {
+    "icons": "tauri icon ../../packages/logo/assets/icon-large.svg --output src-tauri/icons",
+    "dev": "pnpm icons && tauri dev",
+    "build": "pnpm icons && tauri build",
+    "check:rust": "cargo check --manifest-path src-tauri/Cargo.toml",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.0"
+  }
+}

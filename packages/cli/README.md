@@ -71,7 +71,7 @@ Hyperbase's.
 | `item show <package> <id>` | One item: what it is, its choices now in the form `item choices` takes, its docs (each part's real props, their types, values and defaults), and for a component its demo's code | nothing | yes |
 | `item choices <package> <component>` | Replaces a component's choices with the ones given on stdin. `{}` removes them | its line in `packages/thread/src/components.ts` | yes: the same choices again change nothing |
 | `demo write <package> <component>` | Replaces the component's demo with the text given on stdin, then remakes `docs.json`. When the component has choices and its demo drops its Playground, it takes the Playground's line out of `PLAYGROUNDS` | `packages/thread/src/demos/<component>.tsx`, that one line of `packages/thread/src/demos/index.ts`, `packages/thread/src/docs.json` | yes: the same text again changes nothing |
-| `check <package> [--all-lines]` | The package's checks, in order. Every package: roles (each package of the workspace declares its role) and design (the design rules below). thread then: docs, contract, props, demos, tests, typecheck. It takes thread and every `app` package (`web`, `me`). Pass or fail, a sentence for each problem | nothing | yes |
+| `check <package> [--all-lines]` | The package's checks, in order. Every package: roles (each package of the workspace declares its role) and design (the design rules below). thread then: docs, contract, props, demos, tests, typecheck. It takes thread and every `app` package (`web`, `me`, `lab`, `control-center`). Pass or fail, a sentence for each problem | nothing | yes |
 
 Every function is at level **allowed** (D-035). What each needs (memory, disk, time, a checkout) is in the declaration,
 measured on Bhargav's Mac and given room.

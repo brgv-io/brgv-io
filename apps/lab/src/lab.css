@@ -1,0 +1,26 @@
+@import "tailwindcss";
+@import "@brgv/thread/tokens.css";
+@import "@brgv/thread/ui.css";
+
+/* The lab's own code, for Tailwind to find its classes. */
+@source "./";
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body,
+  #lab {
+    @apply m-0 h-full;
+  }
+  html {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+}
+
+/* The readout keeps clear of a phone's rounded corners and home indicator. */
+.readout {
+  margin-bottom: env(safe-area-inset-bottom);
+  margin-left: env(safe-area-inset-left);
+}
