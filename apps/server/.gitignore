@@ -1,0 +1,4 @@
+# The server's secrets: made on the Mac mini by pnpm --filter server env, never committed.
+.env
+# The root ignores every .env file; the example, with no values, is committed.
+!.env.example

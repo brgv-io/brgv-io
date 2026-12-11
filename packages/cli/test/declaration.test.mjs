@@ -18,7 +18,7 @@ test('the declaration lists the five functions, with their arguments as JSON Sch
     assert.equal(f.name, f.command.join('_'))
     assert.equal(f.arguments.type, 'object')
     assert.equal(f.arguments.additionalProperties, false, `${f.name} refuses arguments it does not know`)
-    assert.deepEqual(f.arguments.properties.package.enum, f.name === 'check' ? ['thread', 'web', 'me', 'lab', 'control-center'] : ['thread'])
+    assert.deepEqual(f.arguments.properties.package.enum, f.name === 'check' ? ['thread', 'web', 'me', 'lab', 'control-center', 'server'] : ['thread'])
     assert.equal(f.safeToRepeat, true)
     assert.equal(f.level, 'allowed')
     for (const key of ['memoryMb', 'diskMb', 'seconds']) assert.ok(f.needs[key] >= 0, `${f.name}: ${key}`)

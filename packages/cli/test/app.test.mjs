@@ -85,7 +85,7 @@ test("the wheel holds home and every command of the declaration, in its order, e
 test("every argument offers its values: a declared list, thread's components by file name, every item by id; text on stdin is edited", () => {
   const byName = Object.fromEntries(treeOf().slice(1).map(n => [n.fn.name, Object.fromEntries(n.children.map(c => [c.id, c]))]))
   const leaves = node => (node.children.length ? node.children.flatMap(leaves) : [node])
-  assert.deepEqual(byName.check.package.children.map(v => v.value), ['thread', 'web', 'me', 'lab', 'control-center'])
+  assert.deepEqual(byName.check.package.children.map(v => v.value), ['thread', 'web', 'me', 'lab', 'control-center', 'server'])
   assert.deepEqual(byName.check.lines.children.map(v => v.value), ['changed', 'all'])
   const components = leaves(byName.item_choices.component).map(v => v.value)
   assert.deepEqual(components.sort(), thread.items.filter(i => i.kind === 'component').map(i => i.data.component).sort())

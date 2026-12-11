@@ -10,7 +10,7 @@ export type PackageName = (typeof PACKAGES)[number]
 
 /** The packages `check` checks, by short name: thread, and every package whose role is app (D-054). A test holds the
  * list to the roles the packages declare, so a new app cannot be left out. */
-export const CHECKED = ['thread', 'web', 'me', 'lab', 'control-center'] as const
+export const CHECKED = ['thread', 'web', 'me', 'lab', 'control-center', 'server'] as const
 export type CheckedName = (typeof CHECKED)[number]
 
 /** Which lines the design rules read: those the branch changes since main, or all of them, for an audit. */
@@ -169,7 +169,7 @@ export const FUNCTIONS = [
     name: 'check',
     command: ['check'],
     group: 'Check',
-    description: "Checks a package: thread, or an app (web, me). First, every package of the workspace declares its role, and the code keeps to the design system: thread's components where it has them, its colour, type, radius, spacing and motion tokens, no other UI kit or icon set; only on the lines the branch changes since main, unless lines is all. A line marked // brgv-allow: <reason> passes, and every mark is listed with a count. For thread, then: docs.json is what the code makes, every item keeps the item contract, every choice is a real prop of its component, every demo uses its choices and draws no pictures of them, the package's tests pass, and it typechecks. Answers pass or fail, with a sentence for each problem that says what to use instead. It writes nothing.",
+    description: `Checks a package: ${CHECKED.join(', ')}. First, every package of the workspace declares its role, and the code keeps to the design system: thread's components where it has them, its colour, type, radius, spacing and motion tokens, no other UI kit or icon set; only on the lines the branch changes since main, unless lines is all. A line marked // brgv-allow: <reason> passes, and every mark is listed with a count. For thread, then: docs.json is what the code makes, every item keeps the item contract, every choice is a real prop of its component, every demo uses its choices and draws no pictures of them, the package's tests pass, and it typechecks. Answers pass or fail, with a sentence for each problem that says what to use instead. It writes nothing.`,
     args: z.strictObject({
       package: z.enum(CHECKED, { error: `must be one of: ${CHECKED.join(', ')}.` }).meta({ description: 'The package to check, by its short name: thread, or an app.' }),
       lines: z.enum(LINES, { error: `must be one of: ${LINES.join(', ')}.` }).optional().meta({ description: 'Which lines the design rules read: changed (the default), those the branch changes since main; or all, for an audit. By hand, --all-lines.' }),
