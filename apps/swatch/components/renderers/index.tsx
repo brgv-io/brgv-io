@@ -23,6 +23,7 @@ import { SandView } from './SandView'
 import { SphereView } from './SphereView'
 import { TerrainView } from './TerrainView'
 import { TypeView } from './TypeView'
+import { WorldElementView } from './WorldElementView'
 
 /** A layout card is drawn by its own kind's view: a sphere as a platform that turns, a ring as the path it is, a terrain step by step, any other
  * card as a path. */
@@ -37,9 +38,12 @@ function LayoutView({ data }: { data: unknown }) {
   return <CardView data={data} />
 }
 
-/** A piece of the world is drawn by its own view: the sand as the ground it is, any other element as an object to turn. */
+/** A piece of the world is drawn by its own view: an element of the world's library at the stage its stepper shows,
+ * the sand as the ground it is, any other element as an object to turn. */
 function PieceView({ data }: { data: unknown }) {
-  return (data as { dunes?: unknown }).dunes ? <SandView data={data} /> : <ElementView data={data} />
+  const piece = data as { dunes?: unknown; element?: unknown; stage?: unknown; settings?: unknown }
+  if (piece.element && piece.stage && piece.settings) return <WorldElementView data={data} />
+  return piece.dunes ? <SandView data={data} /> : <ElementView data={data} />
 }
 
 /** A terrain's last two steps, seen through a camera. Shots: the frame rides to the station whose shot is being set

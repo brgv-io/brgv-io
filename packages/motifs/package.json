@@ -17,7 +17,8 @@
   "dependencies": {
     "@brgv/item": "workspace:*",
     "@brgv/loom": "workspace:*",
-    "@brgv/thread": "workspace:*"
+    "@brgv/thread": "workspace:*",
+    "@brgv/world": "workspace:*"
   },
   "devDependencies": {
     "typescript": "7.0.2"

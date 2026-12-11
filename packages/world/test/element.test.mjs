@@ -2,8 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { z } from 'zod'
 import { fieldsOf, problems as itemProblems, withValues } from '@brgv/item'
-import { LAYERS, Listed, PLACES, elementProblems, find, isPruned, itemOf, libraryProblems, listOf, settingsOf, versionsOf } from '../src/index.ts'
-import { DUNES, DUNES_V1, DUNES_V2, DUNES_V3, LAMP, LIBRARY, SAND, SKY } from './library.ts'
+import { LAYERS, Listed, PLACES, elementProblems, find, isPruned, itemOf, libraryProblems, listOf, placed, settingsOf, versionsOf } from '../src/index.ts'
+import { DUNES, DUNES_V1, DUNES_V2, DUNES_V3, LAMP, LIBRARY, RINGS, SAND, SKY } from './library.ts'
 
 const control = (title = 'N', description = 'How many.') => z.number().min(0).max(9).multipleOf(1).meta({ title, description })
 
@@ -13,7 +13,7 @@ test('an element can go in Terrain, at a station or on the path, and shapes the 
 })
 
 test('the made-up elements keep the contract', () => {
-  for (const version of [DUNES_V3, DUNES, SAND, SKY, LAMP]) assert.deepEqual(elementProblems(version), [], version.name)
+  for (const version of [DUNES_V3, DUNES, SAND, SKY, LAMP, RINGS]) assert.deepEqual(elementProblems(version), [], version.name)
   assert.deepEqual(libraryProblems(LIBRARY), [])
 })
 
@@ -81,11 +81,53 @@ test('the contract check holds the stages: at least one, each named once with a 
     'Dunes v4: the setting "blobs.seed" must belong to exactly one stage.',
     'Dunes v4: the setting "crests.shape" must belong to exactly one stage.',
   ])
-  assert.deepEqual(elementProblems({ ...DUNES, stages: [blobs, { ...crests, pick: { control: 'crests.shape', controls: {} } }] }), ['Dunes v4: the stage "crests" has a pick, which an element\'s stages do not have.'])
 })
 
-test('the contract check holds how it is made and its conversion step: none for v1, one for every version after', () => {
+test('a stage may set the same settings for each of several slots, one at a time: its pick names each slot\'s settings, and they count as the stage\'s', () => {
+  const [rings, land] = RINGS.stages
+  assert.deepEqual(settingsOf(RINGS).map(setting => setting.path), ['rings.count', 'rings.seeds.1', 'rings.seeds.2', 'rings.seeds.3', 'height'])
+  assert.deepEqual(Object.keys(rings.pick.slots), ['1', '2', '3'])
+  const picked = pick => elementProblems({ ...RINGS, stages: [{ ...rings, pick }, land] })
+  assert.deepEqual(picked(undefined).slice(0, 1), ['Rings v1: the setting "rings.seeds.1" must belong to exactly one stage.'], 'without the pick, the slots\' settings belong to no stage')
+  assert.deepEqual(picked('seeds'), [
+    'Rings v1: the stage "rings" has a pick that is not an object: a title, a says and its slots.',
+    'Rings v1: the setting "rings.seeds.1" must belong to exactly one stage.',
+    'Rings v1: the setting "rings.seeds.2" must belong to exactly one stage.',
+    'Rings v1: the setting "rings.seeds.3" must belong to exactly one stage.',
+  ])
+  assert.deepEqual(picked({ title: '', says: 'One. Two. Three.', slots: { 1: ['rings.seeds.1'] } }), [
+    'Rings v1: the stage "rings" has a pick with no title.',
+    'Rings v1: the stage "rings" has a pick that needs a says of one or two sentences.',
+    'Rings v1: the stage "rings" has a pick with fewer than two slots: a pick chooses one of several.',
+    'Rings v1: the setting "rings.seeds.2" must belong to exactly one stage.',
+    'Rings v1: the setting "rings.seeds.3" must belong to exactly one stage.',
+  ])
+  assert.deepEqual(picked({ ...rings.pick, slots: { 1: ['rings.seeds.1', 'rings.count'], 'ring 2': ['rings.seeds.2'], 3: ['rings.seeds.3', 'wind'], 4: [] } }), [
+    'Rings v1: the stage "rings" lists "wind" in its slot "3", which is not one of its settings.',
+    'Rings v1: the stage "rings" has a slot "4" with no settings.',
+    'Rings v1: the stage "rings" has a slot "ring 2", which must be named in letters and digits only.',
+    'Rings v1: the setting "rings.count" must belong to exactly one stage.',
+  ])
+})
+
+test('the picker is the viewer\'s: an element\'s item has it as a control beside the settings, and no record holds it', () => {
+  const item = itemOf(RINGS)
+  assert.deepEqual(item.data, { element: 'rings', version: 1, stage: 'rings', picked: { rings: '1' }, settings: RINGS.defaults })
+  assert.deepEqual(item.steps.steps[0].pick, { control: 'picked.rings', controls: { 1: ['settings.rings.seeds.1'], 2: ['settings.rings.seeds.2'], 3: ['settings.rings.seeds.3'] } })
+  assert.equal('pick' in item.steps.steps[1], false)
+  const fields = Object.fromEntries(fieldsOf(item.controls).map(field => [field.path, field]))
+  assert.deepEqual(fields['picked.rings'], { path: 'picked.rings', title: 'Ring', says: "Which ring's seed is being set.", type: 'select', options: ['1', '2', '3'], default: '1' })
+  assert.deepEqual(itemProblems({ name: 'made-up', says: 'A made-up library.', icon: 'box', levels: ['kind'], sections: { element: { says: 'Every made-up element.' } }, items: [item] }), [])
+  assert.equal(RINGS.settings.safeParse({ ...RINGS.defaults, picked: { rings: '2' } }).success, false, 'a record that carried a picker would be refused')
+  assert.deepEqual(Object.keys(placed(RINGS)), ['element', 'version', 'settings'])
+  const [listed] = listOf([RINGS])
+  assert.deepEqual(listed.stages[0].pick, RINGS.stages[0].pick)
+  assert.deepEqual(Listed.parse(listed), listed)
+})
+
+test('the contract check holds how it is made, where its drawing is, and its conversion step: none for v1, one for every version after', () => {
   assert.deepEqual(elementProblems({ ...SKY, make: undefined }), ['Sky v1: it needs make: how it is made from its settings and the land so far.'])
+  assert.deepEqual(elementProblems({ ...SKY, drawing: undefined }), ['Sky v1: it needs drawing: where its drawing is, to load when it is drawn.'])
   assert.deepEqual(elementProblems({ ...SKY, from: previous => previous }), ['Sky v1: a first version has no conversion step.'])
   assert.deepEqual(elementProblems({ ...DUNES, from: undefined }), ["Dunes v4: it needs its conversion step, from: v3's settings in, its own out."])
 })
@@ -115,7 +157,7 @@ test('every version of an element stays in the library, whole or pruned, and pru
 test('an element version is a swatch item: its settings are the controls, its stages the steps, and it keeps the item contract', () => {
   const item = itemOf(DUNES)
   assert.deepEqual([item.id, item.name, item.kind, item.says], ['dunes/v4', 'Dunes v4', 'element', DUNES.says])
-  assert.deepEqual(item.data, { stage: 'blobs', settings: DUNES.defaults })
+  assert.deepEqual(item.data, { element: 'dunes', version: 4, stage: 'blobs', settings: DUNES.defaults })
   assert.deepEqual(item.steps.control, 'stage')
   assert.deepEqual(item.steps.steps.map(step => [step.value, step.title, step.controls]), [
     ['blobs', 'Blobs', ['settings.blobs.count', 'settings.blobs.seed']],
@@ -125,7 +167,7 @@ test('an element version is a swatch item: its settings are the controls, its st
   assert.deepEqual(Object.keys(fields), ['stage', 'settings.blobs.count', 'settings.blobs.seed', 'settings.crests.height', 'settings.crests.shape'])
   assert.deepEqual(fields.stage.options, ['blobs', 'crests'])
   assert.deepEqual(fields['settings.blobs.count'], { path: 'settings.blobs.count', title: 'Blobs', says: 'How many blobs there are, one inside the next.', type: 'number', min: 1, max: 6, step: 1, default: 3 })
-  assert.deepEqual(withValues(item.data, { stage: 'crests', 'settings.crests.height': 20 }), { stage: 'crests', settings: { ...DUNES.defaults, crests: { height: 20, shape: 'rows' } } })
+  assert.deepEqual(withValues(item.data, { stage: 'crests', 'settings.crests.height': 20 }), { element: 'dunes', version: 4, stage: 'crests', settings: { ...DUNES.defaults, crests: { height: 20, shape: 'rows' } } })
   const pkg = { name: 'made-up', says: 'A made-up library.', icon: 'box', levels: ['kind'], sections: { element: { says: 'Every made-up element.' } }, items: [DUNES_V3, DUNES, SAND, SKY, LAMP].map(itemOf) }
   assert.deepEqual(itemProblems(pkg), [])
 })

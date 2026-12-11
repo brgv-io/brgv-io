@@ -1,7 +1,29 @@
 /* A library made up for the tests. These are not the real elements: the real Dunes and Sky are motifs', and come
    later. The names follow the decision log's own examples, so each refusal reads as the log says it. */
 import { z } from 'zod'
-import { landOf, type ElementVersion, type Library, type Pruned } from '../src/index.ts'
+import { landOf, type Drawing, type ElementVersion, type Library, type Pruned } from '../src/index.ts'
+
+/** A made-up drawing: an empty group named for what it draws, which takes a change of numbers when `updates` says so.
+ * It reaches `reach` metres, so a camera has something to stand back from. */
+export const drawingOf = (name: string, reach = 0, updates = true) => async (): Promise<Drawing> => ({
+  draw(scene, part, on) {
+    const object = new scene.three.Group()
+    object.name = name
+    object.userData = { part, seen: on.seen, picked: on.picked, drawn: 1 }
+    return {
+      object,
+      triangles: 10,
+      reach,
+      high: reach / 10,
+      update(next, onto) {
+        if (!updates) return false
+        object.userData = { part: next, seen: onto.seen, picked: onto.picked, drawn: object.userData.drawn + 1 }
+        return true
+      },
+      dispose: () => void object.removeFromParent(),
+    }
+  },
+})
 
 export interface DunesSettings {
   readonly blobs: { readonly count: number; readonly seed: number }
@@ -38,6 +60,7 @@ const dunes = (version: number): ElementVersion<DunesSettings, { readonly crests
     const wave = (x: number, y: number) => 0.5 + 0.5 * Math.sin((x + settings.blobs.seed) / 10) * Math.cos(y / 10)
     return { land: landOf((x, y) => land.height(x, y) + settings.crests.height * wave(x, y)), part: { crests: settings.blobs.count } }
   },
+  drawing: drawingOf('Dunes', 100),
   ...(version > 1 ? { from: previous => previous as unknown as DunesSettings } : {}),
 })
 
@@ -60,6 +83,7 @@ export const SAND: ElementVersion<{ readonly grain: number }> = {
   needs: ['shape'],
   gives: ['cover'],
   make: (settings, land) => ({ land, part: settings }),
+  drawing: drawingOf('Sand', 0, false),
 }
 
 /** Sky fills the air, and needs nothing under it. */
@@ -75,6 +99,7 @@ export const SKY: ElementVersion<{ readonly light: { readonly strength: number }
   needs: [],
   gives: ['air'],
   make: (settings, land) => ({ land, part: settings }),
+  drawing: drawingOf('Sky'),
 }
 
 /** A lamp stands at a station, never in Terrain. */
@@ -90,6 +115,39 @@ export const LAMP: ElementVersion<{ readonly glow: number }> = {
   needs: [],
   gives: ['things'],
   make: (settings, land) => ({ land, part: settings }),
+  drawing: drawingOf('Lamp'),
+}
+
+/** Rings is made in slots: a stage that sets a seed for each of three rings, one at a time, as the real Dunes sets
+ * one for each blob. It shapes the land only at its last stage, and is first seen from above. */
+export const RINGS: ElementVersion<{ readonly rings: { readonly count: number; readonly seeds: Readonly<Record<'1' | '2' | '3', number>> }; readonly height: number }> = {
+  id: 'rings',
+  name: 'Rings',
+  says: 'A made-up land of rings, each with a seed of its own, for the tests.',
+  version: 1,
+  places: ['terrain'],
+  settings: z.strictObject({
+    rings: z.strictObject({
+      count: z.number().min(1).max(3).multipleOf(1).meta({ title: 'Rings', description: 'How many rings there are. A slot above this number does nothing.' }),
+      seeds: z.strictObject(Object.fromEntries(['1', '2', '3'].map(n => [n, z.number().min(1).max(99).multipleOf(1).meta({ title: `Seed ${n}`, description: `Which ring of the many ring ${n} is.` })]))),
+    }),
+    height: z.number().min(0).max(40).multipleOf(1).meta({ title: 'Height (m)', description: 'How high a ring stands.' }),
+  }),
+  defaults: { rings: { count: 2, seeds: { 1: 1, 2: 2, 3: 3 } }, height: 10 },
+  stages: [
+    { value: 'rings', title: 'Rings', says: 'Lay the rings out.', controls: ['rings.count'], pick: { title: 'Ring', says: 'Which ring\'s seed is being set.', slots: { 1: ['rings.seeds.1'], 2: ['rings.seeds.2'], 3: ['rings.seeds.3'] } } },
+    { value: 'land', title: 'Land', says: 'Raise the rings into land.', controls: ['height'] },
+  ],
+  needs: [],
+  gives: ['shape'],
+  make(settings, land, stage) {
+    if (stage === 'rings') return { land, part: { stage, count: settings.rings.count } }
+    return { land: landOf((x, y) => land.height(x, y) + settings.height), part: { stage: 'land', count: settings.rings.count } }
+  },
+  drawing: async () => {
+    const drawing = await drawingOf('Rings', 50)()
+    return { draw: (scene, part, on) => ({ ...drawing.draw(scene, part, on), ...((part as { stage: string }).stage === 'rings' ? { seen: 'above' as const } : {}) }) }
+  },
 }
 
 export const LIBRARY: Library = [DUNES_V1, DUNES_V2, DUNES_V3, DUNES, SAND, SKY, LAMP]
