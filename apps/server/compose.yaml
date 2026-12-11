@@ -1,0 +1,77 @@
+# brgv.io's server and its Postgres, each in its own container, walled off from the Mac (W-024): they see only their
+# own named volumes, and no folder of the Mac is mounted. The server is published only on the Mac's localhost and its
+# Tailscale address (W-031), never on every address, so the home Wi-Fi does not reach it. Start it with
+# pnpm --filter server up, which reads the Tailscale address and the untracked .env.
+name: brgv
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    container_name: brgv-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: brgv
+      POSTGRES_DB: brgv
+      POSTGRES_PASSWORD: ${BRGV_DATABASE_PASSWORD:?Make apps/server/.env first, with pnpm --filter server env.}
+    volumes:
+      - brgv-database:/var/lib/postgresql
+    # Inside only: the database has no port on the Mac, and no way out to the internet or the home network.
+    networks:
+      - brgv-inside
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-h", "127.0.0.1", "-U", "brgv", "-d", "brgv"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    security_opt:
+      - no-new-privileges:true
+
+  server:
+    build:
+      context: ../..
+      dockerfile: apps/server/Dockerfile
+    image: brgv-server:local
+    container_name: brgv-server
+    restart: unless-stopped
+    init: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      BRGV_DATABASE_URL: postgres://brgv:${BRGV_DATABASE_PASSWORD:?Make apps/server/.env first, with pnpm --filter server env.}@brgv-postgres:5432/brgv
+      BRGV_TAILSCALE_ADDRESS: ${BRGV_TAILSCALE_ADDRESS:?Start with pnpm --filter server up, which reads the Tailscale address.}
+      BRGV_HOSTS: ${BRGV_HOSTS:-}
+    ports:
+      - "127.0.0.1:3300:3300"
+      - "${BRGV_TAILSCALE_ADDRESS:?Start with pnpm --filter server up, which reads the Tailscale address.}:3300:3300"
+    volumes:
+      - brgv-pictures:/var/lib/brgv/pictures
+    networks:
+      - brgv-inside
+      - brgv-outside
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3300/status/show',{method:'POST',headers:{'x-brgv-caller':'Health check'}}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+networks:
+  brgv-inside:
+    name: brgv-inside
+    internal: true
+  brgv-outside:
+    name: brgv-outside
+
+volumes:
+  brgv-database:
+    name: brgv-database
+  brgv-pictures:
+    name: brgv-pictures

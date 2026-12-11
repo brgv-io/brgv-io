@@ -1,0 +1,13 @@
+# What the server's image is built from: the workspace's package files, so pnpm can install from the lockfile, and the
+# source of the server and of the packages it runs. Nothing else of the repository goes in.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!packages/*/package.json
+!apps/*/package.json
+!packages/api/src
+!packages/world/src
+!packages/item/src
+!apps/server/src
+apps/server/src/**/*.test.*

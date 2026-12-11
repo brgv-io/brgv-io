@@ -32,7 +32,7 @@ test('what the command cannot take, it says in a sentence, with exit code 2', as
   assert.match((await wrong(['paint', 'thread']))[0], /^brgv has no command "paint thread"\. Its commands: capabilities, item list, item show, item choices, demo write, check\.$/)
   assert.deepEqual(await wrong(['check', 'thread', '--fast']), ['brgv check has no flag --fast: it takes --all-lines, --json and --help.'])
   assert.deepEqual(await wrong(['item', 'list', 'thread', '--all-lines']), ['brgv item list has no flag --all-lines: it takes --json and --help.'])
-  assert.deepEqual(await wrong(['check', 'logo']), ['The argument "package" must be one of: thread, web, me, lab, control-center.'])
+  assert.deepEqual(await wrong(['check', 'logo']), ['The argument "package" must be one of: thread, web, me, lab, control-center, server.'])
   assert.deepEqual(await wrong(['item', 'list', 'logo']), ['The argument "package" must be one of: thread.'])
   assert.deepEqual(await wrong(['item', 'show', 'thread']), ['brgv item show needs "id".'])
   assert.deepEqual(await wrong(['item', 'choices', 'thread', 'toggle']), ['brgv item choices needs "choices". Give the choices on stdin, or every argument as JSON after --json.'])

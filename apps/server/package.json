@@ -1,0 +1,37 @@
+{
+  "name": "server",
+  "private": true,
+  "description": "brgv.io's server: it carries out the menu in @brgv/api, keeps worlds, rounds and versions in Postgres and pictures in a folder, and answers only on the Mac mini and on Tailscale.",
+  "brgv": {
+    "role": "app"
+  },
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.ts",
+    "env": "node scripts/env.ts",
+    "up": "node scripts/compose.ts up",
+    "down": "node scripts/compose.ts down",
+    "compose": "node scripts/compose.ts",
+    "test": "node test/run.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@brgv/api": "workspace:*",
+    "@brgv/world": "workspace:*",
+    "@nestjs/common": "11.2.12",
+    "@nestjs/core": "11.2.12",
+    "@nestjs/platform-express": "11.2.12",
+    "express": "5.2.1",
+    "nestjs-zod": "5.6.0",
+    "pg": "8.23.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "22.20.7",
+    "@types/pg": "8.23.1",
+    "typescript": "7.0.2"
+  }
+}

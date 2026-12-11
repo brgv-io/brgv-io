@@ -37,6 +37,7 @@ role of the innermost package it is in (`@brgv/cli/roles`).
 | [`me`](apps/me/README.md) (`apps/me`) | `app` | me.brgv.io: the CV as a page, and the printable CV it is made into a PDF from. |
 | [`lab`](apps/lab/README.md) (`apps/lab`) | `app` | The World Building Lab's screens, which brgv.io's control center hosts. |
 | [`control-center`](apps/control-center/README.md) (`apps/control-center`) | `app` | brgv.io's control center: the application, on the Mac and the iPhone, that every lab lives in. |
+| [`server`](apps/server/README.md) (`apps/server`) | `app` | brgv.io's server: it carries out the menu in @brgv/api, keeps worlds, rounds and versions in Postgres and pictures in a folder, and answers only on the Mac mini and on Tailscale. |
 
 Each package's README opens with that sentence, and for a package swatch shows, lists its sections: what each holds
 there, and its groups. A section is a kind of item; what each kind is, one sentence each, is in the item contract's
