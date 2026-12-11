@@ -15,9 +15,10 @@ import { Label } from '@brgv/thread/ui/label'
 import { Slider } from '@brgv/thread/ui/slider'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@brgv/thread/ui/tabs'
 import { Toggle } from '@brgv/thread/ui/toggle'
+import { Workbench } from '@brgv/thread/ui/workbench'
 import { slowAt } from '@brgv/thread/lib/echo'
-import { Workbench } from '@/components/Workbench'
-import { COLUMN } from '@/lib/column'
+import { Page } from '@/components/Page'
+import { COLUMN, SIDE } from '@/lib/column'
 import { GroupPanel } from './Panel'
 import type { Actions } from './Panel'
 import { SavePanel } from './Save'
@@ -168,78 +169,81 @@ export function LogoLab() {
   }
 
   return (
-    <Workbench
-      name="Logo lab"
-      says="Make and move the brgv logo. Every look is drawn by the logo engine, @brgv/logo."
-      tools={
-        <div className="flex flex-col gap-4">
-          <div role="group" aria-label="Playback" className="flex flex-wrap items-center gap-x-4 gap-y-3">
-            <Button className="w-20" onClick={() => (st.playing ? run(L => L.pause()) : play())}>{st.playing ? 'Pause' : 'Play'}</Button>
-            <Button variant="outline" disabled={!st.engaged} onClick={() => run(L => L.stop())}>Back to still</Button>
-            <Toggle variant="outline" pressed={sizes} onPressedChange={on => { setSizes(on); store.set('sizes', on); requestAnimationFrame(() => run(() => {})) }}>Small sizes</Toggle>
-            <div className="flex min-w-60 flex-1 items-center gap-3">
-              <Label htmlFor="moment" className="type-caption font-medium">Moment</Label>
-              <Slider id="moment" aria-label="Moment" aria-valuetext={`${st.time.toFixed(1)} of ${st.total.toFixed(1)} seconds`} className="flex-1"
-                min={0} max={st.total} step={st.total / 200} value={[st.time]} disabled={!st.moving} onValueChange={([t]) => run(L => L.seek(t))} />
-              <output htmlFor="moment" className="type-mono whitespace-nowrap text-muted-foreground">{st.time.toFixed(1)} / {st.total.toFixed(1)} s</output>
+    <Page>
+      <Workbench
+        className={SIDE}
+        name="Logo lab"
+        says="Make and move the brgv logo. Every look is drawn by the logo engine, @brgv/logo."
+        tools={
+          <div className="flex flex-col gap-4">
+            <div role="group" aria-label="Playback" className="flex flex-wrap items-center gap-x-4 gap-y-3">
+              <Button className="w-20" onClick={() => (st.playing ? run(L => L.pause()) : play())}>{st.playing ? 'Pause' : 'Play'}</Button>
+              <Button variant="outline" disabled={!st.engaged} onClick={() => run(L => L.stop())}>Back to still</Button>
+              <Toggle variant="outline" pressed={sizes} onPressedChange={on => { setSizes(on); store.set('sizes', on); requestAnimationFrame(() => run(() => {})) }}>Small sizes</Toggle>
+              <div className="flex min-w-60 flex-1 items-center gap-3">
+                <Label htmlFor="moment" className="type-caption font-medium">Moment</Label>
+                <Slider id="moment" aria-label="Moment" aria-valuetext={`${st.time.toFixed(1)} of ${st.total.toFixed(1)} seconds`} className="flex-1"
+                  min={0} max={st.total} step={st.total / 200} value={[st.time]} disabled={!st.moving} onValueChange={([t]) => run(L => L.seek(t))} />
+                <output htmlFor="moment" className="type-mono whitespace-nowrap text-muted-foreground">{st.time.toFixed(1)} / {st.total.toFixed(1)} s</output>
+              </div>
             </div>
+            {message && <p role="status" aria-live="polite" className="type-caption text-muted-foreground">{message}</p>}
           </div>
-          {message && <p role="status" aria-live="polite" className="type-caption text-muted-foreground">{message}</p>}
-        </div>
-      }
-      below={sizes && (
-        <section aria-label="Small sizes" className={`${COLUMN} py-12`}>
-          <div role="group" aria-label="The same look at small sizes" className="flex flex-wrap items-end gap-x-8 gap-y-4">
-            {SMALL.map((w, i) => (
-              <figure key={w} className="flex max-w-full flex-col gap-2">
-                <svg ref={el => { minis.current[i] = el }} aria-hidden="true" style={{ width: w }} className="h-auto max-w-full overflow-visible"><use href={`#${ART}-art`} /></svg>
-                <figcaption className="type-mono text-muted-foreground">{w} px</figcaption>
-              </figure>
-            ))}
-          </div>
-        </section>
-      )}
-      controls={
-        <div className="flex flex-col gap-6">
-          <div role="group" aria-label="Starting points" className="flex flex-wrap gap-2">
-            {PRESETS.map(([id, name]) => <Toggle key={id} variant="outline" pressed={presetOn(id)} onPressedChange={() => preset(id)}>{name}</Toggle>)}
-          </div>
-          <div role="group" aria-label="Surprise" className="flex flex-wrap items-center gap-2">
-            <Button onClick={() => surprise(1 + Math.floor(Math.random() * 999999))}>Surprise me</Button>
-            <Label htmlFor="seed" className="type-caption font-medium">Seed</Label>
-            <Input id="seed" type="number" min={0} max={99999999} step={1} value={seedText} className="w-28 type-mono"
-              onChange={e => setSeedText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') surprise(readSeed()) }} />
-            <Button variant="outline" onClick={() => surprise(readSeed())}>Use seed</Button>
-            <Button variant="outline" onClick={() => { const d = new Date(); surprise(d.getFullYear() * 1e4 + (d.getMonth() + 1) * 100 + d.getDate()) }}>Today</Button>
-          </div>
-          <div role="group" aria-label="History" className="flex gap-2">
-            <Button variant="outline" disabled={!hist.undo} onClick={() => travel(true)}><Undo2 data-icon="inline-start" />Undo</Button>
-            <Button variant="outline" disabled={!hist.redo} onClick={() => travel(false)}><Redo2 data-icon="inline-start" />Redo</Button>
-          </div>
-          <section aria-label="Controls">
-            <Tabs value={tab} onValueChange={t => { setTab(t); store.set('tab', t) }} className="gap-6">
-              <TabsList variant="line" className="w-full flex-wrap justify-start gap-x-1 gap-y-3 group-data-horizontal/tabs:h-auto">
-                {TABS.map(([id, title]) => <TabsTrigger key={id} value={id} className="flex-none px-1.5">{title}</TabsTrigger>)}
-              </TabsList>
-              {GROUPS.map(g => (
-                <TabsContent key={g.id} value={g.id}>
-                  <GroupPanel group={g} s={s} change={change} actions={actions} />
-                </TabsContent>
+        }
+        below={sizes && (
+          <section aria-label="Small sizes" className={`${COLUMN} py-12`}>
+            <div role="group" aria-label="The same look at small sizes" className="flex flex-wrap items-end gap-x-8 gap-y-4">
+              {SMALL.map((w, i) => (
+                <figure key={w} className="flex max-w-full flex-col gap-2">
+                  <svg ref={el => { minis.current[i] = el }} aria-hidden="true" style={{ width: w }} className="h-auto max-w-full overflow-visible"><use href={`#${ART}-art`} /></svg>
+                  <figcaption className="type-mono text-muted-foreground">{w} px</figcaption>
+                </figure>
               ))}
-              <TabsContent value="save">
-                <SavePanel s={s} open={open} say={say} picture={bg => run(L => L.picture(bg)) ?? ''} />
-              </TabsContent>
-            </Tabs>
+            </div>
           </section>
+        )}
+        controls={
+          <div className="flex flex-col gap-6">
+            <div role="group" aria-label="Starting points" className="flex flex-wrap gap-2">
+              {PRESETS.map(([id, name]) => <Toggle key={id} variant="outline" pressed={presetOn(id)} onPressedChange={() => preset(id)}>{name}</Toggle>)}
+            </div>
+            <div role="group" aria-label="Surprise" className="flex flex-wrap items-center gap-2">
+              <Button onClick={() => surprise(1 + Math.floor(Math.random() * 999999))}>Surprise me</Button>
+              <Label htmlFor="seed" className="type-caption font-medium">Seed</Label>
+              <Input id="seed" type="number" min={0} max={99999999} step={1} value={seedText} className="w-28 type-mono"
+                onChange={e => setSeedText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') surprise(readSeed()) }} />
+              <Button variant="outline" onClick={() => surprise(readSeed())}>Use seed</Button>
+              <Button variant="outline" onClick={() => { const d = new Date(); surprise(d.getFullYear() * 1e4 + (d.getMonth() + 1) * 100 + d.getDate()) }}>Today</Button>
+            </div>
+            <div role="group" aria-label="History" className="flex gap-2">
+              <Button variant="outline" disabled={!hist.undo} onClick={() => travel(true)}><Undo2 data-icon="inline-start" />Undo</Button>
+              <Button variant="outline" disabled={!hist.redo} onClick={() => travel(false)}><Redo2 data-icon="inline-start" />Redo</Button>
+            </div>
+            <section aria-label="Controls">
+              <Tabs value={tab} onValueChange={t => { setTab(t); store.set('tab', t) }} className="gap-6">
+                <TabsList variant="line" className="w-full flex-wrap justify-start gap-x-1 gap-y-3 group-data-horizontal/tabs:h-auto">
+                  {TABS.map(([id, title]) => <TabsTrigger key={id} value={id} className="flex-none px-1.5">{title}</TabsTrigger>)}
+                </TabsList>
+                {GROUPS.map(g => (
+                  <TabsContent key={g.id} value={g.id}>
+                    <GroupPanel group={g} s={s} change={change} actions={actions} />
+                  </TabsContent>
+                ))}
+                <TabsContent value="save">
+                  <SavePanel s={s} open={open} say={say} picture={bg => run(L => L.picture(bg)) ?? ''} />
+                </TabsContent>
+              </Tabs>
+            </section>
+          </div>
+        }
+      >
+        <div tabIndex={0} role="group" aria-label="Logo preview. When a pointer reaction is on, the arrow keys act as the pointer and Escape lets go."
+          className="relative size-full rounded-xl outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+          onKeyDown={stageKey} onFocus={e => { if (e.target === e.currentTarget && e.currentTarget.matches(':focus-visible')) run(L => L.nudge(0, 0)) }}
+          onBlur={() => run(L => L.point(null))}>
+          <svg ref={svg} xmlns="http://www.w3.org/2000/svg" role="img" aria-label="brgv logo" className="absolute top-4 left-4 h-[calc(100%-2rem)] w-[calc(100%-2rem)]" />
         </div>
-      }
-    >
-      <div tabIndex={0} role="group" aria-label="Logo preview. When a pointer reaction is on, the arrow keys act as the pointer and Escape lets go."
-        className="relative size-full rounded-xl outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
-        onKeyDown={stageKey} onFocus={e => { if (e.target === e.currentTarget && e.currentTarget.matches(':focus-visible')) run(L => L.nudge(0, 0)) }}
-        onBlur={() => run(L => L.point(null))}>
-        <svg ref={svg} xmlns="http://www.w3.org/2000/svg" role="img" aria-label="brgv logo" className="absolute top-4 left-4 h-[calc(100%-2rem)] w-[calc(100%-2rem)]" />
-      </div>
-    </Workbench>
+      </Workbench>
+    </Page>
   )
 }

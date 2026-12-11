@@ -28,7 +28,7 @@ test("a command's controls are only its arguments that have a list of values", (
   assert.equal(show.default, 'component/toggle')
   assert.ok(show.options.includes('colour/blue'), "every item of thread's, not only its components")
   const component = fieldsOf(cli.items[3].controls).find(f => f.path === 'args.component')
-  assert.equal(component.options.length, 67)
+  assert.equal(component.options.length, 70)
 })
 
 test("each command's docs give its arguments as props, from the same schema the command checks them by", async () => {

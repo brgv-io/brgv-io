@@ -4864,6 +4864,93 @@
     ],
     "source": "packages/thread/src/ui/context-menu.tsx"
   },
+  "component/controls": {
+    "import": "import { settingsNote, Controls } from \"@brgv/thread/ui/controls\"",
+    "parts": [
+      {
+        "name": "Controls",
+        "renders": "TooltipProvider",
+        "attributes": [],
+        "props": [
+          {
+            "name": "fields",
+            "type": "Field[]",
+            "required": true,
+            "says": "The controls to draw, in order: each a number in a range or one of a list, at its path."
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "says": "Names the group of controls, read aloud by screen readers."
+          },
+          {
+            "name": "onChange",
+            "type": "(path: string, value: number | string) => void",
+            "required": true,
+            "says": "Called with a control’s path and its new value when it is changed."
+          },
+          {
+            "name": "onReset",
+            "type": "() => void",
+            "required": true,
+            "says": "Called when the Reset button is pressed."
+          },
+          {
+            "name": "values",
+            "type": "Record<string, unknown>",
+            "required": true,
+            "says": "Each control’s value now, by its path."
+          },
+          {
+            "name": "copyAs",
+            "type": "string",
+            "required": false,
+            "says": "What the item is called where its defaults live, such as motifs/tile. Given, a Copy settings button copies the values that differ from their defaults."
+          },
+          {
+            "name": "copyFields",
+            "type": "Field[]",
+            "required": false,
+            "says": "The controls the copied note covers, when they are more than the ones shown."
+          },
+          {
+            "name": "limits",
+            "type": "Readonly<Record<string, Limits>>",
+            "default": "{}",
+            "required": false,
+            "says": "How far each number control can go now, by the item’s rules, when it has any."
+          },
+          {
+            "name": "resetLabel",
+            "type": "string",
+            "default": "Reset",
+            "required": false,
+            "says": "What the Reset button says, when it does not put every value back."
+          }
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "label": "Numbers, a list and a colour, with a note to copy",
+        "code": "const TILE: Field[] = [\n  { path: 'size', title: 'Size (m)', says: 'How long each side is.', type: 'number', min: 1, max: 8, step: 0.5, default: 4 },\n  { path: 'corner', title: 'Corner (m)', says: 'How round its corners are.', type: 'number', min: 0, max: 2, step: 0.1, default: 0.4 },\n  { path: 'edge', title: 'Edge', says: 'What its edge is lit with.', type: 'select', options: ['line', 'glow', 'none'], default: 'line' },\n  { path: 'colour', title: 'Colour', says: 'The colour of its face.', type: 'select', options: ['tile-black', 'tile-white', 'tile-blue', 'tile-red', 'tile-green', 'tile-violet'], default: 'tile-black' },\n]\n\nconst defaults = (fields: Field[]) => Object.fromEntries(fields.map(field => [field.path, field.default]))\n\nfunction Tile() {\n  const [values, setValues] = useState<Record<string, unknown>>(defaults(TILE))\n  return <Controls label=\"Tile controls\" fields={TILE} values={values} onChange={(path, value) => setValues(v => ({ ...v, [path]: value }))} onReset={() => setValues(defaults(TILE))} copyAs=\"motifs/tile\" />\n}\n\n<Tile />"
+      },
+      {
+        "label": "In groups",
+        "code": "const SKY: Field[] = [\n  { path: 'light.strength', title: 'Strength', says: 'How bright the light is.', group: 'Light', type: 'number', min: 0, max: 2, step: 0.1, default: 1 },\n  { path: 'light.height', title: 'Height (°)', says: 'How high the light stands over the land.', group: 'Light', type: 'number', min: 0, max: 90, step: 5, default: 30 },\n  { path: 'haze.height', title: 'Height (m)', says: 'How high the haze reaches.', group: 'Haze', type: 'number', min: 0, max: 40, step: 1, default: 12 },\n]\n\nconst defaults = (fields: Field[]) => Object.fromEntries(fields.map(field => [field.path, field.default]))\n\nfunction Sky() {\n  const [values, setValues] = useState<Record<string, unknown>>(defaults(SKY))\n  return <Controls label=\"Sky controls\" fields={SKY} values={values} onChange={(path, value) => setValues(v => ({ ...v, [path]: value }))} onReset={() => setValues(defaults(SKY))} resetLabel=\"Reset sky\" />\n}\n\n<Sky />"
+      },
+      {
+        "label": "Held by the item's rules",
+        "code": "const TILE: Field[] = [\n  { path: 'size', title: 'Size (m)', says: 'How long each side is.', type: 'number', min: 1, max: 8, step: 0.5, default: 4 },\n  { path: 'corner', title: 'Corner (m)', says: 'How round its corners are.', type: 'number', min: 0, max: 2, step: 0.1, default: 0.4 },\n  { path: 'edge', title: 'Edge', says: 'What its edge is lit with.', type: 'select', options: ['line', 'glow', 'none'], default: 'line' },\n  { path: 'colour', title: 'Colour', says: 'The colour of its face.', type: 'select', options: ['tile-black', 'tile-white', 'tile-blue', 'tile-red', 'tile-green', 'tile-violet'], default: 'tile-black' },\n]\n\nconst defaults = (fields: Field[]) => Object.fromEntries(fields.map(field => [field.path, field.default]))\n\nfunction Tile() {\n  const [values, setValues] = useState<Record<string, unknown>>(defaults(TILE))\n  return <Controls label=\"Tile controls\" fields={TILE} values={values} onChange={(path, value) => setValues(v => ({ ...v, [path]: value }))} onReset={() => setValues(defaults(TILE))} copyAs=\"motifs/tile\" />\n}\n\nfunction Held() {\n  const [values, setValues] = useState<Record<string, unknown>>({ ...defaults(TILE), corner: 1.6 })\n  // A tile's corner can be no rounder than half its side, and here the item's rules stop it at 1.\n  return <Controls label=\"Tile controls, held by its rules\" fields={TILE.slice(0, 2)} values={values} limits={{ corner: { min: 0, max: 1, allowed: Number(values.corner) <= 1 } }} onChange={(path, value) => setValues(v => ({ ...v, [path]: value }))} onReset={() => setValues(defaults(TILE))} />\n}\n\n<Held />"
+      }
+    ],
+    "tokens": [
+      "--foreground",
+      "--muted-foreground"
+    ],
+    "source": "packages/thread/src/ui/controls.tsx"
+  },
   "component/dialog": {
     "import": "import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogPortal, DialogTitle, DialogTrigger } from \"@brgv/thread/ui/dialog\"",
     "parts": [
@@ -11931,6 +12018,89 @@
     "tokens": [],
     "source": "packages/thread/src/ui/spinner.tsx"
   },
+  "component/stepper": {
+    "import": "import { Stepper } from \"@brgv/thread/ui/stepper\"",
+    "parts": [
+      {
+        "name": "Stepper",
+        "renders": "<nav>",
+        "slot": "stepper",
+        "attributes": [
+          "data-stepper",
+          "data-size"
+        ],
+        "props": [
+          {
+            "name": "at",
+            "type": "number",
+            "required": true,
+            "says": "Which step is shown, counted from 0."
+          },
+          {
+            "name": "onStep",
+            "type": "(index: number) => void",
+            "required": true,
+            "says": "Called with a step’s place, counted from 0, when it is pressed or an arrow goes to it."
+          },
+          {
+            "name": "steps",
+            "type": "readonly Step[]",
+            "required": true,
+            "says": "The steps, in order: each a value, a title, and one line on what it makes."
+          },
+          {
+            "name": "dense",
+            "type": "boolean",
+            "default": "false",
+            "required": false,
+            "says": "For many steps in a narrow row: the numbers stand closer, and the step shown has its name under the row."
+          },
+          {
+            "name": "size",
+            "type": "\"default\" | \"sm\"",
+            "values": [
+              "default",
+              "sm"
+            ],
+            "default": "default",
+            "required": false,
+            "says": "How big it is. The small one is for the steps of one part inside a larger step, so the two never read as one."
+          },
+          {
+            "name": "soon",
+            "type": "readonly string[]",
+            "default": "[]",
+            "required": false,
+            "says": "The values of the steps that cannot be gone to yet. They stand dashed, after the word Next."
+          }
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "label": "Three steps",
+        "code": "const STAGES: Step[] = [\n  { value: 'blobs', title: 'Blobs', says: 'Rings of blobs, one inside another, that never cross.', controls: [] },\n  { value: 'crests', title: 'Crests and troughs', says: 'Each ring rises to a crest and falls to a trough.', controls: [] },\n  { value: 'dunes', title: 'Dunes', says: 'The rings as dunes of sand.', controls: [] },\n]\n\n<Stepper steps={STAGES} at={stage} onStep={setStage} size={size} />"
+      },
+      {
+        "label": "Many steps, dense",
+        "code": "const WORLD: Step[] = [\n  { value: 'brief', title: 'Brief', says: 'What the world is for.', controls: [] },\n  { value: 'terrain', title: 'Terrain', says: 'The land, from the world’s own elements.', controls: [] },\n  { value: 'stations', title: 'Stations', says: 'The points on the land where things stand.', controls: [] },\n  { value: 'path', title: 'Path', says: 'The way between the stations.', controls: [] },\n  { value: 'camera', title: 'Camera', says: 'The arrival, a shot for each station, and the ride.', controls: [] },\n]\n\n<Stepper steps={WORLD} at={step} onStep={setStep} size={size} dense />"
+      },
+      {
+        "label": "With steps that are not built yet",
+        "code": "const WORLD: Step[] = [\n  { value: 'brief', title: 'Brief', says: 'What the world is for.', controls: [] },\n  { value: 'terrain', title: 'Terrain', says: 'The land, from the world’s own elements.', controls: [] },\n  { value: 'stations', title: 'Stations', says: 'The points on the land where things stand.', controls: [] },\n  { value: 'path', title: 'Path', says: 'The way between the stations.', controls: [] },\n  { value: 'camera', title: 'Camera', says: 'The arrival, a shot for each station, and the ride.', controls: [] },\n]\n\n<Stepper steps={WORLD} at={built} onStep={setBuilt} size={size} dense soon={['stations', 'path', 'camera']} />"
+      }
+    ],
+    "tokens": [
+      "--border",
+      "--control-radius",
+      "--foreground",
+      "--muted-foreground",
+      "--ring",
+      "--selected",
+      "--selected-foreground"
+    ],
+    "source": "packages/thread/src/ui/stepper.tsx"
+  },
   "component/switch": {
     "import": "import { Switch } from \"@brgv/thread/ui/switch\"",
     "playground": {
@@ -13246,5 +13416,99 @@
       "--time-quick"
     ],
     "source": "packages/thread/src/ui/wheel-menu.tsx"
+  },
+  "component/workbench": {
+    "import": "import { Workbench } from \"@brgv/thread/ui/workbench\"",
+    "parts": [
+      {
+        "name": "Workbench",
+        "renders": "<div>",
+        "slot": "workbench",
+        "attributes": [
+          "data-side"
+        ],
+        "props": [
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": true,
+            "says": "What is looked at: drawn in the frame."
+          },
+          {
+            "name": "below",
+            "type": "ReactNode",
+            "required": false,
+            "says": "What comes after, the full width of the page, such as the docs."
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "says": "Classes for the page’s width, to keep clear of what stands beside it."
+          },
+          {
+            "name": "controls",
+            "type": "ReactNode",
+            "required": false,
+            "says": "What changes what the frame shows: beside the frame on a large screen, under it on a small one."
+          },
+          {
+            "name": "lead",
+            "type": "ReactNode",
+            "required": false,
+            "says": "What leads the column, above the name: a title row, the steps. On a small screen it stays pinned under the frame."
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": false,
+            "says": "The page’s name, its heading. A page that names itself another way, as in lead, leaves it out."
+          },
+          {
+            "name": "says",
+            "type": "ReactNode",
+            "required": false,
+            "says": "What it is, in a line or two under the name."
+          },
+          {
+            "name": "side",
+            "type": "\"left\" | \"right\"",
+            "values": [
+              "left",
+              "right"
+            ],
+            "default": "left",
+            "required": false,
+            "says": "Which side the frame stands on, on a large screen, when it has controls beside it. Left if left out."
+          },
+          {
+            "name": "tools",
+            "type": "ReactNode",
+            "required": false,
+            "says": "What belongs to the frame itself, such as playback: right under it."
+          }
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "label": "With controls, and tools under the frame",
+        "code": "const FIELDS: Field[] = [\n  { path: 'size', title: 'Size (m)', says: 'How long each side is.', type: 'number', min: 1, max: 8, step: 0.5, default: 4 },\n  { path: 'corner', title: 'Corner (m)', says: 'How round its corners are.', type: 'number', min: 0, max: 2, step: 0.1, default: 0.4 },\n]\n\nconst DEFAULTS = Object.fromEntries(FIELDS.map(field => [field.path, field.default]))\n\nconst STEPS: Step[] = [\n  { value: 'shape', title: 'Shape', says: 'How big the tile is, and how round.', controls: ['size', 'corner'] },\n  { value: 'edge', title: 'Edge', says: 'What its edge is lit with.', controls: [] },\n]\n\nfunction Tile({ values }: { values: Record<string, unknown> }) {\n  const side = Number(values.size) * 12\n  return (\n    <div className=\"grid size-full place-items-center\">\n      <svg aria-label={`A tile ${values.size} m wide`} role=\"img\" width={side} height={side} viewBox={`0 0 ${side} ${side}`} className=\"stroke-foreground\">\n        <rect x=\"1\" y=\"1\" width={side - 2} height={side - 2} rx={Number(values.corner) * 12} fill=\"none\" strokeWidth=\"2\" />\n      </svg>\n    </div>\n  )\n}\n\nfunction Far({ children }: { children: ReactNode }) {\n  return (\n    <div className=\"aspect-4/3 w-full overflow-hidden rounded-xl border\">\n      <ScrollArea className=\"h-2/1 w-2/1 origin-top-left scale-50\">{children}</ScrollArea>\n    </div>\n  )\n}\n\nfunction Page({ side, lead }: { side: ChoicesOf<'workbench'>['side']; lead?: boolean }) {\n  const [values, setValues] = useState<Record<string, unknown>>(DEFAULTS)\n  const [at, setAt] = useState(0)\n  return (\n    <Far>\n      <Workbench\n        side={side}\n        name={lead ? undefined : 'Tile'}\n        says={lead ? undefined : 'A square of the path, lit at its edge.'}\n        lead={lead && <Stepper steps={STEPS} at={at} onStep={setAt} />}\n        tools={<Button variant=\"outline\">Play</Button>}\n        controls={<Controls label=\"Tile controls\" fields={FIELDS} values={values} onChange={(path, value) => setValues(v => ({ ...v, [path]: value }))} onReset={() => setValues(DEFAULTS)} />}\n      >\n        <Tile values={values} />\n      </Workbench>\n    </Far>\n  )\n}\n\n<Page side={side} />"
+      },
+      {
+        "label": "With steps leading the column, in place of a name",
+        "code": "const FIELDS: Field[] = [\n  { path: 'size', title: 'Size (m)', says: 'How long each side is.', type: 'number', min: 1, max: 8, step: 0.5, default: 4 },\n  { path: 'corner', title: 'Corner (m)', says: 'How round its corners are.', type: 'number', min: 0, max: 2, step: 0.1, default: 0.4 },\n]\n\nconst DEFAULTS = Object.fromEntries(FIELDS.map(field => [field.path, field.default]))\n\nconst STEPS: Step[] = [\n  { value: 'shape', title: 'Shape', says: 'How big the tile is, and how round.', controls: ['size', 'corner'] },\n  { value: 'edge', title: 'Edge', says: 'What its edge is lit with.', controls: [] },\n]\n\nfunction Tile({ values }: { values: Record<string, unknown> }) {\n  const side = Number(values.size) * 12\n  return (\n    <div className=\"grid size-full place-items-center\">\n      <svg aria-label={`A tile ${values.size} m wide`} role=\"img\" width={side} height={side} viewBox={`0 0 ${side} ${side}`} className=\"stroke-foreground\">\n        <rect x=\"1\" y=\"1\" width={side - 2} height={side - 2} rx={Number(values.corner) * 12} fill=\"none\" strokeWidth=\"2\" />\n      </svg>\n    </div>\n  )\n}\n\nfunction Far({ children }: { children: ReactNode }) {\n  return (\n    <div className=\"aspect-4/3 w-full overflow-hidden rounded-xl border\">\n      <ScrollArea className=\"h-2/1 w-2/1 origin-top-left scale-50\">{children}</ScrollArea>\n    </div>\n  )\n}\n\nfunction Page({ side, lead }: { side: ChoicesOf<'workbench'>['side']; lead?: boolean }) {\n  const [values, setValues] = useState<Record<string, unknown>>(DEFAULTS)\n  const [at, setAt] = useState(0)\n  return (\n    <Far>\n      <Workbench\n        side={side}\n        name={lead ? undefined : 'Tile'}\n        says={lead ? undefined : 'A square of the path, lit at its edge.'}\n        lead={lead && <Stepper steps={STEPS} at={at} onStep={setAt} />}\n        tools={<Button variant=\"outline\">Play</Button>}\n        controls={<Controls label=\"Tile controls\" fields={FIELDS} values={values} onChange={(path, value) => setValues(v => ({ ...v, [path]: value }))} onReset={() => setValues(DEFAULTS)} />}\n      >\n        <Tile values={values} />\n      </Workbench>\n    </Far>\n  )\n}\n\n<Page side={side} lead />"
+      },
+      {
+        "label": "Without controls",
+        "code": "const FIELDS: Field[] = [\n  { path: 'size', title: 'Size (m)', says: 'How long each side is.', type: 'number', min: 1, max: 8, step: 0.5, default: 4 },\n  { path: 'corner', title: 'Corner (m)', says: 'How round its corners are.', type: 'number', min: 0, max: 2, step: 0.1, default: 0.4 },\n]\n\nconst DEFAULTS = Object.fromEntries(FIELDS.map(field => [field.path, field.default]))\n\nfunction Tile({ values }: { values: Record<string, unknown> }) {\n  const side = Number(values.size) * 12\n  return (\n    <div className=\"grid size-full place-items-center\">\n      <svg aria-label={`A tile ${values.size} m wide`} role=\"img\" width={side} height={side} viewBox={`0 0 ${side} ${side}`} className=\"stroke-foreground\">\n        <rect x=\"1\" y=\"1\" width={side - 2} height={side - 2} rx={Number(values.corner) * 12} fill=\"none\" strokeWidth=\"2\" />\n      </svg>\n    </div>\n  )\n}\n\nfunction Far({ children }: { children: ReactNode }) {\n  return (\n    <div className=\"aspect-4/3 w-full overflow-hidden rounded-xl border\">\n      <ScrollArea className=\"h-2/1 w-2/1 origin-top-left scale-50\">{children}</ScrollArea>\n    </div>\n  )\n}\n\n<Far>\n  <Workbench side={side} name=\"Tile\" says=\"A square of the path, lit at its edge.\">\n    <Tile values={DEFAULTS} />\n  </Workbench>\n</Far>"
+      }
+    ],
+    "tokens": [
+      "--background",
+      "--muted-foreground",
+      "--radius-xl"
+    ],
+    "source": "packages/thread/src/ui/workbench.tsx"
   }
 }

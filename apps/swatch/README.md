@@ -11,6 +11,10 @@ Its packages are listed in `packages.ts`, in the order of its navigation's bar. 
 exactly one for each kind in `@brgv/item`'s `KINDS`). The navigation lists each package's sections, then their groups,
 then the items, and gives each section and group the sentence its package says about it (`lib/tree.ts`).
 
+An item's page is built from three of thread's components: `Workbench` (the frame, with the controls beside it),
+`Stepper` (an item made in steps) and `Controls` (a row for each control). swatch adds only its own page around them
+(`components/Page.tsx`), which keeps clear of the navigation.
+
 The controls and the frame never disagree: a renderer that changes what it draws by itself (a look's Surprise me) hands
 the new data back with `set`, and the controls take their values from it.
 
