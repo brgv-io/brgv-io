@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@brgv/api": "workspace:*",
+    "@brgv/motifs": "workspace:*",
     "@brgv/world": "workspace:*",
     "@nestjs/common": "11.2.12",
     "@nestjs/core": "11.2.12",

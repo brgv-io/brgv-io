@@ -26,29 +26,40 @@ pnpm --filter server down     # stop and remove the containers; the data stays i
 pnpm --filter server compose logs -f server   # anything else docker compose takes: ps, logs, restart
 ```
 
-`up` makes `apps/server/.env` the first time, with a new random database password, and reads the Mac mini's Tailscale
-address from the `tailscale` command (or from `BRGV_TAILSCALE_ADDRESS` in `.env`). Neither is ever written into the
-repository: `.env` is ignored by git, and only `.env.example`, with no values, is committed.
+`up` makes `apps/server/.env` the first time, with a new random database password and the Mac mini's ts.net name
+(`BRGV_HOSTS`), read from the `tailscale` command. Neither is ever written into the repository: `.env` is ignored by git,
+and only `.env.example`, with no values, is committed. After starting, `up` says whether `tailscale serve` forwards to
+the server, and gives the command if it does not.
 
 **Keep `.env`.** The database keeps the password it was first made with. If `.env` is lost, or `up` is run from another
-checkout of the repository that has no `.env` of its own, a new password is made and the server can no longer reach
-its database. Copy `.env` along with the checkout you run it from.
+checkout of the repository that has no `.env` of its own, a new password would lock the server out of its database, so
+`up` refuses to make one while the database exists. Copy `.env` along with the checkout you run it from.
 
 ## Where it answers
-
-On port **3300** (brgv.io is 3000, swatch 3100, the lab 3200), at two addresses only:
 
 | From | Address |
 |---|---|
 | The Mac mini itself | `http://127.0.0.1:3300` or `http://localhost:3300` |
-| Bhargav's other devices, on Tailscale | `http://<the Mac mini's Tailscale address>:3300` |
+| Bhargav's other devices, on Tailscale | `https://<the Mac mini's ts.net name>`, through `tailscale serve` |
 
-It is published on those two addresses, never on every address, so the home Wi-Fi's address does not reach it.
+The container is published only on the Mac mini's localhost, port **3300** (brgv.io is 3000, swatch 3100, the lab
+3200), never on every address, so neither the home Wi-Fi's address nor the Tailscale address reaches it directly.
+
+Other devices come in through `tailscale serve` on the Mac mini: https on port 443 of its ts.net name, with Tailscale's
+own certificate, forwarded to `http://127.0.0.1:3300`. It is open only to devices on Bhargav's tailnet; Funnel, which
+would open it to the internet, is not used. The lab's pages and the iPhone need https, which is why it is served this
+way. To set it up again (it needs MagicDNS and HTTPS certificates on in Tailscale's admin console), on the Mac mini:
+
+```sh
+tailscale serve --bg --https=443 http://127.0.0.1:3300
+tailscale serve status        # https://<name> (tailnet only) |-- / proxy http://127.0.0.1:3300
+```
 
 Two more locks, because a label is not a proof:
 
-- **Its own names only.** A call addressed to any other host name is refused (421), so a web page that points its own
-  name at this Mac (DNS rebinding) gets nothing. More names, such as the Mac mini's Tailscale name, go in `BRGV_HOSTS`.
+- **Its own names only.** A call addressed to any host name but localhost, 127.0.0.1, ::1 and the names in
+  `BRGV_HOSTS` is refused (421), so a web page that points its own name at this Mac (DNS rebinding) gets nothing.
+  `tailscale serve` passes on the ts.net name a device called, so that name must be in `BRGV_HOSTS` in `.env`.
 - **The lab's pages only.** A browser may call only from the lab: `http://localhost:3200` while it is built, and the
   control center's window (`tauri://localhost`, `http://tauri.localhost`). The caller's header is not one a page can
   send without asking first, so a page from anywhere else cannot call at all.
@@ -120,7 +131,7 @@ read-only file system, with every Linux capability dropped.
 - **Postgres** is on an inside-only network: no port on the Mac's addresses, and no way out to the internet or the home
   network. OrbStack still lets programs on the Mac mini itself reach it by its container's name
   (`brgv-postgres.orb.local`), with the password.
-- **The server** is on that network and on one more, which its two published addresses need. Through that one it can
+- **The server** is on that network and on one more, which its published port needs. Through that one it can
   reach the internet and the Mac's own ports (`host.docker.internal`), though it never calls out.
 
 ## Restarts
@@ -131,6 +142,9 @@ setting (`orb config get app.start_at_login`). `docker stop` and `docker kill` c
 leaves a container down until it is started again. The server waits for the database for a minute at start, and
 answers 503 while it is gone.
 
+`tailscale serve --bg` keeps its setting in Tailscale itself, so it comes back with Tailscale after a restart. It
+forwards to localhost, so if Tailscale is up before the containers, a device waits only until the server answers.
+
 ## Run it outside its container
 
 For speed while working on it, with a Postgres of your own:
@@ -139,7 +153,7 @@ For speed while working on it, with a Postgres of your own:
 BRGV_DATABASE_URL=postgres://… BRGV_PICTURES=/a/folder pnpm --filter server start
 ```
 
-It then listens on 127.0.0.1:3300. `BRGV_LISTEN`, `BRGV_PORT`, `BRGV_TAILSCALE_ADDRESS`, `BRGV_HOSTS` and
+It then listens on 127.0.0.1:3300. `BRGV_LISTEN`, `BRGV_PORT`, `BRGV_HOSTS` and
 `BRGV_ORIGINS` change the rest; `src/config.ts` says each one.
 
 ## Tests
@@ -155,9 +169,10 @@ a delete or a change to a round.
 
 ## The library
 
-`src/library/library.ts` is the one place the server takes element versions from. Until the real Dunes v1 and Sky v1
-merge in `@brgv/motifs`, it holds a small made-up library (`src/library/sample.ts`) with those names and stand-in
-settings. When they merge, that file takes motifs' library instead, and nothing else changes.
+`src/library/library.ts` is the one place the server takes element versions from: `@brgv/motifs`' library, Dunes v1
+and Sky v1. Reading it loads no drawing code, so the server never loads three.js or React; a version's drawing is
+loaded only when it is drawn, which the server never does. Through the drawing's types, the server's typecheck reads
+`@brgv/loom`'s stage, which is written for a browser, so the server's `tsconfig.json` has `DOM` in its `lib`.
 
 ## Nest without a build step
 
@@ -181,8 +196,9 @@ emits decorator metadata. So the server runs, in its container and out of it, fr
 | `src/pictures.ts` | The picture store, and the folder that is it today |
 | `src/rows.ts` | The database's rows as the menu's values |
 | `src/modules/*.ts` | One Nest module for each file of the menu |
-| `src/library/` | The library the server knows, and the sample that stands in for now |
-| `scripts/compose.ts` | Runs docker compose with `.env` and the Tailscale address |
+| `src/library/library.ts` | The library the server knows: `@brgv/motifs`' |
+| `scripts/compose.ts` | Runs docker compose with `.env`, and says whether `tailscale serve` forwards to the server |
+| `scripts/tailscale.ts` | Reads the Mac mini's ts.net name and the serve setting; changes nothing |
 | `scripts/env.ts` | Makes `.env` with a new password, never over one that exists |
 | `compose.yaml`, `Dockerfile`, `Dockerfile.dockerignore` | The two containers, their volumes and networks, and the server's image |
 | `test/` | The tests, and `run.ts`, which starts their Postgres |

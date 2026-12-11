@@ -41,7 +41,7 @@ test('saving the same round again answers with the round saved the first time, a
 })
 
 test('a repeat is the same round whatever the case of its ids, and whatever JSON makes of its numbers', async () => {
-  const round = roundOf('dunes', { name: 'Upper', from: first.id.toUpperCase(), record: recordOf('dunes', s => ({ ...s, crests: { height: -0 } })) })
+  const round = roundOf('dunes', { name: 'Upper', from: first.id.toUpperCase(), record: recordOf('dunes', s => ({ ...s, dunes: { ...s.dunes, lean: -0 } })) })
   round.id = round.id.toUpperCase()
   const saved = await server.call('rounds_save', round, { as: AGENT })
   assert.equal(saved.status, 200)
@@ -51,7 +51,7 @@ test('a repeat is the same round whatever the case of its ids, and whatever JSON
 })
 
 test('an id that already holds another round is refused', async () => {
-  for (const other of [{ ...first, name: 'Another name' }, { ...first, record: recordOf('dunes', s => ({ ...s, crests: { height: 20 } })) }, { ...first, still: png(2) }]) {
+  for (const other of [{ ...first, name: 'Another name' }, { ...first, record: recordOf('dunes', s => ({ ...s, dunes: { ...s.dunes, height: 20 } })) }, { ...first, still: png(2) }]) {
     const { status, body } = await server.call('rounds_save', other)
     assert.equal(status, 409)
     assert.deepEqual(body.problems, [`The id ${first.id} already holds another round: a new round needs a new id.`])
@@ -61,7 +61,7 @@ test('an id that already holds another round is refused', async () => {
 })
 
 test('an agent saves a round with no still and no Check numbers, from the round it opened', async () => {
-  const round = roundOf('dunes', { name: 'Dunes · Crests', from: first.id, record: recordOf('dunes', s => ({ ...s, crests: { height: 18 } })) })
+  const round = roundOf('dunes', { name: 'Dunes · Crests', from: first.id, record: recordOf('dunes', s => ({ ...s, blobs: { ...s.blobs, seeds: { ...s.blobs.seeds, 3: 33 } }, dunes: { ...s.dunes, height: 18 } })) })
   const { status, body } = await server.call('rounds_save', round, { as: AGENT })
   assert.equal(status, 200)
   assert.equal(body.round.savedBy, AGENT)
@@ -75,7 +75,7 @@ test('an agent saves a round with no still and no Check numbers, from the round 
 
 test('a record that fails @brgv/world\'s check is not stored, and the answer is the check\'s sentences', async () => {
   const cases = [
-    [recordOf('dunes', s => ({ ...s, blobs: { count: 7, seed: 1 } })), ['Dunes v1: the setting "blobs.count" must be at most 6.']],
+    [recordOf('dunes', s => ({ ...s, blobs: { ...s.blobs, count: 7 } })), ['Dunes v1: the setting "blobs.count" must be at most 6.']],
     [{ format: 1, world: 'dunes', terrain: [{ element: 'dunes', version: 2, settings: {} }] }, ["Dunes v2 isn't merged yet: the library's latest is Dunes v1."]],
     [{ format: 1, world: 'dunes', terrain: [{ element: 'sand', version: 1, settings: {} }] }, ['Terrain names the element "sand", which is not in the library.']],
     [recordOf('reef'), ['The record is of the world reef, not of dunes.']],
