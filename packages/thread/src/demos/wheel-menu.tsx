@@ -30,14 +30,14 @@ function pathTo(nodes: readonly WheelNode[], href: string): WheelNode[] {
   return []
 }
 
-export default function WheelMenuDemo({ hover }: { hover?: 'on' | 'off' }) {
+export default function WheelMenuDemo() {
   const [href, setHref] = useState('#blue')
   const selected = pathTo(TREE, href)
   return (
     <Specimen>
-      <Row label="Point at the menu, or press an icon, then a level" className="flex-col items-stretch">
+      <Row label="Press the menu button, or an icon, then a level" className="flex-col items-stretch">
         <div className="wheel-room relative h-[34rem] w-full overflow-clip rounded-(--control-radius) border">
-        <WheelMenu tree={TREE} selected={selected} onGo={setHref} anywhere={false} hover={hover !== 'off'} label="Studio" />
+        <WheelMenu tree={TREE} selected={selected} onGo={setHref} anywhere={false} label="Studio" />
         <p className="absolute right-6 bottom-5 type-caption text-muted-foreground">
           On screen: <span className="text-foreground">{selected.map(node => node.name).join(' › ')}</span>
           </p>

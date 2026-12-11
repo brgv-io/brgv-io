@@ -47,12 +47,15 @@ function reachUnder(row: HTMLElement | null, played: Animation[]) {
   })
 }
 
-/** Brings every layer on screen in: the bar from off the screen, then each level a stagger after the one before. */
+/** Brings every layer on screen in: the menu's own buttons (`data-handle`) and the bar from off the screen, then each
+ * level a stagger after the one before. The buttons are not a layer: they come in trailing nothing. A button that
+ * stands in a level comes in with it. */
 export function arriveAll(nav: HTMLElement) {
   if (calm()) return
   const bar = barOf(nav)
   const shown = bar && !bar.parentElement!.hasAttribute('data-bare')
   bring(nav, levelsOf(nav), shown ? 1 : 0)
+  for (const own of nav.querySelectorAll<HTMLElement>(':scope > [data-handle]')) arrive(own, { from: 'left', distance: 'edge', echoes: 0 })
   if (shown) arrive(bar, { from: 'left', distance: 'edge', contours: CONTOURS })
 }
 

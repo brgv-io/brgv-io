@@ -1,5 +1,5 @@
 'use client'
-import { House, Package, Search } from 'lucide-react'
+import { House, Menu, Package, Search } from 'lucide-react'
 import { DynamicIcon, dynamicIconImports, type IconName } from 'lucide-react/dynamic'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore, type AnchorHTMLAttributes, type ComponentType, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { cn } from 'cn'
@@ -38,10 +38,8 @@ type Props = {
    * menu on a screen should have this. */
   anywhere?: boolean
   /** The media query of screens wide enough for the closed menu to keep the level of the item on screen without
-   * covering the page. Narrower, the closed menu shows only its bar, and pages keep clear of the bar. */
+   * covering the page. Narrower, the closed menu is only its button. Pages keep clear of the bar (`--bar`). */
   keepFrom?: string
-  /** Whether pointing at the menu with a mouse opens it, every level down to the item on screen. */
-  hover?: boolean
   /** While true, the menu is hidden and waits to arrive, for a screen that covers it, such as a loading screen. It
    * arrives, from off the screen, once it is let go. */
   held?: boolean
@@ -51,14 +49,13 @@ type Props = {
 
 // How fast a wheel closes the distance to where it is headed (the time to cover about two thirds of it), how long
 // after the last input it comes to rest on the nearest entry, and how long an entry stays in the middle before the
-// wheel counts as resting on it. How long after the cursor leaves the menu it closes, and how long a scroll between
-// layers must pause before the next one counts as a new step. All in milliseconds.
+// wheel counts as resting on it. How long a scroll between layers must pause before the next one counts as a new
+// step. All in milliseconds.
 const EASE = 110
 const IDLE = 120
 const SETTLE = 90
 // How long after someone last turned a wheel its moving still counts as their turn, in ms.
 const TURNING = 300
-const LEAVE = 250
 const GESTURE = 180
 // The id of a bar entry's card, the first entry of its wheel.
 const CARD = '#card'
@@ -111,6 +108,9 @@ type WheelProps = {
   /** Sizes the lens around the entry in the middle. `--rest` is that entry's box (its `.turn`) along the wheel,
    * `--rest-across` across it, and `--rest-over` how far the box reaches past the entry's place on each side. */
   lens?: string
+  /** Stands in the middle row where the entries' words begin (`data-beside`): the entry resting there moves aside
+   * for it. */
+  beside?: ReactNode
   children: ReactNode
 }
 
@@ -119,8 +119,8 @@ type WheelProps = {
  * and trackpad glide it: each input moves where it is headed and it eases there, then on to the nearest entry.
  * Touch scrolls it natively, snapping to entries. It jumps to `rest` when it first shows and glides there when
  * `rest` changes. Sideways scrolling is left to whatever it sits in. It is one stop for the Tab key, the entry it
- * rests on, and Up, Down, Home and End turn it. */
-export function Wheel({ rest, onRest, onUse, current, layer, label, className, lens, children }: WheelProps) {
+ * rests on, and Up, Down, Home and End turn it. Scrolling over what stands `beside` it turns it too. */
+export function Wheel({ rest, onRest, onUse, current, layer, label, className, lens, beside, children }: WheelProps) {
   const list = useRef<HTMLUListElement>(null)
   const go = useRef<(id: string | undefined) => void>(undefined)
   const tell = useEffectEvent((id: string) => onRest?.(id))
@@ -294,7 +294,9 @@ export function Wheel({ rest, onRest, onUse, current, layer, label, className, l
     })
     for (const entry of entries()) sizes.observe(boxOf(entry))
 
-    el.addEventListener('wheel', onWheel, { passive: false })
+    // Scrolling turns the wheel anywhere over it, over what stands beside its middle entry too.
+    const whole = el.parentElement!
+    whole.addEventListener('wheel', onWheel, { passive: false })
     el.addEventListener('touchstart', onTouch, { passive: true })
     el.addEventListener('touchend', onLift, { passive: true })
     el.addEventListener('touchcancel', onLift, { passive: true })
@@ -302,7 +304,7 @@ export function Wheel({ rest, onRest, onUse, current, layer, label, className, l
     el.addEventListener('keydown', onKey)
     return () => {
       el.removeEventListener('keydown', onKey)
-      el.removeEventListener('wheel', onWheel)
+      whole.removeEventListener('wheel', onWheel)
       el.removeEventListener('touchstart', onTouch)
       el.removeEventListener('touchend', onLift)
       el.removeEventListener('touchcancel', onLift)
@@ -317,11 +319,12 @@ export function Wheel({ rest, onRest, onUse, current, layer, label, className, l
   useLayoutEffect(() => go.current?.(rest), [rest])
 
   return (
-    <div data-current={current || undefined} data-layer={layer} className={cn('relative', className)}>
+    <div data-current={current || undefined} data-layer={layer} data-beside={beside ? '' : undefined} className={cn('relative', className)}>
       <span aria-hidden className={cn('lens', lens)} />
       <ul ref={list} aria-label={label} className="wheel size-full">
         {children}
       </ul>
+      {beside && <div className="absolute top-1/2 left-(--control-padding) z-10 -translate-y-1/2">{beside}</div>}
     </div>
   )
 }
@@ -340,14 +343,17 @@ const middle = (nodes: readonly WheelNode[]): WheelNode | undefined => nodes[(no
  * left, its lens trailing echoes that merge into it: the bar on the first show, each level as it opens. A level
  * keeps three echo steps clear on its left for them.
  *
- * Pressing an icon opens its first level, or closes the levels. Pressing an item goes to it. With `home`, the bar's
- * first entry is a house: the bar rests on it on the home page, turning to it closes the levels, and pressing it, or
- * letting go of the command key on it, goes to the home page and closes the menu. Closed on a screen wide enough (`keepFrom`), the menu
- * keeps only the level of the item on screen, which is where you are, and hides the bar; pointing at that level,
- * touching it or moving the keyboard into it brings the bar back. On a narrower screen, where that level would cover the page, the closed menu is only its
- * bar. Pointing at it with a mouse (`hover`) opens it, every level down to the item on screen. It closes when the
- * cursor leaves it. Closed under a cursor that rests on it, by Escape or by its icon, it stays closed until the cursor
- * comes to it again.
+ * Closed, the menu is its menu button and, on a screen wide enough (`keepFrom`), the level of the item on screen,
+ * which is where you are. The button stands in that level's middle row, at its left where its entries line up, and
+ * the entry resting in the middle moves aside to stand beside it; turning the wheel brings another entry beside it.
+ * On a narrower screen, where that level would cover the page, the button stands alone at the left edge, in the
+ * middle row. Pressing it opens the menu, every level down to the item on screen (with none on screen, the first
+ * level of the entry the bar rests on), and the bar takes its place: the open menu has no button. Pointing at the
+ * menu opens nothing and moves nothing. Pressing an icon opens its first level, or closes the menu. Pressing an item
+ * goes to it and closes the menu. Open, the menu stays until it is closed: by Escape, a press on the page beside it,
+ * or going somewhere. With `home`, the bar's first entry is a house: the bar rests on it on the home page, turning to
+ * it closes the levels, and pressing it, or letting go of the command key on it, goes to the home page and closes
+ * the menu.
  *
  * From anywhere on the screen, scrolling with the command key held turns the current layer (the bar or one of the
  * wheels; its lens is the strong one), and with shift as well it moves to the next or the previous layer. Letting
@@ -359,19 +365,11 @@ const middle = (nodes: readonly WheelNode[]): WheelNode | undefined => nodes[(no
  * Enter presses the entry in focus.
  *
  * It lies over the nearest positioned box, which takes the `wheel-room` class for the menu's measures; `--bar` is
- * the room the bar covers. */
-export function WheelMenu({ tree, selected, onGo, link, home, onSearch, anywhere = true, keepFrom = KEEP_FROM, hover = true, held = false, label = 'Packages', className }: Props) {
+ * the room pages keep clear at the left edge, where the closed menu's button stands. */
+export function WheelMenu({ tree, selected, onGo, link, home, onSearch, anywhere = true, keepFrom = KEEP_FROM, held = false, label = 'Packages', className }: Props) {
   const root = useRef<HTMLElement>(null)
   const levels = useRef<HTMLDivElement>(null)
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const inside = useRef(false)
-  // Where the cursor was last seen on the menu. When what lies under a still cursor goes away, as it does when the
-  // levels close, the browser says the cursor has entered again, at the same spot; only a cursor that arrives opens
-  // the menu.
-  const seen = useRef<{ x: number; y: number }>(undefined)
   const [open, setOpen] = useState(false)
-  // Whether the cursor, a finger or the keyboard is on the menu, which brings back a hidden bar.
-  const [near, setNear] = useState(false)
   // The entries the wheels were turned to, while the item on screen is still the one they were turned from.
   const [turned, setTurned] = useState<{ from: readonly WheelNode[]; to: readonly WheelNode[] }>()
   // The layer last turned: 0 is the bar, then one per wheel. Until one is turned, it is the deepest.
@@ -398,8 +396,8 @@ export function WheelMenu({ tree, selected, onGo, link, home, onSearch, anywhere
   const roomy = useMedia(keepFrom)
   const here = roomy && selected.at(-1)?.href ? selected.length - 2 : -1
   const shown = open ? parents.slice(0, opened).map((_, level) => level) : here >= 0 ? [here] : []
-  // The bar hides while the menu is closed to the level of the item on screen and nothing is on it.
-  const bare = !open && !near && here >= 0
+  // The bar shows only while the menu is open: closed, its button stands in the bar's place.
+  const bare = !open
 
   /** The entries the wheels below `node` rest on: the way to the item on screen where it leads there; else a bar
    * entry's card, and each deeper wheel's first entry. */
@@ -474,7 +472,6 @@ export function WheelMenu({ tree, selected, onGo, link, home, onSearch, anywhere
     return () => clearTimeout(wait)
   }, [open, path, opened])
 
-  useEffect(() => () => clearTimeout(timer.current), [])
   // Every layer arrives once when the menu first shows, which is when it is first let go, and each level again as it
   // opens. Laid out before the browser draws, so a menu let go is never seen at rest before it arrives.
   const arrived = useRef(false)
@@ -494,41 +491,48 @@ export function WheelMenu({ tree, selected, onGo, link, home, onSearch, anywhere
   useEffect(() => {
     if (open) slideTo('last', 'instant')
   }, [open])
-  // A bar brought back by a touch hides again when the page is touched elsewhere.
-  useEffect(() => {
-    if (!near || open) return
-    const away = (e: PointerEvent) => root.current?.contains(e.target as Node) || setNear(false)
-    document.addEventListener('pointerdown', away)
-    return () => document.removeEventListener('pointerdown', away)
-  }, [near, open])
-
+  // The menu button is there only while the menu is closed. Focus in the menu moves with it: from the button, to the
+  // entry the deepest open wheel rests on, as the menu opens, and back to the button as it closes.
+  const refocus = useRef(false)
+  const within = () => !!root.current?.contains(document.activeElement)
+  useLayoutEffect(() => {
+    if (!refocus.current) return
+    refocus.current = false
+    const to = open ? `[data-layer="${current}"] > ul > [data-rest] > .turn` : 'button[data-menu]'
+    root.current?.querySelector<HTMLElement>(to)?.focus({ preventScroll: true })
+  }, [open])
   const close = () => {
-    clearTimeout(timer.current)
-    if (levels.current?.contains(document.activeElement)) root.current?.querySelector<HTMLElement>('[aria-expanded=true]')?.focus()
+    if (open) refocus.current = within()
     commanding.current = false
     setOpen(false)
-    setNear(false)
     setTurned(undefined)
     setLayer(undefined)
     setDepth(1)
     cardChosen.current = false
   }
-  /** Opens every level down to the item on screen, resting each wheel on the way to it. */
+  /** Opens every level down to the item on screen, resting each wheel on the way to it, or to the entry the kept
+   * level was turned to while the menu was closed. */
   const expand = () => {
     if (open || !selected.length) return
     cardChosen.current = false
-    setTurned(undefined)
     setLayer(undefined)
-    setDepth(Math.max(1, selected.filter(node => !node.href).length))
+    setDepth(Math.max(1, parents.length))
     setOpen(true)
   }
   const toggle = (entry: WheelNode) => {
     if (open && entry === path[0]) return close()
-    clearTimeout(timer.current)
     cardChosen.current = false
     restOn(0, entry)
     setDepth(1)
     setOpen(true)
+  }
+  /** The menu button: opens every level down to the item on screen, or with none on screen the first level of the
+   * entry the bar rests on. */
+  const pressMenu = () => {
+    refocus.current = within()
+    if (selected.length) return expand()
+    const entry = first ?? tree[0]
+    if (entry) toggle(entry)
   }
   /** Goes to the item the wheels rest on. The current layer is read as it stands, since a wheel still turning has
    * not yet said where it rests. */
@@ -561,13 +565,12 @@ export function WheelMenu({ tree, selected, onGo, link, home, onSearch, anywhere
     if (!withCommand(e)) return
     e.preventDefault()
     e.stopPropagation()
-    clearTimeout(timer.current)
     commanding.current = true
     // A closed menu opens down to the item on screen, so that its layer is the one turned next.
     if (!open) return selected.length ? expand() : setOpen(true)
     const delta = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX
     if (!e.shiftKey) {
-      root.current?.querySelector(`[data-layer="${current}"] > ul`)?.dispatchEvent(new WheelEvent('wheel', { deltaY: delta, deltaMode: e.deltaMode, cancelable: true }))
+      root.current?.querySelector(`[data-layer="${current}"]`)?.dispatchEvent(new WheelEvent('wheel', { deltaY: delta, deltaMode: e.deltaMode, cancelable: true }))
       return
     }
     const step = stepping.current
@@ -597,20 +600,18 @@ export function WheelMenu({ tree, selected, onGo, link, home, onSearch, anywhere
   }, [anywhere])
 
   const Anchor = link ?? 'a'
-  /** A plain link goes through `onGo`, unless it is pressed to open elsewhere. The layer of an item that is pressed
-   * becomes the current one. */
-  const follow = (href: string, level: number) => (e: MouseEvent<HTMLAnchorElement>) => {
-    setLayer(level + 1)
+  /** A plain link goes through `onGo`, unless it is pressed to open elsewhere. Pressing an item closes the menu. */
+  const follow = (href: string) => (e: MouseEvent<HTMLAnchorElement>) => {
     if (!link && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) {
       e.preventDefault()
       onGo(href)
     }
-    if (!inside.current) close()
+    close()
   }
 
   const keyOf = (level: number) => path.slice(0, level + 1).map(node => node.id).join(' ')
   /** The wheel of what is inside `parent`, the entry the wheel before it rests on. A bar entry's begins with its card. */
-  const wheelOf = (parent: WheelNode, level: number) => {
+  const wheelOf = (parent: WheelNode, level: number, beside?: ReactNode) => {
     // An entry comes to the middle when the keyboard reaches it, but not while the mouse is pressing it: it would
     // slide from under the cursor before the press is over.
     const reached = (act: () => void) => (e: { currentTarget: HTMLElement }) => {
@@ -647,6 +648,7 @@ export function WheelMenu({ tree, selected, onGo, link, home, onSearch, anywhere
         label={parent.name}
         className="h-full max-h-(--wheel) w-max max-w-(--level-max) min-w-(--level-min) [--bio:var(--measure)]"
         lens="h-(--rest) w-(--rest-across)"
+        beside={beside}
       >
         {level === 0 && (
           <li data-id={CARD} className="relative">
@@ -682,7 +684,7 @@ export function WheelMenu({ tree, selected, onGo, link, home, onSearch, anywhere
                 aria-current={node === selected[level + 1] ? 'page' : undefined}
                 className={entry}
                 onFocus={reached(() => turn(level, node))}
-                onClick={follow(node.href, level)}
+                onClick={follow(node.href)}
               >
                 {node.name}
               </Anchor>
@@ -706,6 +708,24 @@ export function WheelMenu({ tree, selected, onGo, link, home, onSearch, anywhere
     )
   }
 
+  // The closed menu's button: an icon like the bar's, outlined round with the lens's line, as tall as the entry
+  // resting beside it. It stands in the bar's place, in the middle row.
+  const menuButton = (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label="Menu"
+      aria-expanded={false}
+      data-menu
+      className="cursor-pointer rounded-full border-ring text-muted-foreground hover:bg-transparent hover:text-sidebar-foreground dark:hover:bg-transparent"
+      onClick={pressMenu}
+    >
+      <Menu className="size-5" />
+    </Button>
+  )
+  // Closed on a screen with room for it, the level of the item on screen is kept, and the button stands in it.
+  const kept = !open && here >= 0
+
   const icons = 'calc(var(--wheel) / 2)'
   const reach = { '--reach-x': `calc(var(--nav-x) * ${open ? SPREAD : 1})`, '--reach-y': open ? '60dvh' : icons } as CSSProperties
 
@@ -718,29 +738,6 @@ export function WheelMenu({ tree, selected, onGo, link, home, onSearch, anywhere
         data-open={open || undefined}
         inert={held || undefined}
         className={cn('absolute inset-y-0 left-0 z-20 flex', held && 'invisible', className)}
-        // The menu stands the full height of the page, but only its entries and buttons are the menu: the cursor
-        // arrives when it reaches one of them, not the empty room around them.
-        onPointerOver={e => {
-          if (e.pointerType !== 'mouse' || inside.current) return
-          if (!(e.target as Element).closest('li, a, button')) return
-          const still = seen.current?.x === e.clientX && seen.current.y === e.clientY
-          seen.current = { x: e.clientX, y: e.clientY }
-          inside.current = true
-          clearTimeout(timer.current)
-          setNear(true)
-          if (hover && !still) expand()
-        }}
-        onPointerMove={e => {
-          if (e.pointerType === 'mouse') seen.current = { x: e.clientX, y: e.clientY }
-        }}
-        onPointerDown={() => setNear(true)}
-        onFocus={() => setNear(true)}
-        onPointerLeave={e => {
-          if (e.pointerType !== 'mouse') return
-          inside.current = false
-          seen.current = undefined
-          timer.current = setTimeout(close, LEAVE)
-        }}
         onBlur={e => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && close()}
         onKeyDown={e => {
           if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return
@@ -771,8 +768,22 @@ export function WheelMenu({ tree, selected, onGo, link, home, onSearch, anywhere
             <span key={ring} />
           ))}
         </span>
+        {/* Closed with no level kept, the button stands alone in the bar's place, in the middle row. */}
+        {!open && !kept && (
+          <div data-handle className="relative z-10 grid h-full w-(--bar) shrink-0 place-items-center">
+            {menuButton}
+          </div>
+        )}
+        {onSearch && (
+          <div data-handle className="absolute bottom-2 left-0 z-20 grid w-(--bar) place-items-center">
+            <Button variant="ghost" size="icon" aria-label="Search" onClick={onSearch}>
+              <Search />
+            </Button>
+          </div>
+        )}
         <div
           inert={bare}
+          data-bar
           data-bare={bare || undefined}
           className={cn('relative z-10 flex h-full shrink-0 flex-col items-center overflow-hidden transition-[width,opacity] duration-(--time-quick) ease-(--ease-out) motion-reduce:transition-none', bare ? 'w-0 opacity-0' : 'w-(--bar)')}
         >
@@ -839,18 +850,13 @@ export function WheelMenu({ tree, selected, onGo, link, home, onSearch, anywhere
               </li>
             ))}
           </Wheel>
-          {onSearch && (
-            <Button variant="ghost" size="icon" aria-label="Search" className="absolute bottom-2" onClick={onSearch}>
-              <Search />
-            </Button>
-          )}
         </div>
 
         {shown.length > 0 && (
           <div ref={levels} data-levels className="relative -ml-(--echo-reach) flex h-full max-w-[calc(100vw-var(--bar)+var(--echo-reach))] flex-row overflow-auto pl-(--echo-reach) [scrollbar-width:none]">
             {shown.map(level => (
               <div key={keyOf(level)} data-level className={cn('flex h-full shrink-0 items-center appear-in pl-[calc(var(--echo-step)*3)]', !open && 'max-w-[calc((100vw-var(--bar))/2)] lg:max-w-(--level-max)')}>
-                {wheelOf(open ? parents[level] : selected[level], level)}
+                {wheelOf(open ? parents[level] : selected[level], level, kept ? menuButton : undefined)}
               </div>
             ))}
           </div>

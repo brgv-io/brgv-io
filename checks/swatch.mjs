@@ -78,7 +78,7 @@ const canvasShot = async () => {
 const errorsSince = from => page.logs.slice(from).filter(l => /^(error|exception)/.test(l))
 // The navigation: its bar of packages and the entries of its levels. Closed, it keeps the level of the item on screen.
 const NAV = `document.querySelector('nav[aria-label=Packages]')`
-const BAR = `document.querySelector('nav[aria-label=Packages] > div')`
+const BAR = `document.querySelector('nav[aria-label=Packages] > [data-bar]')`
 const closed = `!document.querySelector('nav[aria-label=Packages][data-open]')`
 // The packages on the bar, in its order: as swatch's packages.ts lists them, the one place that says which. The check
 // can't import that file (it brings React renderers), so it reads it as text: each `import * as x from '@brgv/y…'` says
@@ -96,6 +96,17 @@ function packagesOf(text) {
 }
 const { packages: PACKAGES = [], problem: PACKAGES_UNREAD } = packagesOf(readFileSync(new URL(`../${PACKAGES_FILE}`, import.meta.url), 'utf8'))
 const barHidden = `!!document.querySelector('nav[aria-label=Packages] > [data-bare]')`
+// The closed menu's button: it opens every level down to the item on screen. The open menu has none.
+const MENU = `document.querySelector('nav[aria-label=Packages] button[aria-label=Menu]')`
+/** Whether the closed menu's button stands in the middle row at the left edge, with no level kept. */
+const menuAlone = `(([m, n]) => m.left < 60 && Math.abs(m.y + m.height / 2 - (n.y + n.height / 2)) <= 1)([${MENU}.getBoundingClientRect(), ${NAV}.getBoundingClientRect()])`
+/** Whether the menu button stands in the row of `element`, just left of it. */
+const besideMenu = element => `(([m, e]) => Math.abs(m.y + m.height / 2 - (e.y + e.height / 2)) <= 1 && m.right <= e.left && e.left - m.right < 48)([${MENU}.getBoundingClientRect(), ${element}.getBoundingClientRect()])`
+/** Whether the words of the kept level's entries next to the middle one begin where the menu button does. */
+const linedUp = `(m => [document.querySelector('nav [data-beside] li[data-rest]')].flatMap(rest => [rest.previousElementSibling, rest.nextElementSibling]).filter(li => li?.querySelector('.turn')).every(li => { const words = document.createRange(); words.selectNodeContents(li.querySelector('.turn')); return Math.abs(words.getBoundingClientRect().left - m.left) <= 2 }))(${MENU}.getBoundingClientRect())`
+/** The least room, in px, between the lens of the kept level and the words of the entries above and below it. */
+const restRoom = `(lens => Math.min(...[document.querySelector('nav [data-beside] li[data-rest]')].flatMap(rest => [rest.previousElementSibling, rest.nextElementSibling]).filter(li => li?.querySelector('.turn')).map(li => { const words = document.createRange(); words.selectNodeContents(li.querySelector('.turn')); const w = words.getBoundingClientRect(); return w.top >= lens.bottom ? w.top - lens.bottom : lens.top - w.bottom })))(document.querySelector('nav [data-beside] > .lens').getBoundingClientRect())`
+const BLUE = 'rgb(61, 112, 255)'
 const packageButton = name => `document.querySelector('nav ul[aria-label=Packages] button[aria-label=${JSON.stringify(name)}]')`
 const entry = name => `[...document.querySelectorAll('nav[aria-label=Packages] div ul[aria-label] li > *')].find(e => e.textContent === ${JSON.stringify(name)})`
 const click = element => page.run(`${element}.click()`)
@@ -103,13 +114,6 @@ const moveTo = async element => {
   const [x, y] = await page.run(`(r => [r.x + r.width / 2, r.y + r.height / 2])(${element}.getBoundingClientRect())`)
   await page.move(x - 2, y)
   await page.move(x, y)
-}
-/** Points at the level the closed menu keeps, which brings back its hidden bar. */
-const showBar = async () => {
-  if (!(await page.run(barHidden))) return
-  await moveTo(`${NAV}.lastElementChild`)
-  await until(`!${barHidden} && ${BAR}.getBoundingClientRect().width > 0`)
-  await wait(250)
 }
 /** Presses an element with the real mouse, at its middle. */
 // A layer of the navigation arriving slides in trailing echoes; a press waits until it has come to rest.
@@ -191,9 +195,19 @@ try {
   const closedCurve = await page.run(curveWidth)
   check(closedCurve <= (await page.run(`${NAV}.getBoundingClientRect().width`)) + 1, `closed, the curve lies only behind the bar and the level it keeps: ${closedCurve} px wide`)
   check(await page.run(`${barHidden} && ${BAR}.inert && ${BAR}.getBoundingClientRect().width === 0`), 'closed with an item on screen, the bar hides and only that item\'s level shows')
+  check(await until(besideMenu(`document.querySelector('nav a[aria-current=page]')`)), 'the menu button stands in the level\'s middle row, the item on screen moved aside to stand just right of it')
+  check(await page.run(linedUp), 'the words of the entries above and below line up under the menu button')
+  const room = Math.round(await page.run(restRoom))
+  check(room >= 18, `the entry in focus stands apart: ${room} px between its lens and the words above and below`)
+  check(await page.run(`(s => s.borderTopColor === '${BLUE}' && s.borderTopWidth === '1px' && parseFloat(s.borderRadius) >= 20)(getComputedStyle(${MENU}))`), 'the menu button is outlined round with the lens\'s line')
   await moveTo(`${NAV}.lastElementChild`)
+  await wait(600)
+  check(await page.run(`${closed} && ${barHidden} && document.querySelectorAll('nav[aria-label=Packages] ul[aria-label]').length === 2 && ${MENU}.getAttribute('aria-expanded') === 'false'`), 'pointing at that level opens nothing and moves nothing: the bar stays hidden')
+  await settled()
+  await page.click(...(await page.run(`(r => [r.x + r.width / 2, r.y + r.height / 2])(${MENU}.getBoundingClientRect())`)))
   const opening = await widths()
-  check(await until(`!${barHidden} && !${BAR}.inert && !${closed} && ${restsOn('Packages')} === 'motifs' && ${restsOn('@brgv/motifs')} === 'element' && ${restsOn('element')} === 'tile'`), 'pointing at that level brings the bar back and opens every level down to the item on screen')
+  check(await until(`!${closed} && ${restsOn('Packages')} === 'motifs' && ${restsOn('@brgv/motifs')} === 'element' && ${restsOn('element')} === 'tile'`), 'pressing the menu button opens every level down to the item on screen')
+  check(await until(`!${MENU} && !${barHidden} && ${BAR}.getBoundingClientRect().width > 0`), 'open, the menu button is gone and the bar stands in its place')
   check(opening.some(w => w > closedCurve + 20 && w < opening.at(-1) - 20) && opening.at(-1) > closedCurve * 2, `the curve behind the navigation swells as it opens: ${closedCurve}, then ${opening.join(', ')} px wide`)
   // The bar is a wheel: three steps from where it rests, a package is a sliver at its edge, too thin to press. A
   // person reaches thread as one would: pressing the package beside it first turns the bar so thread is in reach.
@@ -223,9 +237,13 @@ try {
   await press(entry('Interface'))
   await until(`!!document.querySelector('nav a[href="/thread/colour/background"]')`)
   await press(`document.querySelector('nav a[href="/thread/colour/background"]')`)
-  check(await until(`location.pathname === '/thread/colour/background' && document.querySelectorAll('nav[aria-label=Packages] ul[aria-label]').length === 4`), 'levels open one at a time down to an item, and pressing the item goes to it')
+  check(await until(`location.pathname === '/thread/colour/background' && ${closed} && document.querySelectorAll('nav[aria-label=Packages] ul[aria-label]').length === 2 && ${restsOn('Interface')} === 'colour/background'`), 'levels open one at a time down to an item, and pressing the item goes to it and closes the menu to that item\'s level')
+  await press(MENU)
+  check(await until(`!${closed} && document.querySelectorAll('nav[aria-label=Packages] ul[aria-label]').length === 4 && ${restsOn('@brgv/thread')} === 'colour'`), 'the menu button opens it again, every level down to that item')
   check(await until(`${cardBox}.offsetHeight === ${rowHeight} && ${centred}`), 'out of the lens the card closes to its name, a pill like the other entries, and the wheel stays in place')
   check(await page.run(`[${entry('type')}, ${packageButton('@brgv/motifs')}].every(e => getComputedStyle(e).cursor === 'pointer')`), 'entries and packages show the hand cursor')
+  // The levels the menu button opened arrive sliding in; the wheel is measured once they have come to rest.
+  await settled()
   const [wx, wy] = await page.run(`(r => [r.x + r.width / 2, r.y + r.height / 2])(${wheelOf('@brgv/thread')}.getBoundingClientRect())`)
   const row = await page.run(`${entry('colour')}.parentElement.offsetHeight`)
   const from = await page.run(`${wheelOf('@brgv/thread')}.scrollTop`)
@@ -250,8 +268,11 @@ try {
   const movedOn = await until(`${restsOn(next)} !== '#card' && !!${wheelOf(next)}?.parentElement.parentElement.nextElementSibling?.querySelector('ul[aria-label]')`, 20)
   const after = ((Date.now() - leftAlone) / 1000).toFixed(1)
   check(movedOn && after >= 1.5, `left alone, a wheel resting on its card turns to its first entry and opens that entry's level, ${after} s later`)
-  await page.move(900, 450)
-  check(await until(`${closed} && !${entry('type')} && document.querySelectorAll('nav[aria-label=Packages] ul[aria-label]').length === 2 && ${restsOn('Interface')} === 'colour/background'`), 'away from the navigation the levels close to the one of the item on screen')
+  await page.move(1400, 450)
+  await wait(600)
+  check(await page.run(`!${closed}`), 'the open menu stays open when the cursor leaves it')
+  await page.click(1400, 450)
+  check(await until(`${closed} && !${entry('type')} && document.querySelectorAll('nav[aria-label=Packages] ul[aria-label]').length === 2 && ${restsOn('Interface')} === 'colour/background'`), 'pressing the page beside it closes the levels to the one of the item on screen')
   const closing = await widths()
   check(closing.some(w => w > closedCurve + 20 && w < closing[0]) && (await until(`Math.abs(${curveWidth} - ${NAV}.getBoundingClientRect().width) <= 1`)), `and the curve draws back as they close: ${closing.join(', ')} px wide`)
 
@@ -299,7 +320,8 @@ try {
 
   // Moving between items inside the app unmounts the page, which full page loads never do. Pressing an entry that
   // holds more opens its level; pressing an item goes to it.
-  await showBar()
+  await press(MENU)
+  await until(`!${closed}`)
   await click(packageButton('@brgv/thread'))
   await until(`!!${entry('colour')}`)
   await click(entry('colour'))
@@ -310,25 +332,41 @@ try {
   await press(`document.querySelector('nav a[href="/thread/colour/red"]')`)
   const reached = await until(`location.pathname === '/thread/colour/red' && ${restsOn('Brand')} === 'colour/red'`)
   check(reached, 'pressing an item away from the middle goes to it at the first press, and brings it to the middle')
-  await page.move(900, 450)
-  check(await until(`${closed} && document.querySelectorAll('nav[aria-label=Packages] ul[aria-label]').length === 2 && ${restsOn('Brand')} === 'colour/red'`), 'away from the navigation only the level of the item on screen stays, resting on it')
-  check(await until(barHidden), 'and the bar hides again')
-  // Pointing at the kept level opens every level down to red, the item on screen.
-  await showBar()
+  check(await until(`${closed} && ${barHidden} && document.querySelectorAll('nav[aria-label=Packages] ul[aria-label]').length === 2 && ${restsOn('Brand')} === 'colour/red'`), 'pressing an item closes the menu: only its button and the level of the item on screen stay, resting on it')
+  // Closed, scrolling over the menu button turns the level it stands in: the next entry comes beside the button, and
+  // the menu stays closed. Turned back, red is beside it again.
+  await settled()
+  const [ox, oy] = await page.run(`(r => [r.x + r.width / 2, r.y + r.height / 2])(${MENU}.getBoundingClientRect())`)
+  await page.move(ox, oy)
+  await page.wheel(ox, oy, 0, 40)
+  const turnedOn = await until(`${restsOn('Brand')} === 'colour/green' && !${wheelOf('Brand')}.hasAttribute('data-gliding')`)
+  await wait(400)
+  check(turnedOn && (await page.run(`${closed} && location.pathname === '/thread/colour/red' && ${besideMenu(`${wheelOf('Brand')}.querySelector('[data-rest] > .turn')`)}`)), 'closed, scrolling over the menu button turns its level: the next entry comes beside the button, and the menu stays closed')
+  await page.wheel(ox, oy, 0, -40)
+  await until(`${restsOn('Brand')} === 'colour/red'`)
+  await wait(400)
+  // The menu button opens every level down to red, the item on screen.
+  await press(MENU)
   await until(`!${closed} && !!${wheelOf('Brand')}`)
   const marked = await until(`document.querySelector('nav a[aria-current=page]')?.pathname === '/thread/colour/red'`)
   const fillOf = el => `getComputedStyle(${el}, '::before').backgroundColor`
   const colourOf = el => `getComputedStyle(${el}).color`
   const fills = `[${fillOf(`document.querySelector('nav a[aria-current=page]')`)}, ${fillOf(packageButton('@brgv/thread'))}, ${colourOf(packageButton('@brgv/thread'))}, ${colourOf(packageButton('@brgv/motifs'))}]`
-  const BLUE = 'rgb(61, 112, 255)'
   check(await until(`(([item, pkgFill, pkg, other]) => item === '${BLUE}' && pkgFill !== '${BLUE}' && pkg === '${BLUE}' && other !== '${BLUE}')(${fills})`), `blue marks what is selected: the item on screen filled, the way to it in blue on the bar and in the wheels: ${(await page.run(fills)).join(' | ')}`)
   const turning = `getComputedStyle(document.querySelector('nav[aria-label=Packages] .turn')).animationName`
   check(await page.run(turning) === 'turn', 'the wheel turns in depth')
-  check(await page.run(`!document.querySelector('button[aria-label="Navigation settings"]') && ${BAR}.getBoundingClientRect().left === 0`), 'the menu is always the wheel, on the left, with no settings')
+  check(await page.run(`!document.querySelector('button[aria-label="Navigation settings"]') && ${NAV}.getBoundingClientRect().left === 0`), 'the menu is always the wheel, on the left, with no settings')
   // The cursor still rests on the menu. What lies under it changes as the levels close, and again as the page does.
   await page.press('Escape')
   await wait(400)
   check(await page.run(closed), 'Escape closes the levels, and they stay closed while the cursor rests on the menu')
+  // With the keyboard: Enter on the menu button opens the menu, focus on the item on screen; Escape closes it, focus
+  // back on the button.
+  await page.run(`${MENU}.focus()`)
+  for (const type of ['keyDown', 'keyUp']) await page.send('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: type === 'keyDown' ? '\r' : undefined })
+  check(await until(`!${closed} && document.activeElement?.matches('nav a[aria-current=page]')`), 'Enter on the menu button opens the menu, focus on the item on screen')
+  await page.press('Escape')
+  check(await until(`${closed} && document.activeElement === ${MENU}`), 'Escape closes it, focus back on the menu button')
   // The wheel went straight from the tile to red, so one step back is the tile.
   await page.run(`history.go(-1)`)
   const returned = await until(`location.pathname === '/motifs/tile' && !!document.querySelector('[role=img]')?.dataset.backend`) && (await wait(400), await page.run(closed))
@@ -428,11 +466,11 @@ try {
   check((await until(`!!document.querySelector('[role=dialog]')`)) && (await page.run(`document.querySelectorAll('[role=dialog]').length === 1`)), 'the arrival rule\'s dialog opens as a single dialog')
   await page.press('Escape')
 
-  // On a laptop the kept level would cover the page, so the closed menu is only its bar.
+  // On a laptop the kept level would cover the page, so the closed menu is only its button.
   await page.resize(LAPTOP.width, LAPTOP.height)
   await page.goto(TILE)
   await until(`!!document.querySelector('[role=img]')?.dataset.backend`)
-  check(await until(`${closed} && document.querySelectorAll('nav[aria-label=Packages] ul[aria-label]').length === 1 && !${barHidden} && !${BAR}.inert`), `at ${LAPTOP.width} px wide the closed menu is only its bar, which stays`)
+  check(await until(`${closed} && document.querySelectorAll('nav[aria-label=Packages] ul[aria-label]').length === 1 && ${barHidden} && ${BAR}.inert && ${menuAlone}`), `at ${LAPTOP.width} px wide the closed menu is only its button, at the left edge in the middle row`)
   check(await page.run(`${NAV}.getBoundingClientRect().right <= document.querySelector('main header').getBoundingClientRect().left`), `at ${LAPTOP.width} px wide the closed menu covers none of the page`)
 
   // A phone has no cursor: the mouse is left in the far corner, off the phone's screen, so the menu never counts it as inside.
@@ -440,9 +478,9 @@ try {
   await page.resize(PHONE.width, PHONE.height)
   const wide = []
   const covered = []
-  // A demo scrolls in its own box, and the wheel's bar lies over the page's edge: no row may run under the bar.
+  // A demo scrolls in its own box, and the closed menu lies over the page's edge: no row may run under it.
   const demoWide = `(box => box.scrollWidth > box.clientWidth)(document.querySelector('main [data-demo]'))`
-  const underBar = `(bar => [...document.querySelectorAll('main [data-demo] section')].some(row => row.getBoundingClientRect().left < bar.right))(${BAR}.getBoundingClientRect())`
+  const underBar = `(menu => [...document.querySelectorAll('main [data-demo] section')].some(row => row.getBoundingClientRect().left < menu.right))(${NAV}.getBoundingClientRect())`
   for (const url of pages) {
     await page.goto(url)
     await until(`!!document.querySelector('main > *')`)
@@ -455,7 +493,7 @@ try {
     if (await sideways()) wide.push(url.slice(BASE.length))
   }
   check(wide.length === 0, `nothing scrolls sideways at ${PHONE.width} px wide${wide.length ? `: ${wide.join(', ')}` : ''}`)
-  check(covered.length === 0, `at ${PHONE.width} px wide every component's demo keeps clear of the navigation's bar${covered.length ? `, but not ${covered.join(', ')}` : ''}`)
+  check(covered.length === 0, `at ${PHONE.width} px wide every component's demo keeps clear of the closed menu${covered.length ? `, but not ${covered.join(', ')}` : ''}`)
 
   await page.goto(TILE)
   await until(`!!document.querySelector('[role=img] canvas')`, 80)
@@ -465,7 +503,9 @@ try {
 
   await page.goto(TILE)
   await until(`!!document.querySelector('[role=img] canvas')`, 80)
-  check(await page.run(`${closed} && document.querySelectorAll('nav[aria-label=Packages] ul[aria-label]').length === 1 && !${barHidden}`), 'at phone width the closed menu is only its bar, which stays')
+  check(await page.run(`${closed} && document.querySelectorAll('nav[aria-label=Packages] ul[aria-label]').length === 1 && ${barHidden} && ${BAR}.inert && ${menuAlone}`), 'at phone width the closed menu is only its button')
+  await click(MENU)
+  check(await until(`!${closed} && !${barHidden} && !${MENU}`), 'at phone width the menu button opens the menu, the bar in its place')
   await click(packageButton('@brgv/thread'))
   await until(`!!${entry('colour')}`)
   await click(entry('colour'))
@@ -478,7 +518,7 @@ try {
   check(await page.run(shown) && !(await sideways()), 'the deepest level is on screen and nothing scrolls sideways')
   page.save(picture('wheel-375.png'), (await page.shot()).png)
   await click(`document.querySelector('nav a[href="/thread/colour/foreground"]')`)
-  check(await until(`location.pathname === '/thread/colour/foreground' && ${closed} && document.querySelectorAll('nav[aria-label=Packages] ul[aria-label]').length === 1`), 'pressing an item goes to it and closes the menu to its bar')
+  check(await until(`location.pathname === '/thread/colour/foreground' && ${closed} && document.querySelectorAll('nav[aria-label=Packages] ul[aria-label]').length === 1 && ${BAR}.getBoundingClientRect().width === 0`), 'pressing an item goes to it and closes the menu to its button, the bar drawn back')
   check(await page.run(`${NAV}.getBoundingClientRect().right <= document.querySelector('main header').getBoundingClientRect().left`) && !(await sideways()), 'closed, the menu covers none of the page, and nothing scrolls sideways')
   page.save(picture('wheel-closed-375.png'), (await page.shot()).png)
 
