@@ -9,5 +9,8 @@
 !packages/api/src
 !packages/world/src
 !packages/item/src
+!packages/motifs/src
+!packages/loom/src
+!packages/thread/src
 !apps/server/src
 apps/server/src/**/*.test.*

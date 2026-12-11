@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { hostOf } from '../src/app.ts'
-import { HOSTS, ORIGINS, PORT, isTailscaleAddress, readConfig } from '../src/config.ts'
+import { HOSTS, ORIGINS, PORT, readConfig } from '../src/config.ts'
 import { FolderPictures, bytesOf, nameOf } from '../src/pictures.ts'
 import { jpeg, png } from './server.mjs'
 
@@ -35,15 +35,14 @@ test('the settings: a database and a picture folder are needed, and the rest hav
   const read = readConfig({ BRGV_DATABASE_URL: 'postgres://brgv:x@brgv-postgres:5432/brgv', BRGV_PICTURES: '/var/lib/brgv/pictures', HOME: '/Users/someone' })
   assert.ok(read.ok)
   assert.deepEqual(read.config, { databaseUrl: 'postgres://brgv:x@brgv-postgres:5432/brgv', pictures: '/var/lib/brgv/pictures', listen: '127.0.0.1', port: PORT, hosts: HOSTS, origins: ORIGINS })
-  const tailscale = readConfig({ BRGV_DATABASE_URL: 'postgres://a', BRGV_PICTURES: '/p', BRGV_TAILSCALE_ADDRESS: '100.100.1.2', BRGV_HOSTS: 'mac-mini.example.ts.net', BRGV_LISTEN: '0.0.0.0' })
-  assert.deepEqual(tailscale.config.hosts, [...HOSTS, '100.100.1.2', 'mac-mini.example.ts.net'])
-  assert.equal(tailscale.config.listen, '0.0.0.0')
-  const wrong = readConfig({ BRGV_PICTURES: 'pictures', BRGV_TAILSCALE_ADDRESS: '192.168.1.20' })
-  assert.deepEqual(wrong, { ok: false, problems: ['The setting BRGV_DATABASE_URL is missing.', 'The setting BRGV_PICTURES must be the picture folder, as a full path.', 'The setting BRGV_TAILSCALE_ADDRESS must be a Tailscale address, in 100.64.0.0/10.'] })
+  const named = readConfig({ BRGV_DATABASE_URL: 'postgres://a', BRGV_PICTURES: '/p', BRGV_HOSTS: 'Mac-Mini.example.ts.net., other.example.ts.net', BRGV_LISTEN: '0.0.0.0' })
+  assert.deepEqual(named.config.hosts, [...HOSTS, 'mac-mini.example.ts.net', 'other.example.ts.net'], 'lower case, with no final dot, as a Host header is read')
+  assert.equal(named.config.listen, '0.0.0.0')
+  const wrong = readConfig({ BRGV_PICTURES: 'pictures', BRGV_HOSTS: 'mac-mini.example.ts.net:443' })
+  assert.deepEqual(wrong, { ok: false, problems: ['The setting BRGV_DATABASE_URL is missing.', 'The setting BRGV_PICTURES must be the picture folder, as a full path.', 'The setting BRGV_HOSTS.0 must be host names, comma separated, such as mac-mini.example.ts.net, with no port.'] })
 })
 
-test('a Tailscale address is in 100.64.0.0/10, and a host is read without its port', () => {
-  assert.deepEqual(['100.64.0.1', '100.127.255.254', '100.63.0.1', '100.128.0.1', '192.168.1.2', 'fd7a::1'].map(isTailscaleAddress), [true, true, false, false, false, false])
+test('a host is read without its port', () => {
   assert.deepEqual(['localhost:3300', 'LOCALHOST', '[::1]:3300', '100.100.1.2:3300', undefined].map(hostOf), ['localhost', 'localhost', '::1', '100.100.1.2', undefined])
 })
 
