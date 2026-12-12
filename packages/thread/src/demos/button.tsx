@@ -12,7 +12,7 @@ export default function ButtonDemo() {
     <Specimen>
       <Row label="Variants">
         {VARIANTS.map(variant => (
-          <Button key={variant} variant={variant} className="capitalize">
+          <Button key={variant} variant={variant}>
             {variant}
           </Button>
         ))}
@@ -62,7 +62,7 @@ export default function ButtonDemo() {
       </Row>
       <Row label="Disabled">
         {VARIANTS.map(variant => (
-          <Button key={variant} variant={variant} disabled className="capitalize">
+          <Button key={variant} variant={variant} disabled>
             {variant}
           </Button>
         ))}

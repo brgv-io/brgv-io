@@ -9,6 +9,8 @@ const pick = <const Options extends readonly [string, ...string[]]>(title: strin
 const range = (title: string, says: string, value: number, min: number, max: number, step: number) => ({ value, control: z.number().min(min).max(max).multipleOf(step).meta({ title, description: says }) })
 
 const orientation = pick('Orientation', 'Lays its parts out in a row or in a column.', 'horizontal', 'vertical')
+const tone = pick('Tone', 'The tag’s colour: white, or one of the four letter colours.', 'white', 'blue', 'red', 'green', 'violet')
+
 const align = pick('Align', 'Which side of the chat it sits on: the start for the other person, the end for you.', 'start', 'end')
 
 /** A motion demo's choices about the echoes, each a prop of `Arrive` and of `Trail`. They start at the design system's
@@ -58,7 +60,20 @@ export const COMPONENTS = {
   calendar: { name: 'Calendar', group: 'Inputs', says: 'A month of days to pick one, several or a range.' },
 
   workbench: { name: 'Workbench', group: 'Layout', says: 'A page to look at one thing and change it: the thing in a frame, its controls beside it.', choices: { side: pick('Side', 'Which side the frame stands on, on a large screen.', 'left', 'right') } },
-  card: { name: 'Card', group: 'Layout', says: 'A framed block with a header, content and a footer.' },
+  card: {
+    name: 'Card',
+    group: 'Layout',
+    says: 'One framed body: a label, a title, words and actions, grouped by space alone, in the forms the study settled on.',
+    choices: {
+      surface: pick('Surface', 'The black page inside a quiet edge, or ink: white with black words, for the one card that matters most.', 'ground', 'ink'),
+      tone: pick('Tone', 'An edge, label and mark in one of the four letter colours, or none.', 'none', 'blue', 'red', 'green', 'violet'),
+      size: pick('Size', 'Default, or small for a card inside a list.', 'default', 'sm'),
+      echo: pick('Echo', 'Outlines trail it when it is pressed, in the colour of its use.', 'off', 'on'),
+      spotlight: pick('Spotlight', 'Its edge lights up nearest the pointer or finger.', 'off', 'on'),
+      stack: pick('Stack', 'Three outlines behind it, for a card that stands for a group; they fan out on hover.', 'off', 'on'),
+      converge: pick('Converge', 'On first sight, outlines close in to become its edge. Change a control to see it again.', 'off', 'on'),
+    },
+  },
   separator: { name: 'Separator', group: 'Layout', says: 'A thin line between things, across or upright.' },
   'aspect-ratio': { name: 'Aspect ratio', group: 'Layout', says: 'Holds a box at a fixed shape, whatever its width.' },
   resizable: { name: 'Resizable', group: 'Layout', says: 'Panels that share a space, resized by dragging a handle.', choices: { orientation } },
@@ -122,7 +137,14 @@ export const COMPONENTS = {
   table: { name: 'Table', group: 'Data', says: 'Rows and columns of figures, with a header, a footer and a caption.' },
   chart: { name: 'Chart', group: 'Data', says: 'Figures drawn as bars, lines, areas and a donut, in the chart colours.' },
   avatar: { name: 'Avatar', group: 'Data', says: 'A small round picture or two letters standing for a person.' },
-  badge: { name: 'Badge', group: 'Data', says: 'A small label for a status, a count or a category.' },
+  badge: {
+    name: 'Badge',
+    group: 'Data',
+    says: 'A small label for a status, a count or a category.',
+    choices: {
+      tone,
+    },
+  },
   kbd: { name: 'Kbd', group: 'Data', says: 'A key on the keyboard, shown in a line of text or a control.' },
   carousel: { name: 'Carousel', group: 'Data', says: 'A row of slides seen one or a few at a time, moved by buttons or drag.', choices: { orientation } },
 
