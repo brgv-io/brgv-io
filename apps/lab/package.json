@@ -10,15 +10,25 @@
     "dev": "vite --host localhost --port 3200 --strictPort",
     "build": "vite build",
     "preview": "vite preview --host localhost --port 3200 --strictPort",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@brgv/cards": "workspace:*",
+    "@brgv/api": "workspace:*",
+    "@brgv/item": "workspace:*",
     "@brgv/loom": "workspace:*",
+    "@brgv/motifs": "workspace:*",
     "@brgv/thread": "workspace:*",
+    "@brgv/world": "workspace:*",
+    "@fontsource/geist": "5.3.1",
+    "@fontsource/geist-mono": "5.3.1",
+    "@fontsource/tenor-sans": "5.3.1",
+    "@fontsource/yatra-one": "5.3.1",
     "@tauri-apps/api": "2.13.0",
+    "lucide-react": "1.86.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",
