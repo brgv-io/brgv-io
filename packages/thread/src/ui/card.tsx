@@ -6,7 +6,7 @@ import { Slot } from "radix-ui"
 import { cn } from "cn"
 import { converge, countUp, onceSeen, open, press } from "@brgv/thread/lib/card"
 
-type Tone = "blue" | "red" | "green" | "violet"
+type Tone = "none" | "blue" | "red" | "green" | "violet"
 
 /** One body: a card's parts are grouped by space alone, with no line or grey wash between header, content and footer.
  * Its corner is its padding plus a control's radius, so a button in its corner runs parallel to it (`card.css`). Its
@@ -83,7 +83,7 @@ function Card({
       data-slot="card"
       data-size={size}
       data-surface={surface}
-      data-tone={tone}
+      data-tone={tone === "none" ? undefined : tone}
       data-layout={layout}
       data-selected={selected || undefined}
       data-stack={stack || undefined}

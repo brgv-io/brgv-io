@@ -49,20 +49,14 @@ const PLANS = [
 
 export default function CardDemo({ surface = 'ground', tone = 'none', size = 'default', echo, spotlight, stack, converge }: Choices) {
   const [plan, setPlan] = React.useState('personal')
+  // Every card follows every control; the rows differ only in what they hold and how it is laid out.
+  const look = { surface, tone, size, echo: on(echo), spotlight: on(spotlight), stack: on(stack), converge: on(converge) }
+  const mark = tone !== 'none' && <CardMark>{tone[0]}</CardMark>
   return (
     <Specimen className="max-w-sm">
       <Row label="Every part, as chosen" className="flex-col items-stretch">
-        <Card
-          surface={surface}
-          tone={tone === 'none' ? undefined : tone}
-          size={size}
-          echo={on(echo)}
-          spotlight={on(spotlight)}
-          stack={on(stack)}
-          converge={on(converge)}
-          tabIndex={0}
-        >
-          {tone !== 'none' && <CardMark>{tone[0]}</CardMark>}
+        <Card {...look} tabIndex={0}>
+          {mark}
           <CardHeader>
             <CardLabel>Inbox</CardLabel>
             <CardTitle>Rename project</CardTitle>
@@ -81,7 +75,7 @@ export default function CardDemo({ surface = 'ground', tone = 'none', size = 'de
           ['2 open', 'Drafts'],
           ['Today', 'Sent'],
         ].map(([label, title]) => (
-          <Card key={title} layout="row" asChild>
+          <Card key={title} {...look} layout="row" asChild>
             <a href="#card">
               <CardHeader>
                 <CardLabel>{label}</CardLabel>
@@ -94,7 +88,7 @@ export default function CardDemo({ surface = 'ground', tone = 'none', size = 'de
       </Row>
 
       <Row label="Project" className="flex-col items-stretch">
-        <Card spotlight tabIndex={0}>
+        <Card {...look} tabIndex={0}>
           <CardPicture>
             <Terrain />
           </CardPicture>
@@ -111,7 +105,7 @@ export default function CardDemo({ surface = 'ground', tone = 'none', size = 'de
       </Row>
 
       <Row label="Stat" className="flex-col items-stretch">
-        <Card>
+        <Card {...look}>
           <CardHeader>
             <CardLabel>Visitors this week</CardLabel>
           </CardHeader>
@@ -128,7 +122,7 @@ export default function CardDemo({ surface = 'ground', tone = 'none', size = 'de
       </Row>
 
       <Row label="Link" className="flex-col items-stretch">
-        <Card asChild echo>
+        <Card {...look} asChild>
           <a href="#card">
             <CardHeader>
               <CardLabel>Read</CardLabel>
@@ -145,7 +139,7 @@ export default function CardDemo({ surface = 'ground', tone = 'none', size = 'de
       <Row label="Options" className="flex-col items-stretch">
         <RadioGroup value={plan} onValueChange={setPlan} aria-label="Plan" className="gap-2">
           {PLANS.map(p => (
-            <Card key={p.value} layout="row" selected={plan === p.value} className="justify-start gap-3" asChild>
+            <Card key={p.value} {...look} layout="row" selected={plan === p.value} className="justify-start gap-3" asChild>
               <label htmlFor={`card-demo-${p.value}`}>
                 <RadioGroupItem value={p.value} id={`card-demo-${p.value}`} />
                 <CardHeader>
@@ -159,10 +153,10 @@ export default function CardDemo({ surface = 'ground', tone = 'none', size = 'de
       </Row>
 
       <Row label="Quote" className="flex-col items-stretch">
-        <Card tone="red">
-          <CardMark>r</CardMark>
+        <Card {...look}>
+          {mark}
           <CardHeader className="pr-12">
-            <CardTitle className="text-[1.625rem]">Echoes mark motion, never rest.</CardTitle>
+            <CardTitle>Echoes mark motion, never rest.</CardTitle>
           </CardHeader>
           <CardFooter>
             <CardLabel>Design rule · 2026</CardLabel>
@@ -170,8 +164,8 @@ export default function CardDemo({ surface = 'ground', tone = 'none', size = 'de
         </Card>
       </Row>
 
-      <Row label="Ink: the one that matters" className="flex-col items-stretch">
-        <Card surface="ink" echo>
+      <Row label="Next step" className="flex-col items-stretch">
+        <Card {...look}>
           <CardHeader>
             <CardLabel>Next step</CardLabel>
             <CardTitle>Publish your first world</CardTitle>
@@ -183,19 +177,19 @@ export default function CardDemo({ surface = 'ground', tone = 'none', size = 'de
         </Card>
       </Row>
 
-      <Row label="A group of cards" className="flex-col items-stretch">
-        <Card stack tabIndex={0}>
+      <Row label="A collection" className="flex-col items-stretch">
+        <Card {...look} tabIndex={0}>
           <CardHeader>
             <CardLabel>Collection</CardLabel>
             <CardTitle>Twelve worlds</CardTitle>
-            <CardDescription>A card that holds more cards. Point at it to fan them out.</CardDescription>
+            <CardDescription>Terrain, sky and sea, gathered in one place.</CardDescription>
           </CardHeader>
         </Card>
       </Row>
 
       <Row label="Opens in place" className="flex-col items-stretch">
         <Collapsible asChild>
-          <Card echo>
+          <Card {...look}>
             <CollapsibleTrigger className="flex w-full items-center justify-between px-(--card-spacing) text-start outline-none focus-visible:underline">
               <span className="flex flex-col gap-1">
                 <CardLabel>Question</CardLabel>
@@ -220,7 +214,7 @@ export default function CardDemo({ surface = 'ground', tone = 'none', size = 'de
             ['Sea', '2'],
           ].map(([name, count]) => (
             <Arrive key={name} from="left" distance={48} colour="var(--muted-foreground)" asChild>
-              <Card layout="row" size="sm">
+              <Card {...look} layout="row">
                 <span>{name}</span>
                 <CardLabel>{count}</CardLabel>
               </Card>
@@ -229,12 +223,12 @@ export default function CardDemo({ surface = 'ground', tone = 'none', size = 'de
         </Stagger>
       </Row>
 
-      <Row label="Converging on first sight" className="flex-col items-stretch">
-        <Card converge>
+      <Row label="Announcement" className="flex-col items-stretch">
+        <Card {...look}>
           <CardHeader>
-            <CardLabel>Converge</CardLabel>
-            <CardTitle>Echoes close in</CardTitle>
-            <CardDescription>Three outlines come from down and to the right and become its edge.</CardDescription>
+            <CardLabel>New</CardLabel>
+            <CardTitle>Worlds have weather</CardTitle>
+            <CardDescription>Rain, fog and snow, each made by its own small program.</CardDescription>
           </CardHeader>
         </Card>
       </Row>
@@ -242,15 +236,3 @@ export default function CardDemo({ surface = 'ground', tone = 'none', size = 'de
   )
 }
 
-/** One Card, its props set from the viewer's controls. */
-export function Playground(props: Pick<React.ComponentProps<typeof Card>, 'size' | 'surface' | 'tone' | 'layout' | 'selected' | 'stack' | 'spotlight' | 'echo'>) {
-  return (
-    <Card className="w-80" {...props}>
-      <CardHeader>
-        <CardLabel>Inbox</CardLabel>
-        <CardTitle>Three new messages</CardTitle>
-        <CardDescription>Open it to read them.</CardDescription>
-      </CardHeader>
-    </Card>
-  )
-}

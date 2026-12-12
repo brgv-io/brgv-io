@@ -1,4 +1,3 @@
-import type { ComponentProps } from 'react'
 import { ArrowUpRightIcon, CheckIcon } from 'lucide-react'
 import { Badge } from '@brgv/thread/ui/badge'
 import { Spinner } from '@brgv/thread/ui/spinner'
@@ -51,20 +50,20 @@ export default function BadgeDemo({ tone }: Partial<ChoicesOf<'badge'>>) {
         ))}
       </Row>
       <Row label="Loading">
-        <Badge variant="secondary">
+        <Badge variant="secondary" tone={tone}>
           <Spinner data-icon="inline-start" />
           Saving
         </Badge>
-        <Badge variant="outline">
+        <Badge variant="outline" tone={tone}>
           <Spinner data-icon="inline-start" />
           Saving
         </Badge>
       </Row>
       <Row label="Invalid">
-        <Badge variant="outline" aria-invalid>
+        <Badge variant="outline" tone={tone} aria-invalid>
           Failed
         </Badge>
-        <Badge variant="secondary" aria-invalid>
+        <Badge variant="secondary" tone={tone} aria-invalid>
           Failed
         </Badge>
       </Row>
@@ -72,9 +71,3 @@ export default function BadgeDemo({ tone }: Partial<ChoicesOf<'badge'>>) {
   )
 }
 
-/** One Badge, its props set from the viewer's controls. */
-export function Playground(props: Pick<ComponentProps<typeof Badge>, 'variant'>) {
-  return (
-    <Badge {...props}>New</Badge>
-  )
-}

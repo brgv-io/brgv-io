@@ -137,14 +137,7 @@ export const COMPONENTS = {
   table: { name: 'Table', group: 'Data', says: 'Rows and columns of figures, with a header, a footer and a caption.' },
   chart: { name: 'Chart', group: 'Data', says: 'Figures drawn as bars, lines, areas and a donut, in the chart colours.' },
   avatar: { name: 'Avatar', group: 'Data', says: 'A small round picture or two letters standing for a person.' },
-  badge: {
-    name: 'Badge',
-    group: 'Data',
-    says: 'A small label for a status, a count or a category.',
-    choices: {
-      tone,
-    },
-  },
+  badge: { name: 'Badge', group: 'Data', says: 'A small label for a status, a count or a category.', choices: { tone } },
   kbd: { name: 'Kbd', group: 'Data', says: 'A key on the keyboard, shown in a line of text or a control.' },
   carousel: { name: 'Carousel', group: 'Data', says: 'A row of slides seen one or a few at a time, moved by buttons or drag.', choices: { orientation } },
 

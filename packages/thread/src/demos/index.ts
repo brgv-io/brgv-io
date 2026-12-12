@@ -85,10 +85,8 @@ const playground = (load: () => Promise<{ Playground: unknown }>) => lazy(() => 
  * without choices has one: a component's choices are its live controls, and a Playground would repeat them. */
 export const PLAYGROUNDS: { readonly [Name in ComponentName]?: LazyExoticComponent<Playground> } = {
   button: playground(() => import('./button.tsx')),
-  badge: playground(() => import('./badge.tsx')),
   switch: playground(() => import('./switch.tsx')),
   alert: playground(() => import('./alert.tsx')),
-  card: playground(() => import('./card.tsx')),
   avatar: playground(() => import('./avatar.tsx')),
   marker: playground(() => import('./marker.tsx')),
   separator: playground(() => import('./separator.tsx')),

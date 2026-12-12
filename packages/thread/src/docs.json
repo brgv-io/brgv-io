@@ -1165,13 +1165,6 @@
   },
   "component/badge": {
     "import": "import { Badge, badgeVariants } from \"@brgv/thread/ui/badge\"",
-    "playground": {
-      "part": "Badge",
-      "props": [
-        "variant"
-      ],
-      "code": "<Badge {...props}>New</Badge>"
-    },
     "parts": [
       {
         "name": "Badge",
@@ -1245,11 +1238,11 @@
       },
       {
         "label": "Loading",
-        "code": "<Badge variant=\"secondary\">\n  <Spinner data-icon=\"inline-start\" />\n  Saving\n</Badge>\n<Badge variant=\"outline\">\n  <Spinner data-icon=\"inline-start\" />\n  Saving\n</Badge>"
+        "code": "<Badge variant=\"secondary\" tone={tone}>\n  <Spinner data-icon=\"inline-start\" />\n  Saving\n</Badge>\n<Badge variant=\"outline\" tone={tone}>\n  <Spinner data-icon=\"inline-start\" />\n  Saving\n</Badge>"
       },
       {
         "label": "Invalid",
-        "code": "<Badge variant=\"outline\" aria-invalid>\n  Failed\n</Badge>\n<Badge variant=\"secondary\" aria-invalid>\n  Failed\n</Badge>"
+        "code": "<Badge variant=\"outline\" tone={tone} aria-invalid>\n  Failed\n</Badge>\n<Badge variant=\"secondary\" tone={tone} aria-invalid>\n  Failed\n</Badge>"
       }
     ],
     "tokens": [
@@ -2239,20 +2232,6 @@
   },
   "component/card": {
     "import": "import { Card, CardHeader, CardLabel, CardFooter, CardTitle, CardAction, CardDescription, CardContent, CardPicture, CardValue, CardMark, CardArrow, CardChevron } from \"@brgv/thread/ui/card\"",
-    "playground": {
-      "part": "Card",
-      "props": [
-        "size",
-        "selected",
-        "surface",
-        "tone",
-        "layout",
-        "stack",
-        "spotlight",
-        "echo"
-      ],
-      "code": "<Card className=\"w-80\" {...props}>\n  <CardHeader>\n    <CardLabel>Inbox</CardLabel>\n    <CardTitle>Three new messages</CardTitle>\n    <CardDescription>Open it to read them.</CardDescription>\n  </CardHeader>\n</Card>"
-    },
     "parts": [
       {
         "name": "Card",
@@ -2345,8 +2324,9 @@
           },
           {
             "name": "tone",
-            "type": "\"blue\" | \"red\" | \"green\" | \"violet\"",
+            "type": "\"none\" | \"blue\" | \"red\" | \"green\" | \"violet\"",
             "values": [
+              "none",
               "blue",
               "red",
               "green",
@@ -2505,51 +2485,51 @@
     "examples": [
       {
         "label": "Every part, as chosen",
-        "code": "const on = (value?: string) => value === 'on'\n\n<Card\n  surface={surface}\n  tone={tone === 'none' ? undefined : tone}\n  size={size}\n  echo={on(echo)}\n  spotlight={on(spotlight)}\n  stack={on(stack)}\n  converge={on(converge)}\n  tabIndex={0}\n>\n  {tone !== 'none' && <CardMark>{tone[0]}</CardMark>}\n  <CardHeader>\n    <CardLabel>Inbox</CardLabel>\n    <CardTitle>Rename project</CardTitle>\n    <CardDescription>The new name shows everywhere the project is listed.</CardDescription>\n  </CardHeader>\n  <CardFooter>\n    <Button variant=\"outline\">Cancel</Button>\n    <Button>Save</Button>\n  </CardFooter>\n</Card>"
+        "code": "<Card {...look} tabIndex={0}>\n  {mark}\n  <CardHeader>\n    <CardLabel>Inbox</CardLabel>\n    <CardTitle>Rename project</CardTitle>\n    <CardDescription>The new name shows everywhere the project is listed.</CardDescription>\n  </CardHeader>\n  <CardFooter>\n    <Button variant=\"outline\">Cancel</Button>\n    <Button>Save</Button>\n  </CardFooter>\n</Card>"
       },
       {
         "label": "Rows, for a list",
-        "code": "{[\n  ['3 new', 'Inbox'],\n  ['2 open', 'Drafts'],\n  ['Today', 'Sent'],\n].map(([label, title]) => (\n  <Card key={title} layout=\"row\" asChild>\n    <a href=\"#card\">\n      <CardHeader>\n        <CardLabel>{label}</CardLabel>\n        <CardTitle className=\"text-xl\">{title}</CardTitle>\n      </CardHeader>\n      <CardArrow />\n    </a>\n  </Card>\n))}"
+        "code": "{[\n  ['3 new', 'Inbox'],\n  ['2 open', 'Drafts'],\n  ['Today', 'Sent'],\n].map(([label, title]) => (\n  <Card key={title} {...look} layout=\"row\" asChild>\n    <a href=\"#card\">\n      <CardHeader>\n        <CardLabel>{label}</CardLabel>\n        <CardTitle className=\"text-xl\">{title}</CardTitle>\n      </CardHeader>\n      <CardArrow />\n    </a>\n  </Card>\n))}"
       },
       {
         "label": "Project",
-        "code": "const on = (value?: string) => value === 'on'\n\nfunction Terrain({ tone = 'var(--green)' }: { tone?: string }) {\n  const lines = Array.from({ length: 9 }, (_, k) => {\n    let d = ''\n    for (let x = 0; x <= 320; x += 8) {\n      const y = 30 + k * 10 + Math.sin(x / 38 + k * 0.7) * 14 * (1 - k / 12) + Math.sin(x / 13 + k) * 3\n      d += `${x ? 'L' : 'M'}${x} ${y.toFixed(1)}`\n    }\n    return <path key={k} d={d} fill=\"none\" stroke={k < 3 ? tone : 'var(--line)'} strokeOpacity={1 - k / 11} strokeWidth={1} vectorEffect=\"non-scaling-stroke\" />\n  })\n  return (\n    <svg viewBox=\"0 0 320 120\" preserveAspectRatio=\"none\" aria-hidden=\"true\">\n      {lines}\n    </svg>\n  )\n}\n\n<Card spotlight tabIndex={0}>\n  <CardPicture>\n    <Terrain />\n  </CardPicture>\n  <CardHeader>\n    <CardLabel>Portfolio</CardLabel>\n    <CardTitle>Green mountain</CardTitle>\n    <CardDescription>Farms on terraces, in the clouds.</CardDescription>\n  </CardHeader>\n  <CardFooter>\n    <Badge variant=\"outline\" tone=\"green\">World</Badge>\n    <Badge variant=\"secondary\">2026</Badge>\n  </CardFooter>\n</Card>"
+        "code": "const on = (value?: string) => value === 'on'\n\nfunction Terrain({ tone = 'var(--green)' }: { tone?: string }) {\n  const lines = Array.from({ length: 9 }, (_, k) => {\n    let d = ''\n    for (let x = 0; x <= 320; x += 8) {\n      const y = 30 + k * 10 + Math.sin(x / 38 + k * 0.7) * 14 * (1 - k / 12) + Math.sin(x / 13 + k) * 3\n      d += `${x ? 'L' : 'M'}${x} ${y.toFixed(1)}`\n    }\n    return <path key={k} d={d} fill=\"none\" stroke={k < 3 ? tone : 'var(--line)'} strokeOpacity={1 - k / 11} strokeWidth={1} vectorEffect=\"non-scaling-stroke\" />\n  })\n  return (\n    <svg viewBox=\"0 0 320 120\" preserveAspectRatio=\"none\" aria-hidden=\"true\">\n      {lines}\n    </svg>\n  )\n}\n\n<Card {...look} tabIndex={0}>\n  <CardPicture>\n    <Terrain />\n  </CardPicture>\n  <CardHeader>\n    <CardLabel>Portfolio</CardLabel>\n    <CardTitle>Green mountain</CardTitle>\n    <CardDescription>Farms on terraces, in the clouds.</CardDescription>\n  </CardHeader>\n  <CardFooter>\n    <Badge variant=\"outline\" tone=\"green\">World</Badge>\n    <Badge variant=\"secondary\">2026</Badge>\n  </CardFooter>\n</Card>"
       },
       {
         "label": "Stat",
-        "code": "<Card>\n  <CardHeader>\n    <CardLabel>Visitors this week</CardLabel>\n  </CardHeader>\n  <CardContent className=\"flex items-baseline justify-between\">\n    <CardValue count={1284} />\n    <span className=\"[font:var(--type-label)] tracking-(--label-tracking) text-green\">+12%</span>\n  </CardContent>\n  <CardContent>\n    <svg viewBox=\"0 0 300 44\" preserveAspectRatio=\"none\" className=\"h-11 w-full\" aria-hidden=\"true\">\n      <polyline fill=\"none\" stroke=\"var(--green)\" strokeWidth={1.5} vectorEffect=\"non-scaling-stroke\" points=\"0,36 30,32 60,34 90,26 120,28 150,20 180,22 210,14 240,16 270,8 300,6\" />\n    </svg>\n  </CardContent>\n</Card>"
+        "code": "<Card {...look}>\n  <CardHeader>\n    <CardLabel>Visitors this week</CardLabel>\n  </CardHeader>\n  <CardContent className=\"flex items-baseline justify-between\">\n    <CardValue count={1284} />\n    <span className=\"[font:var(--type-label)] tracking-(--label-tracking) text-green\">+12%</span>\n  </CardContent>\n  <CardContent>\n    <svg viewBox=\"0 0 300 44\" preserveAspectRatio=\"none\" className=\"h-11 w-full\" aria-hidden=\"true\">\n      <polyline fill=\"none\" stroke=\"var(--green)\" strokeWidth={1.5} vectorEffect=\"non-scaling-stroke\" points=\"0,36 30,32 60,34 90,26 120,28 150,20 180,22 210,14 240,16 270,8 300,6\" />\n    </svg>\n  </CardContent>\n</Card>"
       },
       {
         "label": "Link",
-        "code": "<Card asChild echo>\n  <a href=\"#card\">\n    <CardHeader>\n      <CardLabel>Read</CardLabel>\n      <CardTitle>How worlds are built</CardTitle>\n    </CardHeader>\n    <CardContent className=\"flex items-center justify-between text-muted-foreground\">\n      Six minutes\n      <CardArrow className=\"text-foreground\" />\n    </CardContent>\n  </a>\n</Card>"
+        "code": "<Card {...look} asChild>\n  <a href=\"#card\">\n    <CardHeader>\n      <CardLabel>Read</CardLabel>\n      <CardTitle>How worlds are built</CardTitle>\n    </CardHeader>\n    <CardContent className=\"flex items-center justify-between text-muted-foreground\">\n      Six minutes\n      <CardArrow className=\"text-foreground\" />\n    </CardContent>\n  </a>\n</Card>"
       },
       {
         "label": "Options",
-        "code": "const PLANS = [\n  { value: 'personal', name: 'Personal', says: 'One person, every world.' },\n  { value: 'studio', name: 'Studio', says: 'A team of up to ten.' },\n]\n\n<RadioGroup value={plan} onValueChange={setPlan} aria-label=\"Plan\" className=\"gap-2\">\n  {PLANS.map(p => (\n    <Card key={p.value} layout=\"row\" selected={plan === p.value} className=\"justify-start gap-3\" asChild>\n      <label htmlFor={`card-demo-${p.value}`}>\n        <RadioGroupItem value={p.value} id={`card-demo-${p.value}`} />\n        <CardHeader>\n          <span className=\"text-base font-semibold\">{p.name}</span>\n          <CardDescription>{p.says}</CardDescription>\n        </CardHeader>\n      </label>\n    </Card>\n  ))}\n</RadioGroup>"
+        "code": "const PLANS = [\n  { value: 'personal', name: 'Personal', says: 'One person, every world.' },\n  { value: 'studio', name: 'Studio', says: 'A team of up to ten.' },\n]\n\n<RadioGroup value={plan} onValueChange={setPlan} aria-label=\"Plan\" className=\"gap-2\">\n  {PLANS.map(p => (\n    <Card key={p.value} {...look} layout=\"row\" selected={plan === p.value} className=\"justify-start gap-3\" asChild>\n      <label htmlFor={`card-demo-${p.value}`}>\n        <RadioGroupItem value={p.value} id={`card-demo-${p.value}`} />\n        <CardHeader>\n          <span className=\"text-base font-semibold\">{p.name}</span>\n          <CardDescription>{p.says}</CardDescription>\n        </CardHeader>\n      </label>\n    </Card>\n  ))}\n</RadioGroup>"
       },
       {
         "label": "Quote",
-        "code": "<Card tone=\"red\">\n  <CardMark>r</CardMark>\n  <CardHeader className=\"pr-12\">\n    <CardTitle className=\"text-[1.625rem]\">Echoes mark motion, never rest.</CardTitle>\n  </CardHeader>\n  <CardFooter>\n    <CardLabel>Design rule · 2026</CardLabel>\n  </CardFooter>\n</Card>"
+        "code": "<Card {...look}>\n  {mark}\n  <CardHeader className=\"pr-12\">\n    <CardTitle>Echoes mark motion, never rest.</CardTitle>\n  </CardHeader>\n  <CardFooter>\n    <CardLabel>Design rule · 2026</CardLabel>\n  </CardFooter>\n</Card>"
       },
       {
-        "label": "Ink: the one that matters",
-        "code": "const on = (value?: string) => value === 'on'\n\n<Card surface=\"ink\" echo>\n  <CardHeader>\n    <CardLabel>Next step</CardLabel>\n    <CardTitle>Publish your first world</CardTitle>\n    <CardDescription>It’s ready. One tap puts it on your page.</CardDescription>\n  </CardHeader>\n  <CardFooter>\n    <Button>Publish</Button>\n  </CardFooter>\n</Card>"
+        "label": "Next step",
+        "code": "const on = (value?: string) => value === 'on'\n\n<Card {...look}>\n  <CardHeader>\n    <CardLabel>Next step</CardLabel>\n    <CardTitle>Publish your first world</CardTitle>\n    <CardDescription>It’s ready. One tap puts it on your page.</CardDescription>\n  </CardHeader>\n  <CardFooter>\n    <Button>Publish</Button>\n  </CardFooter>\n</Card>"
       },
       {
-        "label": "A group of cards",
-        "code": "<Card stack tabIndex={0}>\n  <CardHeader>\n    <CardLabel>Collection</CardLabel>\n    <CardTitle>Twelve worlds</CardTitle>\n    <CardDescription>A card that holds more cards. Point at it to fan them out.</CardDescription>\n  </CardHeader>\n</Card>"
+        "label": "A collection",
+        "code": "function Terrain({ tone = 'var(--green)' }: { tone?: string }) {\n  const lines = Array.from({ length: 9 }, (_, k) => {\n    let d = ''\n    for (let x = 0; x <= 320; x += 8) {\n      const y = 30 + k * 10 + Math.sin(x / 38 + k * 0.7) * 14 * (1 - k / 12) + Math.sin(x / 13 + k) * 3\n      d += `${x ? 'L' : 'M'}${x} ${y.toFixed(1)}`\n    }\n    return <path key={k} d={d} fill=\"none\" stroke={k < 3 ? tone : 'var(--line)'} strokeOpacity={1 - k / 11} strokeWidth={1} vectorEffect=\"non-scaling-stroke\" />\n  })\n  return (\n    <svg viewBox=\"0 0 320 120\" preserveAspectRatio=\"none\" aria-hidden=\"true\">\n      {lines}\n    </svg>\n  )\n}\n\n<Card {...look} tabIndex={0}>\n  <CardHeader>\n    <CardLabel>Collection</CardLabel>\n    <CardTitle>Twelve worlds</CardTitle>\n    <CardDescription>Terrain, sky and sea, gathered in one place.</CardDescription>\n  </CardHeader>\n</Card>"
       },
       {
         "label": "Opens in place",
-        "code": "<Collapsible asChild>\n  <Card echo>\n    <CollapsibleTrigger className=\"flex w-full items-center justify-between px-(--card-spacing) text-start outline-none focus-visible:underline\">\n      <span className=\"flex flex-col gap-1\">\n        <CardLabel>Question</CardLabel>\n        <CardTitle>What is a world?</CardTitle>\n      </span>\n      <CardChevron />\n    </CollapsibleTrigger>\n    <CollapsibleContent>\n      <CardContent className=\"text-muted-foreground\">\n        A scene built from ground, sky and sea, each made by its own small program. The card makes room for this, with no dialog.\n      </CardContent>\n    </CollapsibleContent>\n  </Card>\n</Collapsible>"
+        "code": "<Collapsible asChild>\n  <Card {...look}>\n    <CollapsibleTrigger className=\"flex w-full items-center justify-between px-(--card-spacing) text-start outline-none focus-visible:underline\">\n      <span className=\"flex flex-col gap-1\">\n        <CardLabel>Question</CardLabel>\n        <CardTitle>What is a world?</CardTitle>\n      </span>\n      <CardChevron />\n    </CollapsibleTrigger>\n    <CollapsibleContent>\n      <CardContent className=\"text-muted-foreground\">\n        A scene built from ground, sky and sea, each made by its own small program. The card makes room for this, with no dialog.\n      </CardContent>\n    </CollapsibleContent>\n  </Card>\n</Collapsible>"
       },
       {
         "label": "Arriving, one after another",
-        "code": "function Terrain({ tone = 'var(--green)' }: { tone?: string }) {\n  const lines = Array.from({ length: 9 }, (_, k) => {\n    let d = ''\n    for (let x = 0; x <= 320; x += 8) {\n      const y = 30 + k * 10 + Math.sin(x / 38 + k * 0.7) * 14 * (1 - k / 12) + Math.sin(x / 13 + k) * 3\n      d += `${x ? 'L' : 'M'}${x} ${y.toFixed(1)}`\n    }\n    return <path key={k} d={d} fill=\"none\" stroke={k < 3 ? tone : 'var(--line)'} strokeOpacity={1 - k / 11} strokeWidth={1} vectorEffect=\"non-scaling-stroke\" />\n  })\n  return (\n    <svg viewBox=\"0 0 320 120\" preserveAspectRatio=\"none\" aria-hidden=\"true\">\n      {lines}\n    </svg>\n  )\n}\n\n<Stagger when=\"seen\">\n  {[\n    ['Terrain', '3'],\n    ['Sky', '5'],\n    ['Sea', '2'],\n  ].map(([name, count]) => (\n    <Arrive key={name} from=\"left\" distance={48} colour=\"var(--muted-foreground)\" asChild>\n      <Card layout=\"row\" size=\"sm\">\n        <span>{name}</span>\n        <CardLabel>{count}</CardLabel>\n      </Card>\n    </Arrive>\n  ))}\n</Stagger>"
+        "code": "function Terrain({ tone = 'var(--green)' }: { tone?: string }) {\n  const lines = Array.from({ length: 9 }, (_, k) => {\n    let d = ''\n    for (let x = 0; x <= 320; x += 8) {\n      const y = 30 + k * 10 + Math.sin(x / 38 + k * 0.7) * 14 * (1 - k / 12) + Math.sin(x / 13 + k) * 3\n      d += `${x ? 'L' : 'M'}${x} ${y.toFixed(1)}`\n    }\n    return <path key={k} d={d} fill=\"none\" stroke={k < 3 ? tone : 'var(--line)'} strokeOpacity={1 - k / 11} strokeWidth={1} vectorEffect=\"non-scaling-stroke\" />\n  })\n  return (\n    <svg viewBox=\"0 0 320 120\" preserveAspectRatio=\"none\" aria-hidden=\"true\">\n      {lines}\n    </svg>\n  )\n}\n\n<Stagger when=\"seen\">\n  {[\n    ['Terrain', '3'],\n    ['Sky', '5'],\n    ['Sea', '2'],\n  ].map(([name, count]) => (\n    <Arrive key={name} from=\"left\" distance={48} colour=\"var(--muted-foreground)\" asChild>\n      <Card {...look} layout=\"row\">\n        <span>{name}</span>\n        <CardLabel>{count}</CardLabel>\n      </Card>\n    </Arrive>\n  ))}\n</Stagger>"
       },
       {
-        "label": "Converging on first sight",
-        "code": "<Card converge>\n  <CardHeader>\n    <CardLabel>Converge</CardLabel>\n    <CardTitle>Echoes close in</CardTitle>\n    <CardDescription>Three outlines come from down and to the right and become its edge.</CardDescription>\n  </CardHeader>\n</Card>"
+        "label": "Announcement",
+        "code": "<Card {...look}>\n  <CardHeader>\n    <CardLabel>New</CardLabel>\n    <CardTitle>Worlds have weather</CardTitle>\n    <CardDescription>Rain, fog and snow, each made by its own small program.</CardDescription>\n  </CardHeader>\n</Card>"
       }
     ],
     "tokens": [
