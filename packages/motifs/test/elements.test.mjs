@@ -31,14 +31,14 @@ test('each element is a swatch item, its settings its controls and its stages it
   const [blobs, crests, piled] = dunes.steps.steps
   assert.equal(blobs.pick.control, 'picked.blobs')
   assert.deepEqual(Object.keys(blobs.pick.controls), [...SLOTS])
-  assert.deepEqual(blobs.pick.controls['3'], ['settings.blobs.seeds.3'])
+  assert.deepEqual(blobs.pick.controls['3'], ['settings.blobs.seeds.3', 'settings.blobs.lobes.3', 'settings.blobs.depths.3'])
   assert.deepEqual(crests.pick.controls['6'], ['settings.crests.seeds.6'])
   assert.equal(piled.pick, undefined)
   const fields = Object.fromEntries(fieldsOf(dunes.controls).map(field => [field.path, field]))
   assert.deepEqual(fields['picked.blobs'].options, [...SLOTS])
   assert.deepEqual([fields['settings.blobs.count'].min, fields['settings.blobs.count'].max, fields['settings.blobs.count'].default], [1, 6, 4])
-  assert.match(fields['settings.blobs.count'].says, /above this number is not there, and its seeds do nothing/, 'it says where it describes itself that slots above the count do nothing')
-  assert.deepEqual(stepControls(blobs, { 'picked.blobs': '4' }), ['settings.blobs.count', 'settings.blobs.first', 'settings.blobs.apart', 'settings.blobs.lobes', 'settings.blobs.depth', 'picked.blobs', 'settings.blobs.seeds.4'])
+  assert.match(fields['settings.blobs.count'].says, /above this number is not there, and its settings do nothing/, 'it says where it describes itself that slots above the count do nothing')
+  assert.deepEqual(stepControls(blobs, { 'picked.blobs': '4' }), ['settings.blobs.count', 'settings.blobs.first', 'settings.blobs.apart', 'picked.blobs', 'settings.blobs.seeds.4', 'settings.blobs.lobes.4', 'settings.blobs.depths.4'])
 })
 
 test('the docs list each element with its controls and an example that draws it', async () => {
@@ -49,12 +49,17 @@ test('the docs list each element with its controls and an example that draws it'
   assert.deepEqual(docs['sky/v1'].tokens, ['--blue'])
 })
 
-test('blobs never cross: each outline lies wholly outside the one inside it, whatever the seeds, lobes and depth', () => {
+const [LOBES, DEPTHS] = [[1, 2, 3, 4, 5, 6], [0, 0.3, 0.6, 0.9]]
+
+test('blobs never cross: each outline lies wholly outside the one inside it, whatever each blob’s seed, lobes and depth', () => {
   for (const lobes of [1, 3, 6]) {
     for (const depth of [0, 0.5, 0.9]) {
       for (let base = 1; base <= 99; base += 7) {
         const seeds = Object.fromEntries(SLOTS.map((n, k) => [n, ((base + 13 * k) % 99) + 1]))
-        const shape = shapeOf(withBlobs({ count: 6, lobes, depth, seeds, first: 20, apart: 20 }))
+        // Each blob its own lobes and depth: this one's, and its neighbours' others, so deep and shallow meet.
+        const mixed = (k, of, values) => (k % 2 ? of : values[(k + base) % values.length])
+        const own = values => Object.fromEntries(SLOTS.map((n, k) => [n, mixed(k, values === LOBES ? lobes : depth, values)]))
+        const shape = shapeOf(withBlobs({ count: 6, seeds, lobes: own(LOBES), depths: own(DEPTHS), first: 20, apart: 20 }))
         assert.equal(shape.count, 6)
         for (let k = 1; k < 6; k++) {
           const [inner, outer] = [shape.radii[k - 1], shape.radii[k]]
@@ -66,6 +71,19 @@ test('blobs never cross: each outline lies wholly outside the one inside it, wha
   }
 })
 
+test('each blob has its own lobes and depth: changing one blob’s changes only that blob and those outside it', () => {
+  const a = shapeOf(DUNES_V1.defaults)
+  const { lobes, depths } = DUNES_V1.defaults.blobs
+  const b = shapeOf(withBlobs({ lobes: { ...lobes, 2: 6 } }))
+  const c = shapeOf(withBlobs({ depths: { ...depths, 2: 0 } }))
+  for (const other of [b, c]) {
+    assert.deepEqual(other.radii[0], a.radii[0], 'blob 1 is as it was')
+    assert.notDeepEqual(other.radii[1], a.radii[1], 'blob 2 has changed')
+  }
+  // At depth 0 blob 2 is pushed by nothing: it lies exactly `apart` outside blob 1 all the way round.
+  for (let i = 0; i < c.radii[0].length; i += 97) assert.ok(Math.abs(c.radii[1][i] - c.radii[0][i] - 60) < 1e-3)
+})
+
 test('the same settings always give the same dunes; another seed gives another blob', () => {
   const [a, b] = [shapeOf(DUNES_V1.defaults), shapeOf(DUNES_V1.defaults)]
   assert.deepEqual(a, b)
@@ -74,9 +92,10 @@ test('the same settings always give the same dunes; another seed gives another b
   assert.notDeepEqual(other.radii[1], a.radii[1], 'blob 2 has changed')
 })
 
-test('a slot above the count does nothing: its seeds change neither the land nor the drawing', () => {
+test('a slot above the count does nothing: its settings change neither the land nor the drawing', () => {
   const two = withBlobs({ count: 2 })
-  const changed = withBlobs({ count: 2, seeds: { ...DUNES_V1.defaults.blobs.seeds, 5: 77 } }, { seeds: { ...DUNES_V1.defaults.crests.seeds, 6: 3 } })
+  const { seeds, lobes, depths } = DUNES_V1.defaults.blobs
+  const changed = withBlobs({ count: 2, seeds: { ...seeds, 5: 77 }, lobes: { ...lobes, 3: 6 }, depths: { ...depths, 4: 0.9 } }, { seeds: { ...DUNES_V1.defaults.crests.seeds, 6: 3 } })
   assert.deepEqual(shapeOf(changed), shapeOf(two))
   const [x, y] = [37, -81]
   assert.equal(DUNES_V1.make(changed, FLAT).land.height(x, y), DUNES_V1.make(two, FLAT).land.height(x, y))

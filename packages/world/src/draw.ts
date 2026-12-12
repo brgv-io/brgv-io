@@ -36,6 +36,11 @@ export const PLAIN = { reach: 200, far: 6000, colour: 'line' } as const
 /** From straight above, the land fills this share of the narrower side of the picture. */
 const FILLS = 0.9
 
+/** How far the camera sees: past the middle by at least this many reaches of what is drawn, so all of it is in
+ * sight however far it reaches. Its nearest is this share of its furthest, so depth stays sharp. Never less than the
+ * stage's own. */
+const SEES = { reaches: 2, near: 1 / 40000 } as const
+
 /** The camera's place and what it looks at, seen across a land that reaches `reach` metres from its middle and stands
  * `high` metres: it circles the middle, and never goes under the land. */
 export function viewAcross(land: Land, reach: number, high: number, angle: WorldAngle): { from: Xyz; at: Xyz } {
@@ -112,6 +117,7 @@ export async function drawWorld(stage: Stage, record: unknown, library: Library,
   /** Which element is shown by itself, and at which stage: '' when the whole world is drawn. */
   let showing: string | null = null
   let last: { laid: readonly Laid[]; picked?: string } = { laid: [] }
+  const camera = { near: stage.camera.near, far: stage.camera.far }
 
   const levelLand = () => {
     const geometry = new THREE.PlaneGeometry(2 * PLAIN.far, 2 * PLAIN.far)
@@ -131,13 +137,12 @@ export async function drawWorld(stage: Stage, record: unknown, library: Library,
   const on = (each: Laid, picked: string | undefined): DrawnOn => ({ before: each.before, land: each.land, colourOf, seen, ...(picked !== undefined && each.stage ? { picked } : {}) })
 
   const place = () => {
-    if (seen === 'above') {
-      const view = viewAbove(reach)
-      stage.look(view.from, view.at, view.up)
-    } else {
-      const view = viewAcross(land, reach, high, angle)
-      stage.look(view.from, view.at)
-    }
+    const view = seen === 'above' ? viewAbove(reach) : { ...viewAcross(land, reach, high, angle), up: undefined }
+    const away = Math.hypot(view.from.x - view.at.x, view.from.y - view.at.y, view.from.z - view.at.z)
+    stage.camera.far = Math.max(camera.far, away + SEES.reaches * reach)
+    stage.camera.near = Math.max(camera.near, stage.camera.far * SEES.near)
+    stage.camera.updateProjectionMatrix()
+    stage.look(view.from, view.at, view.up)
   }
 
   /** Draws what a stack laid: a part that is already there takes the change if it can, and is drawn again if not. */
@@ -233,6 +238,8 @@ export async function drawWorld(stage: Stage, record: unknown, library: Library,
         plain?.dispose()
         unlit?.()
         plain = unlit = null
+        Object.assign(stage.camera, camera)
+        stage.camera.updateProjectionMatrix()
       },
     },
   }

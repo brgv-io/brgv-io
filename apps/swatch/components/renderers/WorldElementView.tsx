@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { openStage, type Stage } from '@brgv/loom'
 import { LIBRARY } from '@brgv/motifs'
 import { colourOf } from '@brgv/thread'
-import { LAYERS, check, emptyRecord, isPruned, placed, type ElementData, type ElementVersion, type Layer } from '@brgv/world'
+import { emptyRecord, type ElementData, type ElementVersion } from '@brgv/world'
 import { WORLD_AWAY, WORLD_TILT, WORLD_VIEW, drawWorld, type DrawnWorld, type WorldAngle } from '@brgv/world/draw'
 
 const NO_3D = '3D can’t run in this browser.'
@@ -12,28 +12,15 @@ const DRAG = 0.004
 const KEY_STEP = Math.PI / 48
 const ZOOM = 0.0015
 
-const LATEST = new Map(LIBRARY.filter((each): each is ElementVersion => !isPruned(each)).map(each => [each.id, each]))
-const order = (version: ElementVersion) => Math.min(...version.gives.map(layer => Object.keys(LAYERS).indexOf(layer as Layer)))
-
-/** The world an element's page draws. At an early stage, the element by itself. At its last stage, the element in a
- * Terrain with the latest version of every other element at its defaults, in Terrain's order; if that world would
- * not pass the check, the element alone. */
-function recordOf(data: ElementData): unknown {
-  const version = LIBRARY.find(each => each.id === data.element && each.version === data.version) as ElementVersion
-  const self = { element: data.element, version: data.version, settings: data.settings }
-  const alone = { ...emptyRecord('swatch'), terrain: [self] }
-  const last = version.stages.at(-1)!.value
-  if (data.stage !== last) return alone
-  const others = [...LATEST.values()].filter(each => each.id !== data.element)
-  const all = [...others.map(each => ({ version: each, placed: placed(each) })), { version, placed: self }].sort((a, b) => order(a.version) - order(b.version))
-  const world = { ...emptyRecord('swatch'), terrain: all.map(each => each.placed) }
-  return check(world, LIBRARY).ok ? world : alone
-}
+/** The world an element's page draws: the element by itself, as a new world is, on a neutral ground under a neutral
+ * sky. What no element gives is drawn plain: a level land where nothing shapes it, loom's neutral light where nothing
+ * fills the air. An element is seen with others in a world's own Terrain, in the lab. */
+const recordOf = (data: ElementData): unknown => ({ ...emptyRecord('swatch'), terrain: [{ element: data.element, version: data.version, settings: data.settings }] })
 
 /** One element of the world's library, at the stage its stepper shows, filling the canvas area. The stage opens once,
  * and a change of settings, stage or picked slot is drawn on it by `@brgv/world/draw`, the code every world is drawn
  * with. An early stage is seen by itself, from where its drawing asks (blobs from above); the last stage is the
- * element in a world with the library's other elements. Dragging turns the camera round the middle and lifts or
+ * element whole, by itself, on a neutral ground under a neutral sky. Dragging turns the camera round the middle and lifts or
  * lowers it, the wheel goes nearer or further, the arrow keys turn it, and Home or a double click goes back. From
  * above, dragging turns it to be seen across the land. `?3d=off` forces the no-3D message. */
 export function WorldElementView({ data }: { data: unknown }) {
@@ -87,8 +74,7 @@ export function WorldElementView({ data }: { data: unknown }) {
     const data = JSON.parse(made) as ElementData
     const record = recordOf(data)
     const version = LIBRARY.find(each => each.id === data.element && each.version === data.version) as ElementVersion
-    const at = (record as { terrain: { element: string }[] }).terrain.findIndex(each => each.element === data.element)
-    const how = { shown: { at, stage: data.stage }, ...(data.picked?.[data.stage] ? { picked: data.picked[data.stage]! } : {}) }
+    const how = { shown: { at: 0, stage: data.stage }, ...(data.picked?.[data.stage] ? { picked: data.picked[data.stage]! } : {}) }
     const last = data.stage === version.stages.at(-1)!.value
     // One drawing at a time: the first opens the world, every change after it goes to the world that is there.
     drawing.current = drawing.current.then(async () => {

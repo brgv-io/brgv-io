@@ -9,7 +9,8 @@ import { z } from '@brgv/item'
 import { blobRadius, crestHeight } from '@brgv/loom'
 import { landOf, type ElementVersion, type Land } from '@brgv/world'
 
-/** Dunes v1 takes up to six blobs. Each has a slot of its own, with its own seeds, so every setting is one number;
+/** Dunes v1 takes up to six blobs. Each has a slot of its own, with its own seeds, lobes and depth, so every setting
+ * is one number;
  * `blobs.count` says how many of the slots are there, counted from the middle. A slot above the count does nothing. */
 export const SLOTS = ['1', '2', '3', '4', '5', '6'] as const
 export type Slot = (typeof SLOTS)[number]
@@ -25,12 +26,13 @@ export interface DunesSettings {
     readonly first: number
     /** How far each blob's outline is from the one inside it, before its waves push it, in metres. */
     readonly apart: number
-    /** How many waves push each outline in and out. */
-    readonly lobes: number
-    /** How far the waves push, as a share of the room a blob has. Less than 1, so no two outlines ever meet. */
-    readonly depth: number
     /** Which blob of the many each slot's is. */
     readonly seeds: Readonly<Record<Slot, number>>
+    /** How many waves push each slot's outline in and out. */
+    readonly lobes: Readonly<Record<Slot, number>>
+    /** How far the waves push each slot's outline, as a share of the room its blob has. Less than 1, so no two
+     * outlines ever meet. */
+    readonly depths: Readonly<Record<Slot, number>>
   }
   readonly crests: {
     /** How high a path's highest place is over its lowest, in metres. */
@@ -84,21 +86,21 @@ export interface DunesPart {
 }
 
 /** Works the field out. Blob 1's outline is `first` metres from the middle, pushed in and out by its own waves.
- * Every blob after it lies outside the one before by `apart` metres, pushed in and out by its own waves: by never
- * more than `DUNES.deepest` of that, so it is always outside, and no two outlines cross or touch whatever the seeds
+ * Every blob after it lies outside the one before by `apart` metres, pushed in and out by its own waves, as many and
+ * as deep as its own slot says: by never more than `DUNES.deepest` of that, so it is always outside, and no two outlines cross or touch whatever the seeds
  * are. Each outline rises and falls along its length by its own seed. */
 export function shapeOf(settings: DunesSettings): DuneShape {
   const { blobs, crests, dunes } = settings
   const count = Math.min(SLOTS.length, Math.max(1, Math.round(blobs.count)))
-  const depth = Math.min(DUNES.deepest, Math.max(0, blobs.depth))
   const n = DUNES.around
   const radii: Float32Array[] = []
   const rises: Float32Array[] = []
   let reach = 0
   for (let k = 0; k < count; k++) {
     const slot = SLOTS[k]!
+    const depth = Math.min(DUNES.deepest, Math.max(0, blobs.depths[slot]))
     // loom's blob is a circle of radius 1 pushed by `depth`; at depth 1 what is left over 1 is the push alone.
-    const pushed = blobRadius({ seed: blobs.seeds[slot], lobes: blobs.lobes, depth: DUNES.deepest })
+    const pushed = blobRadius({ seed: blobs.seeds[slot], lobes: blobs.lobes[slot], depth: DUNES.deepest })
     const height = crestHeight({ rise: crests.rise, waves: crests.waves, seed: crests.seeds[slot] })
     const [radius, rise] = [new Float32Array(n), new Float32Array(n)]
     const [inner, room] = [k === 0 ? null : radii[k - 1]!, k === 0 ? blobs.first : blobs.apart]
@@ -175,17 +177,18 @@ export function outlineOf(shape: DuneShape, blob: number, points: number): { rea
   })
 }
 
-const seed = (what: string, n: Slot) => z.number().min(1).max(99).multipleOf(1).meta({ title: `Seed ${n}`, description: what })
-const seeds = (what: (n: Slot) => string) => z.strictObject(Object.fromEntries(SLOTS.map(n => [n, seed(what(n), n)])))
+/** One control for each slot, titled with the slot's number. */
+const each = (control: (n: Slot) => z.ZodNumber) => z.strictObject(Object.fromEntries(SLOTS.map(n => [n, control(n)])))
+const seeds = (what: (n: Slot) => string) => each(n => z.number().min(1).max(99).multipleOf(1).meta({ title: `Seed ${n}`, description: what(n) }))
 
 const settings = z.strictObject({
   blobs: z.strictObject({
-    count: z.number().min(1).max(SLOTS.length).multipleOf(1).meta({ title: 'Blobs', description: 'How many blobs there are, one round the next, counted from the middle. A slot above this number is not there, and its seeds do nothing.' }),
-    first: z.number().min(20).max(150).multipleOf(5).meta({ title: 'First blob (m)', description: 'How far the innermost blob’s outline is from the middle, before its waves push it.' }),
-    apart: z.number().min(20).max(150).multipleOf(5).meta({ title: 'Apart (m)', description: 'How far each blob’s outline is from the one inside it, before its waves push it.' }),
-    lobes: z.number().min(1).max(6).multipleOf(1).meta({ title: 'Lobes', description: 'How many waves push each outline in and out. One makes an oval; more make more bays and headlands.' }),
-    depth: z.number().min(0).max(DUNES.deepest).multipleOf(0.05).meta({ title: 'Depth', description: 'How far the waves push, as a share of the room a blob has. It stays under 1, so no two outlines ever cross.' }),
+    count: z.number().min(1).max(SLOTS.length).multipleOf(1).meta({ title: 'Blobs', description: 'How many blobs there are, one round the next, counted from the middle. A slot above this number is not there, and its settings do nothing.' }),
+    first: z.number().min(20).max(500).multipleOf(5).meta({ title: 'First blob (m)', description: 'How far the innermost blob’s outline is from the middle, before its waves push it.' }),
+    apart: z.number().min(20).max(300).multipleOf(5).meta({ title: 'Apart (m)', description: 'How far each blob’s outline is from the one inside it, before its waves push it.' }),
     seeds: seeds(n => `Which blob of the many blob ${n} is. The same seed is always the same blob.`),
+    lobes: each(n => z.number().min(1).max(6).multipleOf(1).meta({ title: `Lobes ${n}`, description: `How many waves push blob ${n}’s outline in and out. One makes an oval; more make more bays and headlands.` })),
+    depths: each(n => z.number().min(0).max(DUNES.deepest).multipleOf(0.05).meta({ title: `Depth ${n}`, description: `How far the waves push blob ${n}’s outline, as a share of the room it has. It stays under 1, so no two outlines ever cross.` })),
   }),
   crests: z.strictObject({
     rise: z.number().min(0).max(30).multipleOf(0.5).meta({ title: 'Rise (m)', description: 'How high a path’s highest crest is over its lowest trough. At 0 every path is level.' }),
@@ -199,7 +202,9 @@ const settings = z.strictObject({
   }),
 })
 
-const slots = (of: 'blobs' | 'crests') => Object.fromEntries(SLOTS.map(n => [n, [`${of}.seeds.${n}`]]))
+/** Each slot's own settings, for a stage's picker: a blob's seed, lobes and depth, or a path's seed. */
+const slots = (of: 'blobs' | 'crests') => Object.fromEntries(SLOTS.map(n => [n, of === 'blobs' ? [`blobs.seeds.${n}`, `blobs.lobes.${n}`, `blobs.depths.${n}`] : [`crests.seeds.${n}`]]))
+const every = (value: number) => Object.fromEntries(SLOTS.map(n => [n, value])) as Record<Slot, number>
 
 /** Dunes v1. Every number is provisional. */
 export const DUNES_V1: ElementVersion<DunesSettings, DunesPart> = {
@@ -210,7 +215,7 @@ export const DUNES_V1: ElementVersion<DunesSettings, DunesPart> = {
   places: ['terrain'],
   settings,
   defaults: {
-    blobs: { count: 4, first: 50, apart: 60, lobes: 3, depth: 0.5, seeds: { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6 } },
+    blobs: { count: 4, first: 50, apart: 60, seeds: { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6 }, lobes: every(3), depths: every(0.5) },
     crests: { rise: 8, waves: 3, seeds: { 1: 11, 2: 12, 3: 13, 4: 14, 5: 15, 6: 16 } },
     dunes: { height: 12, lean: 0.3, sharp: 0.5 },
   },
@@ -219,8 +224,8 @@ export const DUNES_V1: ElementVersion<DunesSettings, DunesPart> = {
       value: 'blobs',
       title: 'Blobs',
       says: 'Lay the blobs out, seen from above: closed outlines, one round the next, that never cross.',
-      controls: ['blobs.count', 'blobs.first', 'blobs.apart', 'blobs.lobes', 'blobs.depth'],
-      pick: { title: 'Blob', says: 'Which blob’s seed is being set, counted from the middle. A blob above the number of blobs is not there, and its seed does nothing.', slots: slots('blobs') },
+      controls: ['blobs.count', 'blobs.first', 'blobs.apart'],
+      pick: { title: 'Blob', says: 'Which blob’s seed, lobes and depth are being set, counted from the middle. A blob above the number of blobs is not there, and its settings do nothing.', slots: slots('blobs') },
     },
     {
       value: 'crests',

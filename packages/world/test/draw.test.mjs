@@ -103,6 +103,18 @@ test('the camera circles the middle across the land, never under it, or stands s
   assert.equal(world.seen, 'above', 'with nothing said, it stays where it is seen from')
 })
 
+test('the camera sees all of what is drawn, however far it reaches, and gives the stage its own view back after', async () => {
+  const { stage, world } = await draw(record(placed(DUNES), placed(SKY)))
+  const { far, near } = stage.camera
+  const away = Math.hypot(stage.looked.from.x, stage.looked.from.y, stage.looked.from.z - stage.looked.at.z)
+  assert.ok(far >= away + 2 * world.reach)
+  assert.ok(near > 0 && near < 1)
+  world.look({ ...WORLD_VIEW, away: 4 })
+  assert.ok(stage.camera.far > far, 'standing further back, it sees further')
+  world.dispose()
+  assert.deepEqual([stage.camera.near, stage.camera.far], [0.1, 100])
+})
+
 test('the same record always draws the same parts', async () => {
   const made = record(placed(DUNES), placed(SKY))
   const [a, b] = [await draw(made), await draw(made)]

@@ -17,7 +17,8 @@ export function openTestStage() {
     scene,
     backend: 'webgl',
     renderer: null,
-    camera: new THREE.PerspectiveCamera(),
+    // It sees only 100 m, less than the made-up worlds reach, so the tests see the drawing make it see further.
+    camera: new THREE.PerspectiveCamera(50, 1, 0.1, 100),
     get looked() { return looked },
     names: () => scene.children.map(child => child.name || child.type),
     look(from, at, up = { x: 0, y: 0, z: 1 }) { looked = { from, at, up } },
