@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { list, show } from '@brgv/api/worlds'
-import { clientOf, isUnreachable } from '../src/server/client.ts'
+import { clientOf, http, isUnreachable, PICTURE_WAIT } from '../src/server/client.ts'
 
 const answering = answer => ({ sent: [], async send(f, args) { this.sent.push([f.name, args]); return typeof answer === 'function' ? answer(f, args) : answer } })
 
@@ -37,4 +37,14 @@ test('a server that can’t be reached is told apart from one that says no', asy
   const answer = await clientOf({ send: () => Promise.reject(new TypeError('Load failed')) })(list, {})
   assert.equal(answer.ok, false)
   assert.equal(isUnreachable(answer), true)
+})
+
+test('a call waits 30 s for its answer, and one that carries a picture waits 5 minutes', async t => {
+  const waits = []
+  t.mock.method(AbortSignal, 'timeout', ms => (waits.push(ms), new AbortController().signal))
+  t.mock.method(globalThis, 'fetch', async () => ({ json: async () => ({ ok: true, worlds: [] }) }))
+  const call = clientOf(http('http://stand-in.test'))
+  await call(list, {})
+  await call(list, {}, PICTURE_WAIT)
+  assert.deepEqual(waits, [30_000, 5 * 60_000])
 })
