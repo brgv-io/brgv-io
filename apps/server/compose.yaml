@@ -42,6 +42,9 @@ services:
       BRGV_DATABASE_URL: postgres://brgv:${BRGV_DATABASE_PASSWORD:?Make apps/server/.env first, with pnpm --filter server env.}@brgv-postgres:5432/brgv
       # The Mac mini's ts.net name, which tailscale serve passes on: the one name besides localhost a call may use.
       BRGV_HOSTS: ${BRGV_HOSTS:-}
+      # The still renderer, on the Mac itself, where the GPU is (W-029): this container reaches the Mac's loopback by
+      # this name. The renderer opens the server's drawing page at 127.0.0.1:3300, where the port below publishes it.
+      BRGV_RENDERER: http://host.docker.internal:3301
     ports:
       - "127.0.0.1:3300:3300"
     volumes:

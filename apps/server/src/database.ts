@@ -147,6 +147,19 @@ export const MIGRATIONS: readonly { readonly says: string; readonly sql: string 
       create trigger versions_hold before update on versions for each row execute function brgv_version_holds();
     `,
   },
+  {
+    says: 'Stills: each picture the renderer drew, under what it was drawn from, so the same is drawn once. Nothing is deleted.',
+    sql: `
+      create table stills (
+        key text primary key,
+        drawing text not null,
+        picture text not null,
+        numbers jsonb not null,
+        drawn_at timestamptz not null
+      );
+      create trigger stills_kept before delete or truncate on stills for each statement execute function brgv_nothing_is_deleted();
+    `,
+  },
 ]
 
 /** Brings the database's shape up to date, one step at a time, each in its own transaction. Safe to run on every

@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { BookOpen, Clock, FolderGit2, HardDrive, ListChecks, MemoryStick, PenLine, Repeat, Terminal as TerminalIcon, type LucideIcon } from 'lucide-react'
+import { BookOpen, Clock, FolderGit2, Globe, HardDrive, ListChecks, MemoryStick, PenLine, Repeat, Terminal as TerminalIcon, type LucideIcon } from 'lucide-react'
 import type { Docs, Package } from '@brgv/item'
 import { FUNCTIONS, byGate, byHand, checksFor, lineOf, type CheckedName, type Fn, type Needs, type PackageName } from '@brgv/cli'
 import { GARDEN, type CommandData } from '@brgv/cli/package'
@@ -15,6 +15,7 @@ const GROUP: Readonly<Record<Fn['group'], { icon: LucideIcon; variant: 'secondar
   Read: { icon: BookOpen, variant: 'secondary' },
   Write: { icon: PenLine, variant: 'default' },
   Check: { icon: ListChecks, variant: 'outline' },
+  World: { icon: Globe, variant: 'default' },
 }
 
 export const memory = (mb: number) => (mb >= 1024 ? `${mb / 1024} GB` : `${mb} MB`)

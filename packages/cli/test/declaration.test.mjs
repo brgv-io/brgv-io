@@ -5,20 +5,22 @@ import { basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { CHECKED, CHECKS, FUNCTIONS, checksFor, declaration } from '../src/declaration.ts'
 import { packagesOf } from '../src/roles.ts'
+import { functionNamed } from '@brgv/api'
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 
-test('the declaration lists the five functions, with their arguments as JSON Schema, and no events yet', () => {
+test('the declaration lists the nine functions, with their arguments as JSON Schema, and no events yet', () => {
   const d = declaration()
   assert.equal(d.garden, 'brgv')
   assert.deepEqual(d.events, [])
-  assert.deepEqual(d.functions.map(f => f.command.join(' ')), ['item list', 'item show', 'item choices', 'demo write', 'check'])
+  assert.deepEqual(d.functions.map(f => f.command.join(' ')), ['item list', 'item show', 'item choices', 'demo write', 'check', 'world open', 'world set', 'world still', 'world round save'])
   for (const f of d.functions) {
     assert.match(f.name, /^[a-zA-Z0-9_-]{1,64}$/, `${f.name} is a name every model provider takes`)
     assert.equal(f.name, f.command.join('_'))
     assert.equal(f.arguments.type, 'object')
     assert.equal(f.arguments.additionalProperties, false, `${f.name} refuses arguments it does not know`)
-    assert.deepEqual(f.arguments.properties.package.enum, f.name === 'check' ? ['thread', 'web', 'me', 'lab', 'control-center', 'server'] : ['thread'])
+    if (f.command[0] === 'world') assert.equal(f.arguments.properties.world.pattern, '^[a-z0-9]+(-[a-z0-9]+)*$', `${f.name} takes a world by its id`)
+    else assert.deepEqual(f.arguments.properties.package.enum, f.name === 'check' ? ['thread', 'web', 'me', 'lab', 'control-center', 'server'] : ['thread'])
     assert.equal(f.safeToRepeat, true)
     assert.equal(f.level, 'allowed')
     for (const key of ['memoryMb', 'diskMb', 'seconds']) assert.ok(f.needs[key] >= 0, `${f.name}: ${key}`)
@@ -48,7 +50,7 @@ test('the declaration reads nothing from the checkout: the same code gives the s
   assert.equal(JSON.stringify(declaration()).includes('toggle"'), false, 'no component names: those are checked when a function is called')
 })
 
-test('a function writes only the files it says it writes', () => {
+test('a function writes only the files it says it writes, and says which functions of the server it calls', () => {
   const writes = Object.fromEntries(FUNCTIONS.map(f => [f.name, f.writes]))
   assert.deepEqual(writes, {
     item_list: [],
@@ -56,7 +58,20 @@ test('a function writes only the files it says it writes', () => {
     item_choices: ['packages/thread/src/components.ts'],
     demo_write: ['packages/thread/src/demos/<component>.tsx', 'packages/thread/src/demos/index.ts', 'packages/thread/src/docs.json'],
     check: [],
+    world_open: ['.brgv/worlds/<world>.json'],
+    world_set: ['.brgv/worlds/<world>.json'],
+    world_still: ['.brgv/stills/<world>-<view>-<picture>.png'],
+    world_round_save: ['.brgv/worlds/<world>.json', '.brgv/stills/<world>-top-<picture>.png'],
   })
+  const calls = Object.fromEntries(declaration().functions.map(f => [f.name, f.calls]))
+  assert.deepEqual(calls, {
+    item_list: [], item_show: [], item_choices: [], demo_write: [], check: [],
+    world_open: ['rounds_list', 'rounds_show'],
+    world_set: [],
+    world_still: ['world_still'],
+    world_round_save: ['rounds_save', 'world_still'],
+  })
+  for (const name of Object.values(calls).flat()) assert.ok(functionNamed(name)?.callers.includes('agent'), `${name} is on the server's menu, and an agent may call it (W-031)`)
 })
 
 test("check runs thread's tests and typecheck as thread's own scripts do", () => {

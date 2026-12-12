@@ -4,11 +4,13 @@ import { check } from './check.ts'
 import { choices } from './choices.ts'
 import { demoWrite } from './demo.ts'
 import { list, show } from './item.ts'
+import { open, roundSave, set, worldStill } from './world.ts'
 
 /** What every command answers: whether it worked, and when it did not, why, in sentences. */
 export type Answer = { readonly ok: boolean; readonly problems?: readonly string[] } & Readonly<Record<string, unknown>>
 
-type Handler = (args: never, garden: Garden) => Promise<Answer>
+/** A command's work. `byHand` says its arguments came as words and flags, not as one JSON object. */
+type Handler = (args: never, garden: Garden, given: { readonly byHand: boolean }) => Promise<Answer>
 
 export const HANDLERS: Record<FunctionName, Handler> = {
   item_list: list,
@@ -16,4 +18,8 @@ export const HANDLERS: Record<FunctionName, Handler> = {
   item_choices: choices,
   demo_write: demoWrite,
   check,
+  world_open: open,
+  world_set: set,
+  world_still: worldStill,
+  world_round_save: roundSave,
 }

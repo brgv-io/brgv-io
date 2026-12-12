@@ -18,6 +18,7 @@ export const sections: Sections = {
       Read: 'Commands that read the garden and change nothing.',
       Write: 'Commands that change one file of thread, or one line of it.',
       Check: 'Commands that judge a package, pass or fail.',
+      World: "Commands that work on a world: a draft in the checkout, drawn and saved on brgv.io's server.",
     },
   },
 }
@@ -43,7 +44,7 @@ const LISTS: Readonly<Record<string, { title: string; values: readonly string[];
   component: { title: 'Component', values: COMPONENTS, value: 'toggle' },
 }
 
-type Schema = { description?: string; type?: string; enum?: unknown[]; pattern?: string; properties?: Record<string, Schema>; required?: string[] }
+type Schema = { description?: string; type?: string; enum?: unknown[]; pattern?: string; $ref?: string; properties?: Record<string, Schema>; required?: string[] }
 const schemaOf = (f: Fn) => argumentsOf(f) as Schema
 
 export const idOf = (f: Fn) => `command/${f.command.join('-')}`
@@ -83,6 +84,7 @@ export const items: readonly Item[] = [declarationItem, ...FUNCTIONS.map(command
 function typeOf(p: Schema): string {
   if (p.enum) return p.enum.map(v => JSON.stringify(v)).join(' | ')
   if (p.type === 'object') return '{ [prop]: pick | range }'
+  if (p.$ref) return 'JSON'
   return p.type ?? 'unknown'
 }
 
@@ -109,6 +111,10 @@ const SOURCE: Readonly<Record<FunctionName, string>> = {
   item_choices: 'packages/cli/src/commands/choices.ts',
   demo_write: 'packages/cli/src/commands/demo.ts',
   check: 'packages/cli/src/commands/check.ts',
+  world_open: 'packages/cli/src/commands/world.ts',
+  world_set: 'packages/cli/src/commands/world.ts',
+  world_still: 'packages/cli/src/commands/world.ts',
+  world_round_save: 'packages/cli/src/commands/world.ts',
 }
 
 /** How to run each command, by hand and by the gate, with its arguments as a table of props. */

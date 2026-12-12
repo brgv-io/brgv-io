@@ -3,7 +3,7 @@
    to its function's own answer schema here, so no test can pass on an answer the menu does not allow. */
 import assert from 'node:assert/strict'
 import { randomBytes, randomUUID } from 'node:crypto'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -15,6 +15,7 @@ import { Database, migrate } from '../src/database.ts'
 import { LIBRARY } from '../src/library/library.ts'
 import { DUNES_V1 as DUNES, SKY_V1 as SKY } from '@brgv/motifs'
 import { FolderPictures } from '../src/pictures.ts'
+import { Stills } from '../src/stills.ts'
 
 export const OWNER = 'Bhargav'
 export const AGENT = 'Claude Code'
@@ -44,7 +45,20 @@ export async function freshDatabase() {
   return url.toString()
 }
 
-export async function startServer({ database: given, library = LIBRARY } = {}) {
+/** A drawing page as built, for the server to serve and name stills by: an index.html that names its one script. */
+export async function drawingFolder(script = 'draw-test.js') {
+  const folder = await mkdtemp(join(tmpdir(), 'brgv-draw-'))
+  await mkdir(join(folder, 'assets'))
+  await writeFile(join(folder, 'index.html'), `<!doctype html><title>A world, drawn</title><script type="module" src="./assets/${script}"></script>\n`)
+  await writeFile(join(folder, 'assets', script), 'window.brgvDraw = async () => ({ ok: false, problems: ["A stand-in."] })\n')
+  return folder
+}
+
+/** The page the server tells the renderer to open. A stand-in renderer never opens it. */
+export const PAGE = 'http://127.0.0.1:3300/draw/'
+
+/** A server for a test file. `renderer` draws its stills: none, unless a test gives one. */
+export async function startServer({ database: given, library = LIBRARY, renderer, draw } = {}) {
   const url = given ? undefined : await freshDatabase()
   const database = given ?? new Database(url)
   if (!given) await migrate(database)
@@ -52,7 +66,9 @@ export async function startServer({ database: given, library = LIBRARY } = {}) {
   const pictures = new FolderPictures(folder)
   let clock = Date.parse('2026-12-11T09:00:00.000Z')
   const now = () => new Date((clock += 1000))
-  const app = await createApp({ database, pictures, library, started: STARTED, now }, { hosts: HOSTS, origins: ORIGINS }, { quiet: true })
+  const drawing = draw ?? (await drawingFolder())
+  const stills = new Stills({ database, pictures, library, now, renderer, folder: drawing, page: PAGE, retryMs: 100, say: () => {} })
+  const app = await createApp({ database, pictures, library, stills, started: STARTED, now }, { hosts: HOSTS, origins: ORIGINS }, { quiet: true })
   await app.listen(0, '127.0.0.1')
   const port = app.getHttpServer().address().port
   const base = `http://127.0.0.1:${port}`
@@ -80,7 +96,7 @@ export async function startServer({ database: given, library = LIBRARY } = {}) {
         let text = ''
         res.setEncoding('utf8')
         res.on('data', chunk => (text += chunk))
-        res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: text ? JSON.parse(text) : undefined }))
+        res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: text && /json/.test(res.headers['content-type'] ?? '') ? JSON.parse(text) : text || undefined }))
       })
       req.on('error', reject)
       req.end(body)
@@ -88,10 +104,12 @@ export async function startServer({ database: given, library = LIBRARY } = {}) {
   }
 
   return {
-    base, call, raw, database, pictures, folder,
+    base, call, raw, database, pictures, folder, stills, drawing,
     close: async () => {
+      stills.close()
       await app.close()
       await rm(folder, { recursive: true, force: true })
+      if (!draw) await rm(drawing, { recursive: true, force: true })
       if (given) return
       await database.close()
       await dropDatabase(url)

@@ -6,6 +6,8 @@ import { createApp } from './app.ts'
 import { readConfig } from './config.ts'
 import { LIBRARY } from './library/library.ts'
 import { FolderPictures } from './pictures.ts'
+import { httpRenderer } from './renderer.ts'
+import { Stills } from './stills.ts'
 import { libraryProblems } from '@brgv/world'
 
 const fail = (problems: readonly string[]): never => {
@@ -33,13 +35,21 @@ const pictures = new FolderPictures(config.pictures)
 const folder = await pictures.problems()
 if (folder.length) fail(folder)
 
-const app = await createApp({ database, pictures, library: LIBRARY, started: new Date(), now: () => new Date() }, config)
+const now = () => new Date()
+const stills = new Stills({ database, pictures, library: LIBRARY, now, renderer: httpRenderer(config.renderer), folder: config.draw, page: config.drawPage })
+const app = await createApp({ database, pictures, library: LIBRARY, stills, started: new Date(), now }, config)
 await app.listen(config.port, config.listen)
 console.log(`brgv.io's server answers on ${config.listen}:${config.port}, for calls addressed to ${config.hosts.join(', ')}.`)
+console.log(stills.drawing
+  ? `Stills are drawn by the renderer at ${config.renderer}, which opens this server's drawing page at ${config.drawPage}.`
+  : `Stills cannot be drawn: the drawing page is not built in ${config.draw} (pnpm --filter lab draw).`)
+// Rounds saved while the renderer was away get their stills now.
+void stills.catchUp().catch((error: unknown) => console.error(`The waiting rounds' stills could not be looked up: ${(error as Error).message}`))
 
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
   process.once(signal, async () => {
     console.log(`Stopping, on ${signal}.`)
+    stills.close()
     await app.close()
     await database.close()
     process.exit(0)

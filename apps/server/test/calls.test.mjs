@@ -36,10 +36,10 @@ test('library_list answers with the library the server checks records against', 
   assert.deepEqual(body.elements.map(each => `${each.name} v${each.version}`), ['Dunes v1', 'Sky v1'])
 })
 
-test('world_still refuses plainly until the renderer exists', async () => {
+test('world_still refuses plainly when the server has no renderer to draw with', async () => {
   const { status, body } = await server.call('world_still', { source: { kind: 'record', record: { format: 1, world: 'dunes', terrain: [] } }, view: { kind: 'top' } }, { as: AGENT })
-  assert.equal(status, 501)
-  assert.deepEqual(body.problems, ['This server cannot draw stills yet: the renderer comes in a later piece of work. A round saves without its still, and its still is drawn once the renderer exists.'])
+  assert.equal(status, 503)
+  assert.deepEqual(body.problems, ['This server has no still renderer to draw with.'])
 })
 
 test('pictures_show refuses a picture the server does not keep', async () => {

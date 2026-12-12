@@ -85,7 +85,7 @@ export class Rounds {
 
     const stillName = still ? await this.#core.pictures.keep(still) : null
     const now = this.#core.now()
-    return q.transaction(async t => {
+    const answer = await q.transaction(async (t): Promise<Worked<F['save']>> => {
       const locked = await existingWorld(t, world, true)
       if (locked.archived_at) throw refused(STATUS.taken, `The world ${locked.name} is archived: a round cannot be saved on it.`)
       const inserted = await t.query<RoundRow & Record<string, unknown>>(
@@ -98,6 +98,9 @@ export class Rounds {
       await t.query('update worlds set changed_at = $2 where id = $1', [world, now])
       return { ok: true, round: summaryOf(inserted.rows[0]!) }
     })
+    // A round saved without a still, as an agent's is, gets its top-view still from the renderer after it (W-032).
+    if (!answer.round.still) this.#core.stills.roundSaved(answer.round.id)
+    return answer
   }
 
   async rounds_rename({ world, round, name }: ArgsOf<F['rename']>): Promise<Worked<F['rename']>> {

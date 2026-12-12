@@ -16,6 +16,9 @@ It is a NestJS app (W-027), one Nest module for each file of the menu: `worlds`,
 itself, so they cannot drift from it: arguments are held to the function's Zod schema by nestjs-zod's validation
 pipe, and answers by its serializer, refusals included.
 
+Stills are drawn beside it, not in it: by the still renderer, a small process on the Mac itself, where the GPU is
+(W-029). See "Stills and the renderer".
+
 ## Start it
 
 On the Mac mini, from the repository's top, with OrbStack and Tailscale running:
@@ -25,6 +28,9 @@ pnpm --filter server up       # build, start both containers, and wait until the
 pnpm --filter server down     # stop and remove the containers; the data stays in its volumes
 pnpm --filter server compose logs -f server   # anything else docker compose takes: ps, logs, restart
 ```
+
+The server's image builds the lab's drawing page in, so `up` needs nothing built first. Stills also need the still
+renderer running on the Mac (below); without it the server runs, saves rounds, and draws their stills once it is back.
 
 `up` makes `apps/server/.env` the first time, with a new random database password and the Mac mini's ts.net name
 (`BRGV_HOSTS`), read from the `tailscale` command. Neither is ever written into the repository: `.env` is ignored by git,
@@ -88,9 +94,8 @@ status only sorts it; read the body.
 | 409 | It clashes with what is stored: a stale Brief (the answer carries the newer one), a taken id, an archived world, a version that is not the next, a shipped version moved back |
 | 413 | The call is larger than the server takes (one picture at its largest, and a record) |
 | 421 | The call is addressed to a host name that is not the server's |
-| 422 | The record fails `@brgv/world`'s check, or is not the world's own |
-| 501 | `world_still`: the renderer is a later piece of work |
-| 503 | The database cannot be reached |
+| 422 | The record fails `@brgv/world`'s check, or is not the world's own, or a still's view names a place or stage the record lacks |
+| 503 | The database cannot be reached, or `world_still`: the still renderer cannot be reached or cannot draw |
 
 ## The rules it holds
 
@@ -106,9 +111,57 @@ status only sorts it; read the body.
   it stands on its way to git. A reference taken out of a Brief keeps its file.
 - **A shipped version stays shipped**, with its pull request. The whole rule is `shippingProblems` in
   `src/modules/versions.ts`.
+- **A still is drawn once.** The same record, seen the same way, by the same drawing page, is answered with the picture
+  drawn the first time. Stills are drawn one at a time, in the order they were asked for.
+- **A round saves without its still** (W-032). An agent sends none, so the server draws the round's top-view still after
+  saving it. If the renderer cannot be reached or is busy, the round waits, and the server tries again every minute, and
+  at start. A round whose record the renderer answers it cannot draw goes to the back of the line, so the rounds behind
+  it are drawn, and after three tries it is set aside until the server starts again.
 
-Not yet: `world_still` refuses plainly until the renderer exists (a later piece of work), and `status_show` says that no
-backup and no restore test has run.
+Not yet: `status_show` says that no backup and no restore test has run.
+
+## Stills and the renderer
+
+`world_still` draws a saved round or a bare record, from the top or one placed element at one of its stages, and
+answers with a PNG and what the renderer measured: triangles, how long the land took to build, and how long a frame
+takes (W-029). The drawing is `@brgv/world`'s, the code the lab draws with, so a still shows what the lab shows.
+
+A container on macOS cannot reach the Mac's GPU, and the server stays walled off in its container (W-024). So the one
+renderer is a small process on the Mac itself, beside the container, and the server asks it for pictures:
+
+```
+brgv-server (container) ── POST host.docker.internal:3301/draw ──▶ still renderer (on the Mac, 127.0.0.1:3301)
+        ▲                                                                  │ headless shell, Metal, one page
+        └──────────── GET 127.0.0.1:3300/draw/ (the drawing page) ◀────────┘
+```
+
+- **The drawing page** is the lab's (`apps/lab/draw`), built into the server's image and served at `/draw/`: its files
+  and nothing else. The page and the library the server checks records with come from the same source, so they never
+  differ. A still is kept under the build of the page that drew it, so a new build draws afresh. The server names that
+  build in every call; the renderer opens the page afresh when the build it has open is another, and draws only once
+  the page it opened is that build.
+- **The renderer** (`renderer/main.ts`) drives the Playwright headless shell already on the Mac, as
+  `checks/browser.mjs` does, on Metal. It holds nothing: no database, no password, no pictures. It listens only on the
+  Mac's loopback, answers only calls addressed to it there that say who is calling (a web page cannot send that header
+  without asking first, and it never says yes), and opens only the drawing page of the servers it was started for.
+  It speaks to the shell over a pipe, not a port, so no other program can drive it, and the page draws inside Chromium's
+  own sandbox. It draws one picture at a time; a picture that fails or takes over a minute leaves the shell to be
+  opened afresh. It answers 422 when it could not draw that record, and 503 when it cannot draw now, whatever the
+  record: it is busy, or its shell or its page is not ready. It takes a call of at most 2 MB, and the server sends no
+  larger one.
+- **Inside the container** the server reaches the renderer as `host.docker.internal:3301` (compose.yaml says so), and
+  tells it to open its page at `http://127.0.0.1:3300/draw/`, where its published port is.
+
+Run the renderer by hand, in a Rex tab, from the repository's top:
+
+```sh
+node apps/server/renderer/main.ts
+```
+
+It listens on 127.0.0.1:3301 and opens the pages of the server on port 3300. `BRGV_RENDERER_PORT` moves it,
+`BRGV_RENDERER_SERVES` lists other servers' ports (a throwaway one, say), and `BRGV_HEADLESS_SHELL` names another
+headless shell. To start it at login instead, `renderer/io.brgv.renderer.plist` is a launchd agent: nothing installs it,
+and the file says how. It runs in Bhargav's session, so only while he is logged in to the Mac mini.
 
 ## Where its data lives
 
@@ -116,6 +169,7 @@ backup and no restore test has run.
 |---|---|
 | Worlds, their Briefs, rounds with their records, versions | Postgres 18, in the container `brgv-postgres`, on the named volume `brgv-database` |
 | Pictures: references and stills, named by the SHA-256 of their bytes | The named volume `brgv-pictures`, at `/var/lib/brgv/pictures` in `brgv-server` |
+| Which still was drawn from what, with its numbers | The table `stills` in Postgres, by the SHA-256 of the drawing page, the size, the record and the view |
 | The database's password | `apps/server/.env`, readable by its owner only, ignored by git |
 
 The pictures sit behind one interface, `PictureStore` in `src/pictures.ts`, so the folder can become S3 if the server
@@ -132,7 +186,7 @@ read-only file system, with every Linux capability dropped.
   network. OrbStack still lets programs on the Mac mini itself reach it by its container's name
   (`brgv-postgres.orb.local`), with the password.
 - **The server** is on that network and on one more, which its published port needs. Through that one it can
-  reach the internet and the Mac's own ports (`host.docker.internal`), though it never calls out.
+  reach the internet and the Mac's own ports (`host.docker.internal`). It calls out to one: the still renderer's.
 
 ## Restarts
 
@@ -154,7 +208,9 @@ BRGV_DATABASE_URL=postgres://… BRGV_PICTURES=/a/folder pnpm --filter server st
 ```
 
 It then listens on 127.0.0.1:3300. `BRGV_LISTEN`, `BRGV_PORT`, `BRGV_HOSTS` and
-`BRGV_ORIGINS` change the rest; `src/config.ts` says each one.
+`BRGV_ORIGINS` change the rest; `src/config.ts` says each one. Stills need the drawing page built
+(`pnpm --filter lab draw`) and the renderer running; `BRGV_RENDERER`, `BRGV_DRAW` and `BRGV_DRAW_PAGE` say where they
+are.
 
 ## Tests
 
@@ -166,6 +222,13 @@ They call the server over HTTP as a client would, and hold every answer to its f
 cover every function on the menu and each of its refusals: a record that fails the check, a repeated round save and
 another round under a taken id, a stale Brief, a caller who may not call, and the rest; and that the database refuses
 a delete or a change to a round.
+
+`test/stills.test.mjs` draws with a stand-in for the renderer: a still drawn once and answered again, stills asked for
+at once drawn one at a time, an agent's round getting its still after it is saved, waiting for it while the renderer is
+away or busy, and a round it cannot draw set aside after three tries. `test/renderer.test.mjs` runs the renderer itself
+with a stand-in for the headless shell (`test/shell.mjs`), so with no browser and no GPU: the build it draws with, what
+it answers 422 and 503, a caller that goes mid-call, and a shell that does not open or does not stop. The real renderer,
+on the GPU, is tried by hand: start it, start a server, and call `world_still`.
 
 ## The library
 
@@ -195,6 +258,10 @@ emits decorator metadata. So the server runs, in its container and out of it, fr
 | `src/database.ts` | Postgres: queries, transactions, and the database's shape |
 | `src/pictures.ts` | The picture store, and the folder that is it today |
 | `src/rows.ts` | The database's rows as the menu's values |
+| `src/stills.ts` | Stills: drawn one at a time, kept and answered again, a round's drawn after it is saved; and the drawing page served at `/draw/` |
+| `src/renderer.ts` | The still renderer as the server sees it: what it is asked and answers, and how it is called |
+| `renderer/main.ts`, `renderer/browser.ts` | The still renderer, which runs on the Mac beside the container, and the headless shell it drives |
+| `renderer/io.brgv.renderer.plist` | The renderer as a launchd agent, for when Bhargav wants it at login: nothing installs it |
 | `src/modules/*.ts` | One Nest module for each file of the menu |
 | `src/library/library.ts` | The library the server knows: `@brgv/motifs`' |
 | `scripts/compose.ts` | Runs docker compose with `.env`, and says whether `tailscale serve` forwards to the server |

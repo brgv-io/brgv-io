@@ -47,6 +47,21 @@ The library is in one place too (`src/library/index.ts`): motifs' own (`@brgv/mo
 record with `@brgv/world/draw`, the code every world is drawn with (`src/frame/WorldView.tsx`); dragging, the wheel and
 the arrow keys turn and move the camera, which is the frame's and never the record's.
 
+## The drawing page
+
+`draw/` is a page of its own, apart from the lab's screens: given a record and a view, it draws them with
+`@brgv/world/draw` and motifs' library, the code the lab's frame draws with, and has no controls (W-029). brgv.io's
+still renderer opens it in the headless shell on the Mac mini's GPU and takes the picture. The server serves it, at
+`/draw/`, from its image.
+
+- `window.brgvDraw({ record, view })` draws one record, from the top or one placed element at one of its stages, and
+  answers once the picture is on the canvas, with its numbers: `triangles`, `buildMs` (how long the land took to
+  build) and `frameMs` (frames drawn back to back, timed until the GPU has done them; the scene as three.js draws it,
+  without loom's glow). Calls wait their turn: one drawing at a time.
+- It loads only its own files and calls no one: its content security policy says so.
+
+`pnpm --filter lab draw` builds it into `draw/dist`, which git ignores. The server's image builds it too.
+
 ## Fonts
 
 thread's four fonts come from font files in the lab's own packages (Fontsource, `src/fonts.ts`), so the app carries
@@ -56,5 +71,5 @@ them and never fetches one from another site.
 
 `pnpm --filter control-center dev` opens it in the control center's window; `pnpm --filter lab dev` serves it alone at
 http://localhost:3200, in any browser. Both need the server running on this Mac.
-`pnpm --filter lab test` holds the client to the menu's rules and checks the lab's addresses; `pnpm --filter lab build`
-writes `dist`.
+`pnpm --filter lab test` holds the client to the menu's rules, checks the lab's addresses and what the drawing page
+promises; `pnpm --filter lab build` writes `dist`, and `pnpm --filter lab draw` the drawing page's `draw/dist`.

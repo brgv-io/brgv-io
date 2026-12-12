@@ -21,6 +21,24 @@ test('a flag sets one argument: check thread --all-lines is lines all, as the ga
   assert.deepEqual(parse(['check', 'web']).flags, {})
 })
 
+test('a flag without a value takes the word after it: world still dunes --view element dunes --stage crests', async () => {
+  const words = parse(['world', 'still', 'dunes', '--view', 'element', 'dunes', '--stage', 'crests'])
+  assert.deepEqual([words.fn.name, words.words, words.flags], ['world_still', ['dunes', 'dunes'], { view: 'element', stage: 'crests' }])
+  assert.deepEqual(parse(['world', 'still', 'dunes', '--view']).problems, ['--view needs a word after it. From where: top, or element and the element after it.'])
+  assert.deepEqual(parse(['world', 'still', 'dunes', '--view', '--json']).problems, ['--view needs a word after it. From where: top, or element and the element after it.'])
+  const top = await run(['world', 'still', 'dunes', '--view', 'top', 'dunes'], none)
+  assert.deepEqual([top.code, top.answer.problems], [2, ['The argument "element" is for the element view only: give --view element too.']])
+  const set = parse(['world', 'set', 'dunes', 'terrain.0.settings.dunes.height', '30'])
+  assert.deepEqual(set.words, ['dunes', 'terrain.0.settings.dunes.height', '30'])
+})
+
+test('a word that is a negative number is a value, not a flag: world set dunes terrain.1.settings.light.turn -45', () => {
+  const turned = parse(['world', 'set', 'dunes', 'terrain.1.settings.light.turn', '-45'])
+  assert.deepEqual([turned.kind, turned.words, turned.flags], ['call', ['dunes', 'terrain.1.settings.light.turn', '-45'], {}])
+  assert.equal(parse(['world', 'set', 'dunes', 'terrain.1.settings.light.day', '-0.5']).words.at(-1), '-0.5')
+  assert.match(parse(['world', 'set', 'dunes', 'terrain.1.settings.light.turn', '-x']).problems[0], /has no flag -x/)
+})
+
 test('what the command cannot take, it says in a sentence, with exit code 2', async () => {
   const wrong = async argv => {
     const outcome = await run(argv, none)
@@ -29,7 +47,7 @@ test('what the command cannot take, it says in a sentence, with exit code 2', as
   }
   assert.deepEqual(await wrong(['item', 'show', 'thread', 'component/toggle', '--json', '{"id":"x"}']), ['Give the arguments as words and flags or as one JSON object after --json, not both.'])
   assert.deepEqual(await wrong(['item', 'list', 'thread', 'extra']), ['brgv item list takes one word (package), not 2.'])
-  assert.match((await wrong(['paint', 'thread']))[0], /^brgv has no command "paint thread"\. Its commands: capabilities, item list, item show, item choices, demo write, check\.$/)
+  assert.match((await wrong(['paint', 'thread']))[0], /^brgv has no command "paint thread"\. Its commands: capabilities, item list, item show, item choices, demo write, check, world open, world set, world still, world round save\.$/)
   assert.deepEqual(await wrong(['check', 'thread', '--fast']), ['brgv check has no flag --fast: it takes --all-lines, --json and --help.'])
   assert.deepEqual(await wrong(['item', 'list', 'thread', '--all-lines']), ['brgv item list has no flag --all-lines: it takes --json and --help.'])
   assert.deepEqual(await wrong(['check', 'logo']), ['The argument "package" must be one of: thread, web, me, lab, control-center, server.'])
@@ -53,9 +71,9 @@ test('the choices and the demo may come on stdin', async () => {
 test('capabilities answers the declaration, and help lists every command', async () => {
   const capabilities = await run(['capabilities', '--json'], none)
   assert.equal(capabilities.code, 0)
-  assert.equal(JSON.parse(capabilities.out).functions.length, 5)
+  assert.equal(JSON.parse(capabilities.out).functions.length, 9)
   const help = await run([], none)
-  for (const line of ['brgv capabilities', 'brgv item list <package>', 'brgv item show <package> <id>', 'brgv item choices <package> <component> < choices.json', 'brgv demo write <package> <component> < content.tsx', 'brgv check <package>']) {
+  for (const line of ['brgv capabilities', 'brgv item list <package>', 'brgv item show <package> <id>', 'brgv item choices <package> <component> < choices.json', 'brgv demo write <package> <component> < content.tsx', 'brgv check <package>', 'brgv world open <world> [<round>]', 'brgv world set <world> <path> <value>', 'brgv world still <world> [<element>] [--view <view>] [--stage <stage>]', 'brgv world round save <world> [<name>]']) {
     assert.ok(help.out.includes(line), line)
   }
 })
