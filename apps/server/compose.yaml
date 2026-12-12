@@ -1,7 +1,8 @@
 # brgv.io's server and its Postgres, each in its own container, walled off from the Mac (W-024): they see only their
-# own named volumes, and no folder of the Mac is mounted. The server is published only on the Mac's localhost and its
-# Tailscale address (W-031), never on every address, so the home Wi-Fi does not reach it. Start it with
-# pnpm --filter server up, which reads the Tailscale address and the untracked .env.
+# own named volumes, and no folder of the Mac is mounted. The server is published only on the Mac's localhost (W-031),
+# never on every address, so the home Wi-Fi does not reach it. Bhargav's other devices reach it over https through
+# `tailscale serve` on the Mac mini, which forwards to localhost. Start it with pnpm --filter server up, which reads
+# the untracked .env.
 name: brgv
 
 services:
@@ -39,11 +40,10 @@ services:
         condition: service_healthy
     environment:
       BRGV_DATABASE_URL: postgres://brgv:${BRGV_DATABASE_PASSWORD:?Make apps/server/.env first, with pnpm --filter server env.}@brgv-postgres:5432/brgv
-      BRGV_TAILSCALE_ADDRESS: ${BRGV_TAILSCALE_ADDRESS:?Start with pnpm --filter server up, which reads the Tailscale address.}
+      # The Mac mini's ts.net name, which tailscale serve passes on: the one name besides localhost a call may use.
       BRGV_HOSTS: ${BRGV_HOSTS:-}
     ports:
       - "127.0.0.1:3300:3300"
-      - "${BRGV_TAILSCALE_ADDRESS:?Start with pnpm --filter server up, which reads the Tailscale address.}:3300:3300"
     volumes:
       - brgv-pictures:/var/lib/brgv/pictures
     networks:

@@ -97,6 +97,9 @@ importers:
       '@brgv/api':
         specifier: workspace:*
         version: link:../../packages/api
+      '@brgv/motifs':
+        specifier: workspace:*
+        version: link:../../packages/motifs
       '@brgv/world':
         specifier: workspace:*
         version: link:../../packages/world

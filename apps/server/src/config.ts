@@ -11,26 +11,22 @@ export const PORT = 3300
  * the phone. A browser page from anywhere else cannot call the server. */
 export const ORIGINS = ['http://localhost:3200', 'tauri://localhost', 'http://tauri.localhost']
 
-/** The host names a call may be addressed to, besides the Tailscale address. A call to any other name is refused,
+/** The host names a call may be addressed to on the Mac mini itself. Other devices call through `tailscale serve`,
+ * which passes on the Mac mini's ts.net name: that name is added in BRGV_HOSTS. A call to any other name is refused,
  * so a web page that points its own name at this Mac (DNS rebinding) is not answered. */
 export const HOSTS = ['localhost', '127.0.0.1', '::1']
 
 const list = z.string().transform(text => text.split(',').map(each => each.trim()).filter(Boolean))
 
-/** Tailscale gives each device an address in 100.64.0.0/10. */
-export const isTailscaleAddress = (address: string): boolean => {
-  if (isIP(address) !== 4) return false
-  const [a, b] = address.split('.').map(Number)
-  return a === 100 && b! >= 64 && b! <= 127
-}
+/** A host name as a Host header names it: lower case, with no port and no final dot. */
+const hostName = z.string().transform(name => name.toLowerCase().replace(/\.$/, '')).pipe(z.string().regex(/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/, { error: 'must be host names, comma separated, such as mac-mini.example.ts.net, with no port.' }))
 
 const Env = z.object({
   BRGV_DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, { error: 'must be a Postgres address, such as postgres://brgv:…@brgv-postgres:5432/brgv.' }),
   BRGV_PICTURES: z.string().startsWith('/', { error: 'must be the picture folder, as a full path.' }),
   BRGV_LISTEN: z.string().refine(address => isIP(address) !== 0, { error: 'must be an IP address.' }).default('127.0.0.1'),
   BRGV_PORT: z.coerce.number().int().min(1).max(65535).default(PORT),
-  BRGV_TAILSCALE_ADDRESS: z.string().refine(isTailscaleAddress, { error: 'must be a Tailscale address, in 100.64.0.0/10.' }).optional(),
-  BRGV_HOSTS: list.optional(),
+  BRGV_HOSTS: list.pipe(z.array(hostName)).optional(),
   BRGV_ORIGINS: list.optional(),
 })
 
@@ -61,7 +57,7 @@ export function readConfig(env: Readonly<Record<string, string | undefined>>): R
       pictures: e.BRGV_PICTURES,
       listen: e.BRGV_LISTEN,
       port: e.BRGV_PORT,
-      hosts: [...new Set([...HOSTS, ...(e.BRGV_TAILSCALE_ADDRESS ? [e.BRGV_TAILSCALE_ADDRESS] : []), ...(e.BRGV_HOSTS ?? [])])],
+      hosts: [...new Set([...HOSTS, ...(e.BRGV_HOSTS ?? [])])],
       origins: e.BRGV_ORIGINS ?? ORIGINS,
     },
   }

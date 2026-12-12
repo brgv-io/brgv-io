@@ -34,7 +34,7 @@ test('what a round holds never changes: its name can, and its still once', async
 })
 
 test('a version never changes but for where it stands, and a world keeps its id', async () => {
-  await refuses('update versions set round = $1', [round.id.replace(/.$/, '0')], /A world version never changes/)
+  await refuses('update versions set round = $1', [round.id.replace(/.$/, last => last === '0' ? '1' : '0')], /A world version never changes/)
   await server.database.query(`update versions set shipping = 'shipping'`)
   await refuses(`update worlds set id = 'sand'`, [], /A world keeps its id/)
 })

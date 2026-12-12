@@ -13,7 +13,7 @@ before(async () => {
   await server.call('worlds_create', { name: 'Dunes', description: 'Sand.' })
   await server.call('worlds_create', { name: 'Reef', description: 'Coral.' })
   one = roundOf('dunes')
-  two = roundOf('dunes', { from: one.id, record: recordOf('dunes', s => ({ ...s, crests: { height: 4 } })) })
+  two = roundOf('dunes', { from: one.id, record: recordOf('dunes', s => ({ ...s, crests: { ...s.crests, rise: 4 } })) })
   await server.call('rounds_save', one)
   await server.call('rounds_save', two)
 })

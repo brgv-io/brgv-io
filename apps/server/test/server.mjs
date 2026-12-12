@@ -1,4 +1,4 @@
-/* A server for one test file: its own fresh database on the test Postgres, its own picture folder, the sample
+/* A server for one test file: its own fresh database on the test Postgres, its own picture folder, the real
    library, and a clock that moves one second a call, so "newest first" never ties. Every answer a test gets is held
    to its function's own answer schema here, so no test can pass on an answer the menu does not allow. */
 import assert from 'node:assert/strict'
@@ -13,7 +13,7 @@ import { createApp } from '../src/app.ts'
 import { HOSTS, ORIGINS } from '../src/config.ts'
 import { Database, migrate } from '../src/database.ts'
 import { LIBRARY } from '../src/library/library.ts'
-import { DUNES, SKY } from '../src/library/sample.ts'
+import { DUNES_V1 as DUNES, SKY_V1 as SKY } from '@brgv/motifs'
 import { FolderPictures } from '../src/pictures.ts'
 
 export const OWNER = 'Bhargav'
