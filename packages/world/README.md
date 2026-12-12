@@ -177,8 +177,14 @@ packages/world/shipped/<world>/v<N>.png
 ```
 
 The file (`Shipped` in `src/shipped.ts`) holds the record, the world's id and version number, and the world's name
-and description, so the site can say what it shows. Reference pictures are private and never ship. `checkShipped`
-holds a file to its shape, its place, and the library. Nothing is shipped yet.
+and description, so the site can say what it shows. Reference pictures are private and never ship. A shipped version
+never changes, so its record stays in the format it shipped in: `checkShipped` takes it through the conversion steps
+to today's format first, then holds the file to its shape, its place, and the library. Nothing is shipped yet.
+
+`brgv world ship <world> <N>` writes the two files, on a branch of their own, and opens the pull request Bhargav
+merges. `brgv check world` holds every file here to `checkShipped` with motifs' library, draws each still again on the
+Mac's GPU and compares (W-016), and lists the element versions that can be pruned (W-021): `@brgv/cli`'s README,
+"Shipping a world". brgv.io draws each world's newest shipped version on its unlisted page, `/worlds/<world>`.
 
 ## Files
 
@@ -204,5 +210,5 @@ holds a file to its shape, its place, and the library. Nothing is shipped yet.
 
 `pnpm --filter @brgv/world test`. They hold a record that passes, one failing case for every sentence the check
 says, the conversion steps on a made-up older format, the element contract and a stage's picker, the stack's order, the
-drawing's order and what it fills in (on a stage with no GPU), that the main entry never reaches three.js, and the
-shipped folder's shape.
+drawing's order and what it fills in (on a stage with no GPU), that the main entry never reaches three.js, a shipped
+file read through the conversion steps, and the shipped folder's shape.

@@ -9,40 +9,42 @@ import { functionNamed } from '@brgv/api'
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 
-test('the declaration lists the nine functions, with their arguments as JSON Schema, and no events yet', () => {
+test('the declaration lists the ten functions, with their arguments as JSON Schema, and no events yet', () => {
   const d = declaration()
   assert.equal(d.garden, 'brgv')
   assert.deepEqual(d.events, [])
-  assert.deepEqual(d.functions.map(f => f.command.join(' ')), ['item list', 'item show', 'item choices', 'demo write', 'check', 'world open', 'world set', 'world still', 'world round save'])
+  assert.deepEqual(d.functions.map(f => f.command.join(' ')), ['item list', 'item show', 'item choices', 'demo write', 'check', 'world open', 'world set', 'world still', 'world round save', 'world ship'])
   for (const f of d.functions) {
     assert.match(f.name, /^[a-zA-Z0-9_-]{1,64}$/, `${f.name} is a name every model provider takes`)
     assert.equal(f.name, f.command.join('_'))
     assert.equal(f.arguments.type, 'object')
     assert.equal(f.arguments.additionalProperties, false, `${f.name} refuses arguments it does not know`)
     if (f.command[0] === 'world') assert.equal(f.arguments.properties.world.pattern, '^[a-z0-9]+(-[a-z0-9]+)*$', `${f.name} takes a world by its id`)
-    else assert.deepEqual(f.arguments.properties.package.enum, f.name === 'check' ? ['thread', 'web', 'me', 'lab', 'control-center', 'server'] : ['thread'])
+    else assert.deepEqual(f.arguments.properties.package.enum, f.name === 'check' ? ['thread', 'world', 'web', 'me', 'lab', 'control-center', 'server'] : ['thread'])
     assert.equal(f.safeToRepeat, true)
-    assert.equal(f.level, 'allowed')
+    // Shipping opens a pull request on the public repository, so an agent proposes it and Bhargav approves (D-013).
+    assert.equal(f.level, f.name === 'world_ship' ? 'ask first' : 'allowed', f.name)
     for (const key of ['memoryMb', 'diskMb', 'seconds']) assert.ok(f.needs[key] >= 0, `${f.name}: ${key}`)
     assert.equal(f.needs.checkout, true)
     assert.ok(f.description.length > 40)
   }
 })
 
-test('check takes thread or an app, and which lines the design rules read: those the branch changes, unless all', () => {
+test('check takes thread, world or an app, and which lines the design rules read: those the branch changes, unless all', () => {
   const check = declaration().functions.find(f => f.name === 'check')
   assert.deepEqual(check.arguments.required, ['package'])
   assert.deepEqual(check.arguments.properties.lines.enum, ['changed', 'all'])
   const f = FUNCTIONS.find(each => each.name === 'check')
   assert.deepEqual(Object.keys(f.flags), ['--all-lines'])
-  assert.deepEqual(CHECKS.map(c => c.name), ['roles', 'design', 'docs', 'contract', 'props', 'demos', 'tests', 'typecheck'])
+  assert.deepEqual(CHECKS.map(c => c.name), ['roles', 'design', 'docs', 'contract', 'props', 'demos', 'tests', 'typecheck', 'shipped', 'pictures'])
   assert.deepEqual(checksFor('web').map(c => c.name), ['roles', 'design'])
-  assert.deepEqual(checksFor('thread').map(c => c.name), CHECKS.map(c => c.name))
+  assert.deepEqual(checksFor('thread').map(c => c.name), ['roles', 'design', 'docs', 'contract', 'props', 'demos', 'tests', 'typecheck'])
+  assert.deepEqual(checksFor('world').map(c => c.name), ['roles', 'shipped', 'pictures'], 'world keeps no UI code of its own for the design rules to read')
 })
 
-test('check checks thread and every app the workspace has, by the role each package declares', () => {
+test('check checks thread, the shipped worlds, and every app the workspace has, by the role each package declares', () => {
   const apps = packagesOf(ROOT).filter(p => p.declared === 'app').map(p => basename(p.path))
-  assert.deepEqual([...CHECKED].sort(), ['thread', ...apps].sort())
+  assert.deepEqual([...CHECKED].sort(), ['thread', 'world', ...apps].sort())
 })
 
 test('the declaration reads nothing from the checkout: the same code gives the same declaration', () => {
@@ -62,6 +64,7 @@ test('a function writes only the files it says it writes, and says which functio
     world_set: ['.brgv/worlds/<world>.json'],
     world_still: ['.brgv/stills/<world>-<view>-<picture>.png'],
     world_round_save: ['.brgv/worlds/<world>.json', '.brgv/stills/<world>-top-<picture>.png'],
+    world_ship: ['packages/world/shipped/<world>/v<N>.json', 'packages/world/shipped/<world>/v<N>.png'],
   })
   const calls = Object.fromEntries(declaration().functions.map(f => [f.name, f.calls]))
   assert.deepEqual(calls, {
@@ -70,6 +73,7 @@ test('a function writes only the files it says it writes, and says which functio
     world_set: [],
     world_still: ['world_still'],
     world_round_save: ['rounds_save', 'world_still'],
+    world_ship: ['versions_list', 'worlds_show', 'rounds_show', 'world_still', 'versions_shipping'],
   })
   for (const name of Object.values(calls).flat()) assert.ok(functionNamed(name)?.callers.includes('agent'), `${name} is on the server's menu, and an agent may call it (W-031)`)
 })

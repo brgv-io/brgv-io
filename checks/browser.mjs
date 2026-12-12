@@ -123,7 +123,7 @@ export const wait = ms => new Promise(r => setTimeout(r, ms))
 export const MODIFIERS = { command: 4, shift: 8 }
 
 /** Decodes the 8-bit, non-interlaced RGB(A) PNGs Chromium produces. `at(x, y)` returns [r, g, b]. */
-function decodePng(png) {
+export function decodePng(png) {
   let at = 8
   let width = 0, height = 0, channels = 0
   const data = []

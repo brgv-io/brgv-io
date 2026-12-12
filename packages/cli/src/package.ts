@@ -115,6 +115,7 @@ const SOURCE: Readonly<Record<FunctionName, string>> = {
   world_set: 'packages/cli/src/commands/world.ts',
   world_still: 'packages/cli/src/commands/world.ts',
   world_round_save: 'packages/cli/src/commands/world.ts',
+  world_ship: 'packages/cli/src/commands/ship.ts',
 }
 
 /** How to run each command, by hand and by the gate, with its arguments as a table of props. */

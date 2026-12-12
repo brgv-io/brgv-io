@@ -10,9 +10,10 @@ import cli from '../package.json' with { type: 'json' }
 export const PACKAGES = ['thread'] as const
 export type PackageName = (typeof PACKAGES)[number]
 
-/** The packages `check` checks, by short name: thread, and every package whose role is app (D-054). A test holds the
- * list to the roles the packages declare, so a new app cannot be left out. */
-export const CHECKED = ['thread', 'web', 'me', 'lab', 'control-center', 'server'] as const
+/** The packages `check` checks, by short name: thread; world, for the world versions shipped to brgv.io; and every
+ * package whose role is app (D-054). A test holds the list to the roles the packages declare, so a new app cannot be
+ * left out. */
+export const CHECKED = ['thread', 'world', 'web', 'me', 'lab', 'control-center', 'server'] as const
 export type CheckedName = (typeof CHECKED)[number]
 
 /** Which lines the design rules read: those the branch changes since main, or all of them, for an audit. */
@@ -34,6 +35,8 @@ export const RECORD_PATH = /^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$/
 export const DRAFTS = '.brgv/worlds'
 /** Where the world commands save stills, from the repository's top. */
 export const STILLS = '.brgv/stills'
+/** The branch `world ship` opens a version's pull request from. */
+export const shipBranch = (world: string, version: number | string) => `ship/${world}-v${version}`
 /** The views `world still` draws: from the top, or one element at one of its stages. */
 export const VIEWS = ['top', 'element'] as const
 
@@ -187,9 +190,9 @@ export const FUNCTIONS = [
     name: 'check',
     command: ['check'],
     group: 'Check',
-    description: `Checks a package: ${CHECKED.join(', ')}. First, every package of the workspace declares its role, and the code keeps to the design system: thread's components where it has them, its colour, type, radius, spacing and motion tokens, no other UI kit or icon set; only on the lines the branch changes since main, unless lines is all. A line marked // brgv-allow: <reason> passes, and every mark is listed with a count. For thread, then: docs.json is what the code makes, every item keeps the item contract, every choice is a real prop of its component, every demo uses its choices and draws no pictures of them, the package's tests pass, and it typechecks. Answers pass or fail, with a sentence for each problem that says what to use instead. It writes nothing.`,
+    description: `Checks a package: ${CHECKED.join(', ')}. First, every package of the workspace declares its role. For thread and the apps, the code keeps to the design system: thread's components where it has them, its colour, type, radius, spacing and motion tokens, no other UI kit or icon set; only on the lines the branch changes since main, unless lines is all. A line marked // brgv-allow: <reason> passes, and every mark is listed with a count. For thread, then: docs.json is what the code makes, every item keeps the item contract, every choice is a real prop of its component, every demo uses its choices and draws no pictures of them, the package's tests pass, and it typechecks. For world: every world version shipped to brgv.io keeps its shape and its place, names element versions the library carries, and has its still beside it; each is drawn again on the Mac's GPU, as brgv.io's still renderer drew its still, and must give the same picture (W-016); and the element versions that can be pruned are listed (W-021). Answers pass or fail, with a sentence for each problem that says what to use instead. It writes nothing.`,
     args: z.strictObject({
-      package: z.enum(CHECKED, { error: `must be one of: ${CHECKED.join(', ')}.` }).meta({ description: 'The package to check, by its short name: thread, or an app.' }),
+      package: z.enum(CHECKED, { error: `must be one of: ${CHECKED.join(', ')}.` }).meta({ description: 'The package to check, by its short name: thread, world, or an app.' }),
       lines: z.enum(LINES, { error: `must be one of: ${LINES.join(', ')}.` }).optional().meta({ description: 'Which lines the design rules read: changed (the default), those the branch changes since main; or all, for an audit. By hand, --all-lines.' }),
     }),
     words: ['package'],
@@ -285,20 +288,43 @@ export const FUNCTIONS = [
     writes: [`${DRAFTS}/<world>.json`, `${STILLS}/<world>-top-<picture>.png`],
     calls: ['rounds_save', 'world_still'],
   }),
+  fn({
+    name: 'world_ship',
+    command: ['world', 'ship'],
+    group: 'World',
+    description: `Ships a world version Bhargav made in the lab to brgv.io, as a pull request he merges (W-011); it never merges. It reads the version from brgv.io's server, with its record, the world's name and description, and its top-view still as the server's renderer drew it. On a branch of its own (${shipBranch('<world>', '<N>')}), from main as origin has it now, in a temporary checkout, it writes them as packages/world/shipped/<world>/v<N>.json and v<N>.png, the only files the pull request changes, and runs brgv check world there. Then it pushes the branch, opens the pull request with gh, and tells the server the version is shipping, with the pull request's link. The checkout it is run from is not changed. Run again, it finds that branch's pull request: it opens none twice, tells the server what it was not told, and once the pull request has merged, marks the version shipped.`,
+    args: z.strictObject({
+      world: world(),
+      version: z.coerce.number({ error: "must be the version's number, such as 1." }).int({ error: "must be the version's number, such as 1." }).min(1, { error: "must be the version's number, such as 1." })
+        .meta({ description: "The world version's number, as the lab shows it: 1 for v1." }),
+    }),
+    words: ['world', 'version'],
+    safeToRepeat: true,
+    repeat: "It finds what an earlier run did by its branch's pull request: an open one is not opened again, the server is told what it was not, and a merged one marks the version shipped once its file is on main. Only a pull request from brgv.io's own repository into main counts, never one from a fork. A shipped version is left as it is.",
+    level: 'ask first',
+    needs: { memoryMb: 2048, diskMb: 400, seconds: 180, checkout: true },
+    writes: ['packages/world/shipped/<world>/v<N>.json', 'packages/world/shipped/<world>/v<N>.png'],
+    calls: ['versions_list', 'worlds_show', 'rounds_show', 'world_still', 'versions_shipping'],
+  }),
 ] as const
 
 export type FunctionName = (typeof FUNCTIONS)[number]['name']
 
+/** The packages the design rules hold: thread and the apps. */
+const DESIGNED = CHECKED.filter(name => name !== 'world')
+
 /** What brgv check holds, in the order it checks them, and the packages each is for. */
 export const CHECKS = [
   { name: 'roles', says: 'Every package of the workspace declares its role.', for: CHECKED },
-  { name: 'design', says: "The code keeps to the design system: thread's components and tokens, nothing in their place.", for: CHECKED },
+  { name: 'design', says: "The code keeps to the design system: thread's components and tokens, nothing in their place.", for: DESIGNED },
   { name: 'docs', says: 'docs.json is what the code makes.', for: ['thread'] },
   { name: 'contract', says: 'Every item keeps the item contract.', for: ['thread'] },
   { name: 'props', says: 'Every choice is a real prop of its component.', for: ['thread'] },
   { name: 'demos', says: 'Every demo uses its choices, draws no pictures of them, and has no Playground beside them.', for: ['thread'] },
   { name: 'tests', says: "thread's tests pass.", for: ['thread'] },
   { name: 'typecheck', says: 'thread typechecks.', for: ['thread'] },
+  { name: 'shipped', says: 'Every shipped world version keeps its shape and its place, names element versions the library carries, and has its still.', for: ['world'] },
+  { name: 'pictures', says: "Every shipped world version draws its still again, on this Mac's GPU, as brgv.io's still renderer drew it.", for: ['world'] },
 ] as const satisfies readonly { name: string; says: string; for: readonly CheckedName[] }[]
 
 export type CheckName = (typeof CHECKS)[number]['name']
