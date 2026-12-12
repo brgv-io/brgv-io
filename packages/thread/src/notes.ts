@@ -11,6 +11,7 @@ export const NOTES: Readonly<Record<string, Readonly<Record<string, string>>>> =
     className: 'Extra classes for its outer element.',
     showCloseButton: 'Shows a button that closes it.',
     isActive: 'Marks it as the page or item you are on.',
+    tone: 'Its colour: white, or one of the four letter colours.',
   },
   'alert-dialog': {
     'AlertDialogContent.size': 'How wide the dialog is; small puts its two buttons side by side.',
@@ -50,7 +51,19 @@ export const NOTES: Readonly<Record<string, Readonly<Record<string, string>>>> =
     buttonVariant: 'The look of the buttons that move between months.',
     locale: 'The language and calendar rules for names of days and months.',
   },
-  card: { size: 'How much room it leaves around its contents.' },
+  card: {
+    size: 'How much room it leaves around its contents.',
+    surface: 'The black page inside a quiet edge, or ink: white with black words, for the one card on a screen that matters most.',
+    tone: 'An edge in one of the four letter colours; its label and mark take it too, and its echoes.',
+    layout: 'Its parts in a column, or side by side in one row, for a list of cards.',
+    selected: 'Chosen: a blue edge, and blue echoes.',
+    stack: 'Three outlines behind it, down and to the right, for a card that stands for a group; they fan out on hover.',
+    spotlight: 'Its edge lights up nearest the pointer or finger.',
+    echo: 'Outlines trail it when it is pressed, or when it opens as a Collapsible, in the colour of its use.',
+    converge: 'On first sight, outlines close in from down and to the right to become its edge, and its words rise in.',
+    'CardValue.count': 'The number it counts up to the first time it is seen; without it, its children are shown as they are.',
+    'CardValue.format': 'How the number is written as it counts; with thousands separators if left out.',
+  },
   carousel: {
     opts: 'Settings passed to Embla, the library that moves the slides.',
     plugins: 'Embla plugins, such as autoplay.',

@@ -1,75 +1,234 @@
-import type { ComponentProps } from 'react'
-import { EllipsisIcon } from 'lucide-react'
+import * as React from 'react'
+import { Arrive, Stagger } from '@brgv/thread/ui/arrive'
+import { Badge } from '@brgv/thread/ui/badge'
 import { Button } from '@brgv/thread/ui/button'
-import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@brgv/thread/ui/card'
-import { Input } from '@brgv/thread/ui/input'
-import { Label } from '@brgv/thread/ui/label'
+import {
+  Card,
+  CardArrow,
+  CardChevron,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardLabel,
+  CardMark,
+  CardPicture,
+  CardTitle,
+  CardValue,
+} from '@brgv/thread/ui/card'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@brgv/thread/ui/collapsible'
+import { RadioGroup, RadioGroupItem } from '@brgv/thread/ui/radio-group'
+import type { ChoicesOf } from '../components.ts'
 import { Row, Specimen } from './specimen.tsx'
 
-/** A card with each of its parts, named by its own words. */
-function Parts({ size }: { size: 'default' | 'sm' }) {
+type Choices = Partial<ChoicesOf<'card'>>
+
+const on = (value?: string) => value === 'on'
+
+/** Lines of a terrain, drawn as the portfolio's worlds are: the nearest three in the tone, the rest in Line. */
+function Terrain({ tone = 'var(--green)' }: { tone?: string }) {
+  const lines = Array.from({ length: 9 }, (_, k) => {
+    let d = ''
+    for (let x = 0; x <= 320; x += 8) {
+      const y = 30 + k * 10 + Math.sin(x / 38 + k * 0.7) * 14 * (1 - k / 12) + Math.sin(x / 13 + k) * 3
+      d += `${x ? 'L' : 'M'}${x} ${y.toFixed(1)}`
+    }
+    return <path key={k} d={d} fill="none" stroke={k < 3 ? tone : 'var(--line)'} strokeOpacity={1 - k / 11} strokeWidth={1} vectorEffect="non-scaling-stroke" />
+  })
   return (
-    <Card size={size}>
-      <CardHeader>
-        <CardTitle>Title</CardTitle>
-        <CardDescription>Description: a line under the title.</CardDescription>
-        <CardAction>
-          <Button variant="ghost" size="icon" aria-label={`More actions, ${size}`}>
-            <EllipsisIcon />
-          </Button>
-        </CardAction>
-      </CardHeader>
-      <CardContent>Content: whatever the card holds, at any length.</CardContent>
-      <CardFooter>Footer: a closing line or buttons.</CardFooter>
-    </Card>
+    <svg viewBox="0 0 320 120" preserveAspectRatio="none" aria-hidden="true">
+      {lines}
+    </svg>
   )
 }
 
-export default function CardDemo() {
+const PLANS = [
+  { value: 'personal', name: 'Personal', says: 'One person, every world.' },
+  { value: 'studio', name: 'Studio', says: 'A team of up to ten.' },
+]
+
+export default function CardDemo({ surface = 'ground', tone = 'none', size = 'default', echo, spotlight, stack, converge }: Choices) {
+  const [plan, setPlan] = React.useState('personal')
+  // Every card follows every control; the rows differ only in what they hold and how it is laid out.
+  const look = { surface, tone, size, echo: on(echo), spotlight: on(spotlight), stack: on(stack), converge: on(converge) }
+  const mark = tone !== 'none' && <CardMark>{tone[0]}</CardMark>
   return (
     <Specimen className="max-w-sm">
-      <Row label="Every part" className="flex-col items-stretch">
-        <Parts size="default" />
-      </Row>
-      <Row label="Small" className="flex-col items-stretch">
-        <Parts size="sm" />
-      </Row>
-      <Row label="With a form" className="flex-col items-stretch">
-        <Card>
+      <Row label="Every part, as chosen" className="flex-col items-stretch">
+        <Card {...look} tabIndex={0}>
+          {mark}
           <CardHeader>
+            <CardLabel>Inbox</CardLabel>
             <CardTitle>Rename project</CardTitle>
             <CardDescription>The new name shows everywhere the project is listed.</CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="card-demo-name">Name</Label>
-              <Input id="card-demo-name" defaultValue="Untitled" />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="card-demo-folder">Folder</Label>
-              <Input id="card-demo-folder" placeholder="Inbox" />
-            </div>
-          </CardContent>
-          <CardFooter className="justify-end gap-2">
+          <CardFooter>
             <Button variant="outline">Cancel</Button>
             <Button>Save</Button>
           </CardFooter>
         </Card>
       </Row>
-      <Row label="Words only" className="flex-col items-stretch">
-        <Card>
-          <CardContent>A card can hold nothing but words: no title, no action and no footer, only the frame and its padding.</CardContent>
+
+      <Row label="Rows, for a list" className="flex-col items-stretch gap-2">
+        {[
+          ['3 new', 'Inbox'],
+          ['2 open', 'Drafts'],
+          ['Today', 'Sent'],
+        ].map(([label, title]) => (
+          <Card key={title} {...look} layout="row" asChild>
+            <a href="#card">
+              <CardHeader>
+                <CardLabel>{label}</CardLabel>
+                <CardTitle className="text-xl">{title}</CardTitle>
+              </CardHeader>
+              <CardArrow />
+            </a>
+          </Card>
+        ))}
+      </Row>
+
+      <Row label="Project" className="flex-col items-stretch">
+        <Card {...look} tabIndex={0}>
+          <CardPicture>
+            <Terrain />
+          </CardPicture>
+          <CardHeader>
+            <CardLabel>Portfolio</CardLabel>
+            <CardTitle>Green mountain</CardTitle>
+            <CardDescription>Farms on terraces, in the clouds.</CardDescription>
+          </CardHeader>
+          <CardFooter>
+            <Badge variant="outline" tone="green">World</Badge>
+            <Badge variant="secondary">2026</Badge>
+          </CardFooter>
         </Card>
       </Row>
-      <Row label="Title and action only" className="flex-col items-stretch">
-        <Card>
+
+      <Row label="Stat" className="flex-col items-stretch">
+        <Card {...look}>
           <CardHeader>
-            <CardTitle>Inbox</CardTitle>
-            <CardAction>
-              <Button variant="outline">
-                Open
-              </Button>
-            </CardAction>
+            <CardLabel>Visitors this week</CardLabel>
+          </CardHeader>
+          <CardContent className="flex items-baseline justify-between">
+            <CardValue count={1284} />
+            <span className="[font:var(--type-label)] tracking-(--label-tracking) text-green">+12%</span>
+          </CardContent>
+          <CardContent>
+            <svg viewBox="0 0 300 44" preserveAspectRatio="none" className="h-11 w-full" aria-hidden="true">
+              <polyline fill="none" stroke="var(--green)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" points="0,36 30,32 60,34 90,26 120,28 150,20 180,22 210,14 240,16 270,8 300,6" />
+            </svg>
+          </CardContent>
+        </Card>
+      </Row>
+
+      <Row label="Link" className="flex-col items-stretch">
+        <Card {...look} asChild>
+          <a href="#card">
+            <CardHeader>
+              <CardLabel>Read</CardLabel>
+              <CardTitle>How worlds are built</CardTitle>
+            </CardHeader>
+            <CardContent className="flex items-center justify-between text-muted-foreground">
+              Six minutes
+              <CardArrow className="text-foreground" />
+            </CardContent>
+          </a>
+        </Card>
+      </Row>
+
+      <Row label="Options" className="flex-col items-stretch">
+        <RadioGroup value={plan} onValueChange={setPlan} aria-label="Plan" className="gap-2">
+          {PLANS.map(p => (
+            <Card key={p.value} {...look} layout="row" selected={plan === p.value} className="justify-start gap-3" asChild>
+              <label htmlFor={`card-demo-${p.value}`}>
+                <RadioGroupItem value={p.value} id={`card-demo-${p.value}`} />
+                <CardHeader>
+                  <span className="text-base font-semibold">{p.name}</span>
+                  <CardDescription>{p.says}</CardDescription>
+                </CardHeader>
+              </label>
+            </Card>
+          ))}
+        </RadioGroup>
+      </Row>
+
+      <Row label="Quote" className="flex-col items-stretch">
+        <Card {...look}>
+          {mark}
+          <CardHeader className="pr-12">
+            <CardTitle>Echoes mark motion, never rest.</CardTitle>
+          </CardHeader>
+          <CardFooter>
+            <CardLabel>Design rule · 2026</CardLabel>
+          </CardFooter>
+        </Card>
+      </Row>
+
+      <Row label="Next step" className="flex-col items-stretch">
+        <Card {...look}>
+          <CardHeader>
+            <CardLabel>Next step</CardLabel>
+            <CardTitle>Publish your first world</CardTitle>
+            <CardDescription>It’s ready. One tap puts it on your page.</CardDescription>
+          </CardHeader>
+          <CardFooter>
+            <Button>Publish</Button>
+          </CardFooter>
+        </Card>
+      </Row>
+
+      <Row label="A collection" className="flex-col items-stretch">
+        <Card {...look} tabIndex={0}>
+          <CardHeader>
+            <CardLabel>Collection</CardLabel>
+            <CardTitle>Twelve worlds</CardTitle>
+            <CardDescription>Terrain, sky and sea, gathered in one place.</CardDescription>
+          </CardHeader>
+        </Card>
+      </Row>
+
+      <Row label="Opens in place" className="flex-col items-stretch">
+        <Collapsible asChild>
+          <Card {...look}>
+            <CollapsibleTrigger className="flex w-full items-center justify-between px-(--card-spacing) text-start outline-none focus-visible:underline">
+              <span className="flex flex-col gap-1">
+                <CardLabel>Question</CardLabel>
+                <CardTitle>What is a world?</CardTitle>
+              </span>
+              <CardChevron />
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <CardContent className="text-muted-foreground">
+                A scene built from ground, sky and sea, each made by its own small program. The card makes room for this, with no dialog.
+              </CardContent>
+            </CollapsibleContent>
+          </Card>
+        </Collapsible>
+      </Row>
+
+      <Row label="Arriving, one after another" className="flex-col items-stretch gap-2">
+        <Stagger when="seen">
+          {[
+            ['Terrain', '3'],
+            ['Sky', '5'],
+            ['Sea', '2'],
+          ].map(([name, count]) => (
+            <Arrive key={name} from="left" distance={48} colour="var(--muted-foreground)" asChild>
+              <Card {...look} layout="row">
+                <span>{name}</span>
+                <CardLabel>{count}</CardLabel>
+              </Card>
+            </Arrive>
+          ))}
+        </Stagger>
+      </Row>
+
+      <Row label="Announcement" className="flex-col items-stretch">
+        <Card {...look}>
+          <CardHeader>
+            <CardLabel>New</CardLabel>
+            <CardTitle>Worlds have weather</CardTitle>
+            <CardDescription>Rain, fog and snow, each made by its own small program.</CardDescription>
           </CardHeader>
         </Card>
       </Row>
@@ -77,15 +236,3 @@ export default function CardDemo() {
   )
 }
 
-/** One Card, its props set from the viewer's controls. */
-export function Playground(props: Pick<ComponentProps<typeof Card>, 'size'>) {
-  return (
-    <Card className="w-80" {...props}>
-      <CardHeader>
-        <CardTitle>Inbox</CardTitle>
-        <CardDescription>Three new messages.</CardDescription>
-      </CardHeader>
-      <CardContent>Open it to read them.</CardContent>
-    </Card>
-  )
-}

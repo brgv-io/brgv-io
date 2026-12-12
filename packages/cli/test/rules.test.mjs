@@ -83,7 +83,7 @@ test('a component with choices has no Playground, because its choices are its li
     `Toggle: its demo exports a Playground (demos/toggle.tsx:${line}), but Toggle has choices. Its choices are its live controls, so a Playground repeats them: leave it out of the demo, and brgv demo write takes it out of PLAYGROUNDS.`,
   ])
   assert.deepEqual(playgroundProblems({ name: 'Toggle', file: 'demos/toggle.tsx', code: live, choices }), [])
-  const badge = readFileSync(new URL('../../thread/src/demos/badge.tsx', import.meta.url), 'utf8')
-  assert.ok(badge.includes('export function Playground'))
-  assert.deepEqual(playgroundProblems({ name: 'Badge', file: 'demos/badge.tsx', code: badge, choices: choicesNow(COMPONENTS.badge) }), [], 'Badge has no choices, so it keeps its Playground')
+  const button = readFileSync(new URL('../../thread/src/demos/button.tsx', import.meta.url), 'utf8')
+  assert.ok(button.includes('export function Playground'))
+  assert.deepEqual(playgroundProblems({ name: 'Button', file: 'demos/button.tsx', code: button, choices: choicesNow(COMPONENTS.button) }), [], 'Button has no choices, so it keeps its Playground')
 })

@@ -1165,13 +1165,6 @@
   },
   "component/badge": {
     "import": "import { Badge, badgeVariants } from \"@brgv/thread/ui/badge\"",
-    "playground": {
-      "part": "Badge",
-      "props": [
-        "variant"
-      ],
-      "code": "<Badge {...props}>New</Badge>"
-    },
     "parts": [
       {
         "name": "Badge",
@@ -1179,7 +1172,8 @@
         "passes": "<span>",
         "slot": "badge",
         "attributes": [
-          "data-variant"
+          "data-variant",
+          "data-tone"
         ],
         "props": [
           {
@@ -1188,6 +1182,20 @@
             "default": "false",
             "required": false,
             "says": "Draws your child element instead of its own, keeping its look and behaviour."
+          },
+          {
+            "name": "tone",
+            "type": "\"white\" | \"blue\" | \"red\" | \"green\" | \"violet\"",
+            "values": [
+              "white",
+              "blue",
+              "red",
+              "green",
+              "violet"
+            ],
+            "default": "white",
+            "required": false,
+            "says": "Its colour: white, or one of the four letter colours."
           },
           {
             "name": "variant",
@@ -1210,45 +1218,51 @@
     "examples": [
       {
         "label": "Variants",
-        "code": "const VARIANTS = ['default', 'secondary', 'destructive', 'outline', 'ghost', 'link'] as const\n\n{VARIANTS.map(variant => (\n  <Badge key={variant} variant={variant} className=\"capitalize\">\n    {variant}\n  </Badge>\n))}"
+        "code": "const VARIANTS = ['default', 'secondary', 'destructive', 'outline', 'ghost', 'link'] as const\n\n{VARIANTS.map(variant => (\n  <Badge key={variant} variant={variant} tone={tone} className=\"capitalize\">\n    {variant}\n  </Badge>\n))}"
       },
       {
         "label": "With an icon before",
-        "code": "const VARIANTS = ['default', 'secondary', 'destructive', 'outline', 'ghost', 'link'] as const\n\n{VARIANTS.map(variant => (\n  <Badge key={variant} variant={variant}>\n    <CheckIcon data-icon=\"inline-start\" />\n    Done\n  </Badge>\n))}"
+        "code": "const VARIANTS = ['default', 'secondary', 'destructive', 'outline', 'ghost', 'link'] as const\n\n{VARIANTS.map(variant => (\n  <Badge key={variant} variant={variant} tone={tone}>\n    <CheckIcon data-icon=\"inline-start\" />\n    Done\n  </Badge>\n))}"
       },
       {
         "label": "With an icon after",
-        "code": "const VARIANTS = ['default', 'secondary', 'destructive', 'outline', 'ghost', 'link'] as const\n\n{VARIANTS.map(variant => (\n  <Badge key={variant} variant={variant}>\n    Open\n    <ArrowUpRightIcon data-icon=\"inline-end\" />\n  </Badge>\n))}"
+        "code": "const VARIANTS = ['default', 'secondary', 'destructive', 'outline', 'ghost', 'link'] as const\n\n{VARIANTS.map(variant => (\n  <Badge key={variant} variant={variant} tone={tone}>\n    Open\n    <ArrowUpRightIcon data-icon=\"inline-end\" />\n  </Badge>\n))}"
       },
       {
         "label": "As a link",
-        "code": "const VARIANTS = ['default', 'secondary', 'destructive', 'outline', 'ghost', 'link'] as const\n\n{VARIANTS.map(variant => (\n  <Badge key={variant} variant={variant} asChild>\n    <a href=\"#badge\" className=\"capitalize\">\n      {variant}\n    </a>\n  </Badge>\n))}"
+        "code": "const VARIANTS = ['default', 'secondary', 'destructive', 'outline', 'ghost', 'link'] as const\n\n{VARIANTS.map(variant => (\n  <Badge key={variant} variant={variant} tone={tone} asChild>\n    <a href=\"#badge\" className=\"capitalize\">\n      {variant}\n    </a>\n  </Badge>\n))}"
       },
       {
         "label": "A number only",
-        "code": "const VARIANTS = ['default', 'secondary', 'destructive', 'outline', 'ghost', 'link'] as const\n\nconst COUNTS = ['3', '12', '99+', '7', '40', '1']\n\n{VARIANTS.map((variant, i) => (\n  <Badge key={variant} variant={variant}>\n    {COUNTS[i]}\n  </Badge>\n))}"
+        "code": "const VARIANTS = ['default', 'secondary', 'destructive', 'outline', 'ghost', 'link'] as const\n\nconst COUNTS = ['3', '12', '99+', '7', '40', '1']\n\n{VARIANTS.map((variant, i) => (\n  <Badge key={variant} variant={variant} tone={tone}>\n    {COUNTS[i]}\n  </Badge>\n))}"
       },
       {
         "label": "Loading",
-        "code": "<Badge variant=\"secondary\">\n  <Spinner data-icon=\"inline-start\" />\n  Saving\n</Badge>\n<Badge variant=\"outline\">\n  <Spinner data-icon=\"inline-start\" />\n  Saving\n</Badge>"
+        "code": "<Badge variant=\"secondary\" tone={tone}>\n  <Spinner data-icon=\"inline-start\" />\n  Saving\n</Badge>\n<Badge variant=\"outline\" tone={tone}>\n  <Spinner data-icon=\"inline-start\" />\n  Saving\n</Badge>"
       },
       {
         "label": "Invalid",
-        "code": "<Badge variant=\"outline\" aria-invalid>\n  Failed\n</Badge>\n<Badge variant=\"secondary\" aria-invalid>\n  Failed\n</Badge>"
+        "code": "<Badge variant=\"outline\" tone={tone} aria-invalid>\n  Failed\n</Badge>\n<Badge variant=\"secondary\" tone={tone} aria-invalid>\n  Failed\n</Badge>"
       }
     ],
     "tokens": [
+      "--blue",
       "--border",
+      "--card",
       "--destructive",
+      "--font-label",
       "--foreground",
+      "--green",
+      "--label-tracking",
+      "--line",
       "--muted",
       "--muted-foreground",
-      "--primary",
-      "--primary-foreground",
-      "--radius-4xl",
+      "--on-bright",
+      "--red",
       "--ring",
-      "--secondary",
-      "--secondary-foreground"
+      "--text-blue",
+      "--text-red",
+      "--violet"
     ],
     "source": "packages/thread/src/ui/badge.tsx"
   },
@@ -1547,7 +1561,7 @@
     "examples": [
       {
         "label": "Variants",
-        "code": "const VARIANTS = ['default', 'secondary', 'outline', 'ghost', 'destructive', 'link'] as const\n\n{VARIANTS.map(variant => (\n  <Button key={variant} variant={variant} className=\"capitalize\">\n    {variant}\n  </Button>\n))}"
+        "code": "const VARIANTS = ['default', 'secondary', 'outline', 'ghost', 'destructive', 'link'] as const\n\n{VARIANTS.map(variant => (\n  <Button key={variant} variant={variant}>\n    {variant}\n  </Button>\n))}"
       },
       {
         "label": "With an icon",
@@ -1567,7 +1581,7 @@
       },
       {
         "label": "Disabled",
-        "code": "const VARIANTS = ['default', 'secondary', 'outline', 'ghost', 'destructive', 'link'] as const\n\n{VARIANTS.map(variant => (\n  <Button key={variant} variant={variant} disabled className=\"capitalize\">\n    {variant}\n  </Button>\n))}"
+        "code": "const VARIANTS = ['default', 'secondary', 'outline', 'ghost', 'destructive', 'link'] as const\n\n{VARIANTS.map(variant => (\n  <Button key={variant} variant={variant} disabled>\n    {variant}\n  </Button>\n))}"
       },
       {
         "label": "Loading",
@@ -1579,20 +1593,22 @@
       }
     ],
     "tokens": [
-      "--background",
       "--border",
+      "--card",
       "--control-height",
       "--control-padding",
       "--control-radius",
       "--destructive",
+      "--font-label",
       "--foreground",
-      "--input",
+      "--label-tracking",
+      "--line",
       "--muted",
-      "--primary",
-      "--primary-foreground",
+      "--on-bright",
+      "--red",
       "--ring",
-      "--secondary",
-      "--secondary-foreground"
+      "--text-blue",
+      "--text-red"
     ],
     "source": "packages/thread/src/ui/button.tsx"
   },
@@ -2215,14 +2231,7 @@
     "source": "packages/thread/src/ui/calendar.tsx"
   },
   "component/card": {
-    "import": "import { Card, CardHeader, CardFooter, CardTitle, CardAction, CardDescription, CardContent } from \"@brgv/thread/ui/card\"",
-    "playground": {
-      "part": "Card",
-      "props": [
-        "size"
-      ],
-      "code": "<Card className=\"w-80\" {...props}>\n  <CardHeader>\n    <CardTitle>Inbox</CardTitle>\n    <CardDescription>Three new messages.</CardDescription>\n  </CardHeader>\n  <CardContent>Open it to read them.</CardContent>\n</Card>"
-    },
+    "import": "import { Card, CardHeader, CardLabel, CardFooter, CardTitle, CardAction, CardDescription, CardContent, CardPicture, CardValue, CardMark, CardArrow, CardChevron } from \"@brgv/thread/ui/card\"",
     "parts": [
       {
         "name": "Card",
@@ -2230,9 +2239,53 @@
         "passes": "<div>",
         "slot": "card",
         "attributes": [
-          "data-size"
+          "data-size",
+          "data-surface",
+          "data-tone",
+          "data-layout",
+          "data-selected",
+          "data-stack",
+          "data-spotlight"
         ],
         "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "default": "false",
+            "required": false,
+            "says": "Draws your child element instead of its own, keeping its look and behaviour."
+          },
+          {
+            "name": "converge",
+            "type": "boolean",
+            "required": false,
+            "says": "On first sight, outlines close in from down and to the right to become its edge, and its words rise in."
+          },
+          {
+            "name": "echo",
+            "type": "boolean",
+            "default": "false",
+            "required": false,
+            "says": "Outlines trail it when it is pressed, or when it opens as a Collapsible, in the colour of its use."
+          },
+          {
+            "name": "layout",
+            "type": "\"column\" | \"row\"",
+            "values": [
+              "column",
+              "row"
+            ],
+            "default": "column",
+            "required": false,
+            "says": "Its parts in a column, or side by side in one row, for a list of cards."
+          },
+          {
+            "name": "selected",
+            "type": "boolean",
+            "default": "false",
+            "required": false,
+            "says": "Chosen: a blue edge, and blue echoes."
+          },
           {
             "name": "size",
             "type": "\"default\" | \"sm\"",
@@ -2243,6 +2296,44 @@
             "default": "default",
             "required": false,
             "says": "How much room it leaves around its contents."
+          },
+          {
+            "name": "spotlight",
+            "type": "boolean",
+            "default": "false",
+            "required": false,
+            "says": "Its edge lights up nearest the pointer or finger."
+          },
+          {
+            "name": "stack",
+            "type": "boolean",
+            "default": "false",
+            "required": false,
+            "says": "Three outlines behind it, down and to the right, for a card that stands for a group; they fan out on hover."
+          },
+          {
+            "name": "surface",
+            "type": "\"ground\" | \"ink\"",
+            "values": [
+              "ground",
+              "ink"
+            ],
+            "default": "ground",
+            "required": false,
+            "says": "The black page inside a quiet edge, or ink: white with black words, for the one card on a screen that matters most."
+          },
+          {
+            "name": "tone",
+            "type": "\"none\" | \"blue\" | \"red\" | \"green\" | \"violet\"",
+            "values": [
+              "none",
+              "blue",
+              "red",
+              "green",
+              "violet"
+            ],
+            "required": false,
+            "says": "An edge in one of the four letter colours; its label and mark take it too, and its echoes."
           }
         ]
       },
@@ -2251,6 +2342,14 @@
         "renders": "<div>",
         "passes": "<div>",
         "slot": "card-header",
+        "attributes": [],
+        "props": []
+      },
+      {
+        "name": "CardLabel",
+        "renders": "<div>",
+        "passes": "<div>",
+        "slot": "card-label",
         "attributes": [],
         "props": []
       },
@@ -2293,37 +2392,156 @@
         "slot": "card-content",
         "attributes": [],
         "props": []
+      },
+      {
+        "name": "CardPicture",
+        "renders": "<div>",
+        "passes": "<div>",
+        "slot": "card-picture",
+        "attributes": [],
+        "props": []
+      },
+      {
+        "name": "CardValue",
+        "renders": "<div>",
+        "passes": "<div>",
+        "slot": "card-value",
+        "attributes": [],
+        "props": [
+          {
+            "name": "count",
+            "type": "number",
+            "required": false,
+            "says": "The number it counts up to the first time it is seen; without it, its children are shown as they are."
+          },
+          {
+            "name": "format",
+            "type": "(n: number) => string",
+            "default": "(n: number) => n.toLocaleString()",
+            "required": false,
+            "says": "How the number is written as it counts; with thousands separators if left out."
+          }
+        ]
+      },
+      {
+        "name": "CardMark",
+        "renders": "<span>",
+        "passes": "<span>",
+        "slot": "card-mark",
+        "attributes": [],
+        "props": []
+      },
+      {
+        "name": "CardArrow",
+        "renders": "ArrowRightIcon (lucide-react)",
+        "passes": "ArrowRightIcon (lucide-react)",
+        "slot": "card-arrow",
+        "attributes": [],
+        "props": [
+          {
+            "name": "absoluteStrokeWidth",
+            "type": "boolean",
+            "required": false
+          },
+          {
+            "name": "nonScalingStroke",
+            "type": "boolean",
+            "required": false
+          },
+          {
+            "name": "size",
+            "type": "string | number",
+            "required": false,
+            "says": "How much room it leaves around its contents."
+          }
+        ]
+      },
+      {
+        "name": "CardChevron",
+        "renders": "ChevronDownIcon (lucide-react)",
+        "passes": "ChevronDownIcon (lucide-react)",
+        "slot": "card-chevron",
+        "attributes": [],
+        "props": [
+          {
+            "name": "absoluteStrokeWidth",
+            "type": "boolean",
+            "required": false
+          },
+          {
+            "name": "nonScalingStroke",
+            "type": "boolean",
+            "required": false
+          },
+          {
+            "name": "size",
+            "type": "string | number",
+            "required": false,
+            "says": "How much room it leaves around its contents."
+          }
+        ]
       }
     ],
     "examples": [
       {
-        "label": "Every part",
-        "code": "function Parts({ size }: { size: 'default' | 'sm' }) {\n  return (\n    <Card size={size}>\n      <CardHeader>\n        <CardTitle>Title</CardTitle>\n        <CardDescription>Description: a line under the title.</CardDescription>\n        <CardAction>\n          <Button variant=\"ghost\" size=\"icon\" aria-label={`More actions, ${size}`}>\n            <EllipsisIcon />\n          </Button>\n        </CardAction>\n      </CardHeader>\n      <CardContent>Content: whatever the card holds, at any length.</CardContent>\n      <CardFooter>Footer: a closing line or buttons.</CardFooter>\n    </Card>\n  )\n}\n\n<Parts size=\"default\" />"
+        "label": "Every part, as chosen",
+        "code": "<Card {...look} tabIndex={0}>\n  {mark}\n  <CardHeader>\n    <CardLabel>Inbox</CardLabel>\n    <CardTitle>Rename project</CardTitle>\n    <CardDescription>The new name shows everywhere the project is listed.</CardDescription>\n  </CardHeader>\n  <CardFooter>\n    <Button variant=\"outline\">Cancel</Button>\n    <Button>Save</Button>\n  </CardFooter>\n</Card>"
       },
       {
-        "label": "Small",
-        "code": "function Parts({ size }: { size: 'default' | 'sm' }) {\n  return (\n    <Card size={size}>\n      <CardHeader>\n        <CardTitle>Title</CardTitle>\n        <CardDescription>Description: a line under the title.</CardDescription>\n        <CardAction>\n          <Button variant=\"ghost\" size=\"icon\" aria-label={`More actions, ${size}`}>\n            <EllipsisIcon />\n          </Button>\n        </CardAction>\n      </CardHeader>\n      <CardContent>Content: whatever the card holds, at any length.</CardContent>\n      <CardFooter>Footer: a closing line or buttons.</CardFooter>\n    </Card>\n  )\n}\n\n<Parts size=\"sm\" />"
+        "label": "Rows, for a list",
+        "code": "{[\n  ['3 new', 'Inbox'],\n  ['2 open', 'Drafts'],\n  ['Today', 'Sent'],\n].map(([label, title]) => (\n  <Card key={title} {...look} layout=\"row\" asChild>\n    <a href=\"#card\">\n      <CardHeader>\n        <CardLabel>{label}</CardLabel>\n        <CardTitle className=\"text-xl\">{title}</CardTitle>\n      </CardHeader>\n      <CardArrow />\n    </a>\n  </Card>\n))}"
       },
       {
-        "label": "With a form",
-        "code": "<Card>\n  <CardHeader>\n    <CardTitle>Rename project</CardTitle>\n    <CardDescription>The new name shows everywhere the project is listed.</CardDescription>\n  </CardHeader>\n  <CardContent className=\"flex flex-col gap-4\">\n    <div className=\"flex flex-col gap-2\">\n      <Label htmlFor=\"card-demo-name\">Name</Label>\n      <Input id=\"card-demo-name\" defaultValue=\"Untitled\" />\n    </div>\n    <div className=\"flex flex-col gap-2\">\n      <Label htmlFor=\"card-demo-folder\">Folder</Label>\n      <Input id=\"card-demo-folder\" placeholder=\"Inbox\" />\n    </div>\n  </CardContent>\n  <CardFooter className=\"justify-end gap-2\">\n    <Button variant=\"outline\">Cancel</Button>\n    <Button>Save</Button>\n  </CardFooter>\n</Card>"
+        "label": "Project",
+        "code": "const on = (value?: string) => value === 'on'\n\nfunction Terrain({ tone = 'var(--green)' }: { tone?: string }) {\n  const lines = Array.from({ length: 9 }, (_, k) => {\n    let d = ''\n    for (let x = 0; x <= 320; x += 8) {\n      const y = 30 + k * 10 + Math.sin(x / 38 + k * 0.7) * 14 * (1 - k / 12) + Math.sin(x / 13 + k) * 3\n      d += `${x ? 'L' : 'M'}${x} ${y.toFixed(1)}`\n    }\n    return <path key={k} d={d} fill=\"none\" stroke={k < 3 ? tone : 'var(--line)'} strokeOpacity={1 - k / 11} strokeWidth={1} vectorEffect=\"non-scaling-stroke\" />\n  })\n  return (\n    <svg viewBox=\"0 0 320 120\" preserveAspectRatio=\"none\" aria-hidden=\"true\">\n      {lines}\n    </svg>\n  )\n}\n\n<Card {...look} tabIndex={0}>\n  <CardPicture>\n    <Terrain />\n  </CardPicture>\n  <CardHeader>\n    <CardLabel>Portfolio</CardLabel>\n    <CardTitle>Green mountain</CardTitle>\n    <CardDescription>Farms on terraces, in the clouds.</CardDescription>\n  </CardHeader>\n  <CardFooter>\n    <Badge variant=\"outline\" tone=\"green\">World</Badge>\n    <Badge variant=\"secondary\">2026</Badge>\n  </CardFooter>\n</Card>"
       },
       {
-        "label": "Words only",
-        "code": "<Card>\n  <CardContent>A card can hold nothing but words: no title, no action and no footer, only the frame and its padding.</CardContent>\n</Card>"
+        "label": "Stat",
+        "code": "<Card {...look}>\n  <CardHeader>\n    <CardLabel>Visitors this week</CardLabel>\n  </CardHeader>\n  <CardContent className=\"flex items-baseline justify-between\">\n    <CardValue count={1284} />\n    <span className=\"[font:var(--type-label)] tracking-(--label-tracking) text-green\">+12%</span>\n  </CardContent>\n  <CardContent>\n    <svg viewBox=\"0 0 300 44\" preserveAspectRatio=\"none\" className=\"h-11 w-full\" aria-hidden=\"true\">\n      <polyline fill=\"none\" stroke=\"var(--green)\" strokeWidth={1.5} vectorEffect=\"non-scaling-stroke\" points=\"0,36 30,32 60,34 90,26 120,28 150,20 180,22 210,14 240,16 270,8 300,6\" />\n    </svg>\n  </CardContent>\n</Card>"
       },
       {
-        "label": "Title and action only",
-        "code": "<Card>\n  <CardHeader>\n    <CardTitle>Inbox</CardTitle>\n    <CardAction>\n      <Button variant=\"outline\">\n        Open\n      </Button>\n    </CardAction>\n  </CardHeader>\n</Card>"
+        "label": "Link",
+        "code": "<Card {...look} asChild>\n  <a href=\"#card\">\n    <CardHeader>\n      <CardLabel>Read</CardLabel>\n      <CardTitle>How worlds are built</CardTitle>\n    </CardHeader>\n    <CardContent className=\"flex items-center justify-between text-muted-foreground\">\n      Six minutes\n      <CardArrow className=\"text-foreground\" />\n    </CardContent>\n  </a>\n</Card>"
+      },
+      {
+        "label": "Options",
+        "code": "const PLANS = [\n  { value: 'personal', name: 'Personal', says: 'One person, every world.' },\n  { value: 'studio', name: 'Studio', says: 'A team of up to ten.' },\n]\n\n<RadioGroup value={plan} onValueChange={setPlan} aria-label=\"Plan\" className=\"gap-2\">\n  {PLANS.map(p => (\n    <Card key={p.value} {...look} layout=\"row\" selected={plan === p.value} className=\"justify-start gap-3\" asChild>\n      <label htmlFor={`card-demo-${p.value}`}>\n        <RadioGroupItem value={p.value} id={`card-demo-${p.value}`} />\n        <CardHeader>\n          <span className=\"text-base font-semibold\">{p.name}</span>\n          <CardDescription>{p.says}</CardDescription>\n        </CardHeader>\n      </label>\n    </Card>\n  ))}\n</RadioGroup>"
+      },
+      {
+        "label": "Quote",
+        "code": "<Card {...look}>\n  {mark}\n  <CardHeader className=\"pr-12\">\n    <CardTitle>Echoes mark motion, never rest.</CardTitle>\n  </CardHeader>\n  <CardFooter>\n    <CardLabel>Design rule · 2026</CardLabel>\n  </CardFooter>\n</Card>"
+      },
+      {
+        "label": "Next step",
+        "code": "const on = (value?: string) => value === 'on'\n\n<Card {...look}>\n  <CardHeader>\n    <CardLabel>Next step</CardLabel>\n    <CardTitle>Publish your first world</CardTitle>\n    <CardDescription>It’s ready. One tap puts it on your page.</CardDescription>\n  </CardHeader>\n  <CardFooter>\n    <Button>Publish</Button>\n  </CardFooter>\n</Card>"
+      },
+      {
+        "label": "A collection",
+        "code": "function Terrain({ tone = 'var(--green)' }: { tone?: string }) {\n  const lines = Array.from({ length: 9 }, (_, k) => {\n    let d = ''\n    for (let x = 0; x <= 320; x += 8) {\n      const y = 30 + k * 10 + Math.sin(x / 38 + k * 0.7) * 14 * (1 - k / 12) + Math.sin(x / 13 + k) * 3\n      d += `${x ? 'L' : 'M'}${x} ${y.toFixed(1)}`\n    }\n    return <path key={k} d={d} fill=\"none\" stroke={k < 3 ? tone : 'var(--line)'} strokeOpacity={1 - k / 11} strokeWidth={1} vectorEffect=\"non-scaling-stroke\" />\n  })\n  return (\n    <svg viewBox=\"0 0 320 120\" preserveAspectRatio=\"none\" aria-hidden=\"true\">\n      {lines}\n    </svg>\n  )\n}\n\n<Card {...look} tabIndex={0}>\n  <CardHeader>\n    <CardLabel>Collection</CardLabel>\n    <CardTitle>Twelve worlds</CardTitle>\n    <CardDescription>Terrain, sky and sea, gathered in one place.</CardDescription>\n  </CardHeader>\n</Card>"
+      },
+      {
+        "label": "Opens in place",
+        "code": "<Collapsible asChild>\n  <Card {...look}>\n    <CollapsibleTrigger className=\"flex w-full items-center justify-between px-(--card-spacing) text-start outline-none focus-visible:underline\">\n      <span className=\"flex flex-col gap-1\">\n        <CardLabel>Question</CardLabel>\n        <CardTitle>What is a world?</CardTitle>\n      </span>\n      <CardChevron />\n    </CollapsibleTrigger>\n    <CollapsibleContent>\n      <CardContent className=\"text-muted-foreground\">\n        A scene built from ground, sky and sea, each made by its own small program. The card makes room for this, with no dialog.\n      </CardContent>\n    </CollapsibleContent>\n  </Card>\n</Collapsible>"
+      },
+      {
+        "label": "Arriving, one after another",
+        "code": "function Terrain({ tone = 'var(--green)' }: { tone?: string }) {\n  const lines = Array.from({ length: 9 }, (_, k) => {\n    let d = ''\n    for (let x = 0; x <= 320; x += 8) {\n      const y = 30 + k * 10 + Math.sin(x / 38 + k * 0.7) * 14 * (1 - k / 12) + Math.sin(x / 13 + k) * 3\n      d += `${x ? 'L' : 'M'}${x} ${y.toFixed(1)}`\n    }\n    return <path key={k} d={d} fill=\"none\" stroke={k < 3 ? tone : 'var(--line)'} strokeOpacity={1 - k / 11} strokeWidth={1} vectorEffect=\"non-scaling-stroke\" />\n  })\n  return (\n    <svg viewBox=\"0 0 320 120\" preserveAspectRatio=\"none\" aria-hidden=\"true\">\n      {lines}\n    </svg>\n  )\n}\n\n<Stagger when=\"seen\">\n  {[\n    ['Terrain', '3'],\n    ['Sky', '5'],\n    ['Sea', '2'],\n  ].map(([name, count]) => (\n    <Arrive key={name} from=\"left\" distance={48} colour=\"var(--muted-foreground)\" asChild>\n      <Card {...look} layout=\"row\">\n        <span>{name}</span>\n        <CardLabel>{count}</CardLabel>\n      </Card>\n    </Arrive>\n  ))}\n</Stagger>"
+      },
+      {
+        "label": "Announcement",
+        "code": "<Card {...look}>\n  <CardHeader>\n    <CardLabel>New</CardLabel>\n    <CardTitle>Worlds have weather</CardTitle>\n    <CardDescription>Rain, fog and snow, each made by its own small program.</CardDescription>\n  </CardHeader>\n</Card>"
       }
     ],
     "tokens": [
-      "--card",
-      "--card-foreground",
+      "--background",
+      "--border",
+      "--ease-out",
+      "--font-title",
       "--foreground",
-      "--muted",
+      "--label-tracking",
       "--muted-foreground",
-      "--radius-xl"
+      "--time-arrive",
+      "--type-label"
     ],
     "source": "packages/thread/src/ui/card.tsx"
   },
@@ -6820,12 +7038,15 @@
       }
     ],
     "tokens": [
+      "--border",
+      "--card",
       "--control-height",
       "--control-padding",
       "--control-radius",
       "--destructive",
       "--foreground",
       "--input",
+      "--line",
       "--muted-foreground",
       "--ring"
     ],
@@ -12454,10 +12675,12 @@
       }
     ],
     "tokens": [
+      "--border",
       "--control-height",
       "--control-radius",
+      "--font-label",
       "--foreground",
-      "--muted",
+      "--label-tracking",
       "--muted-foreground",
       "--ring",
       "--selected",
