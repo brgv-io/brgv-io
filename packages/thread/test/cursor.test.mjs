@@ -1,0 +1,31 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+// brgv's cursor (`src/lib/cursor.ts`): its page's controls start at the settled look, each is a prop, and fields and
+// touch screens keep what the system gives them.
+
+test("the cursor's controls start at the settled look", async () => {
+  const { COMPONENTS } = await import('../src/components.ts')
+  const { CURSOR } = await import('../src/lib/cursor.ts')
+  const start = Object.fromEntries(Object.entries(COMPONENTS.cursor.choices).map(([name, choice]) => [name, choice.value]))
+  assert.deepEqual(start, { ...CURSOR })
+})
+
+test("each of the cursor's controls is a prop of Cursor", async () => {
+  const { COMPONENTS } = await import('../src/components.ts')
+  const { default: docs } = await import('../src/docs.json', { with: { type: 'json' } })
+  const props = docs['component/cursor'].parts.flatMap(part => part.props.map(prop => prop.name))
+  for (const choice of Object.keys(COMPONENTS.cursor.choices)) assert.ok(props.includes(choice), `${choice} is not a prop`)
+})
+
+test('fields keep the system cursor, and touch draws nothing', () => {
+  const lib = readFileSync(new URL('../src/lib/cursor.ts', import.meta.url), 'utf8')
+  const css = readFileSync(new URL('../src/cursor.css', import.meta.url), 'utf8')
+  for (const field of ['input', 'textarea', 'select', 'contenteditable']) {
+    assert.ok(lib.includes(field), `lib: ${field}`)
+    assert.ok(css.includes(field), `css: ${field}`)
+  }
+  assert.match(css, /cursor: auto !important/)
+  for (const part of ["pointerType === 'touch'", '(any-pointer: fine)', '(forced-colors: active)', '(prefers-reduced-motion: reduce)']) assert.ok(lib.includes(part), part)
+})

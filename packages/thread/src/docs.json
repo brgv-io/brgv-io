@@ -5169,6 +5169,203 @@
     ],
     "source": "packages/thread/src/ui/controls.tsx"
   },
+  "component/cursor": {
+    "import": "import { Cursor } from \"@brgv/thread/ui/cursor\"",
+    "parts": [
+      {
+        "name": "Cursor",
+        "renders": "<div>",
+        "passes": "<div>",
+        "slot": "cursor",
+        "attributes": [],
+        "props": [
+          {
+            "name": "arrives",
+            "type": "\"from the dot\" | \"fading in\" | \"at once\"",
+            "values": [
+              "from the dot",
+              "fading in",
+              "at once"
+            ],
+            "required": false,
+            "says": "How the ring arrives: growing out of the dot, fading in where it stands, or there at once."
+          },
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "default": "false",
+            "required": false,
+            "says": "Draws your child element instead of its own, keeping its look and behaviour."
+          },
+          {
+            "name": "caps",
+            "type": "number",
+            "required": false,
+            "says": "How wide the I-beam's caps are, in px."
+          },
+          {
+            "name": "caret",
+            "type": "\"the line\" | \"fixed\"",
+            "values": [
+              "the line",
+              "fixed"
+            ],
+            "required": false,
+            "says": "The I-beam's height: the line it is over, or always 20 px."
+          },
+          {
+            "name": "colour",
+            "type": "\"white\" | \"grey\" | \"blue\" | \"red\" | \"green\" | \"violet\"",
+            "values": [
+              "white",
+              "grey",
+              "blue",
+              "red",
+              "green",
+              "violet"
+            ],
+            "required": false,
+            "says": "The dot's colour."
+          },
+          {
+            "name": "dot",
+            "type": "number",
+            "required": false,
+            "says": "The dot's width, in px."
+          },
+          {
+            "name": "dotOnRing",
+            "type": "\"hides\" | \"stays\"",
+            "values": [
+              "hides",
+              "stays"
+            ],
+            "required": false,
+            "says": "Whether the dot hides or stays when the ring wraps something."
+          },
+          {
+            "name": "drawn",
+            "type": "\"filled\" | \"outlines\"",
+            "values": [
+              "filled",
+              "outlines"
+            ],
+            "required": false,
+            "says": "Echoes drawn as filled dots, or as outlines like the logo's."
+          },
+          {
+            "name": "echoColour",
+            "type": "\"the dot's\" | \"grey\" | \"blue\" | \"letters\"",
+            "values": [
+              "the dot's",
+              "grey",
+              "blue",
+              "letters"
+            ],
+            "required": false,
+            "says": "The echoes' colour: the dot's, the quiet grey, blue, or the four letter colours in the name's order."
+          },
+          {
+            "name": "echoes",
+            "type": "number",
+            "required": false,
+            "says": "How many echoes are in the tail; 0 for none."
+          },
+          {
+            "name": "fade",
+            "type": "number",
+            "required": false,
+            "says": "How much fainter the last echo is than the first: 0 none, 1 down to nothing."
+          },
+          {
+            "name": "gap",
+            "type": "number",
+            "required": false,
+            "says": "How far off the edge of what it wraps the ring stands, in px."
+          },
+          {
+            "name": "length",
+            "type": "number",
+            "required": false,
+            "says": "How far behind each echo is along the path, in ms."
+          },
+          {
+            "name": "line",
+            "type": "number",
+            "required": false,
+            "says": "How wide the ring's line is, in px."
+          },
+          {
+            "name": "press",
+            "type": "\"tightens\" | \"fills\" | \"nothing\"",
+            "values": [
+              "tightens",
+              "fills",
+              "nothing"
+            ],
+            "required": false,
+            "says": "What pressing does to the ring."
+          },
+          {
+            "name": "ring",
+            "type": "\"white\" | \"blue\"",
+            "values": [
+              "white",
+              "blue"
+            ],
+            "required": false,
+            "says": "The ring's colour: blue, the colour of focus, or white, the colour of a button's own hover."
+          },
+          {
+            "name": "selection",
+            "type": "\"blue\" | \"system\"",
+            "values": [
+              "blue",
+              "system"
+            ],
+            "required": false,
+            "says": "Selected words in the brand's blue, or as the system shows them."
+          },
+          {
+            "name": "taper",
+            "type": "number",
+            "required": false,
+            "says": "How much smaller each echo is than the one before, as a share of the dot."
+          },
+          {
+            "name": "trail",
+            "type": "\"springs\" | \"comet\"",
+            "values": [
+              "springs",
+              "comet"
+            ],
+            "required": false,
+            "says": "How the tail follows: along the dot's own path, like a comet, or each echo on a spring behind the one before."
+          }
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "label": "Move about: a dot, with its tail while it moves",
+        "code": "<div className=\"h-40 rounded-(--control-radius) border\" />"
+      },
+      {
+        "label": "Words, a title and buttons",
+        "code": "<Card>\n  <CardHeader>\n    <CardLabel>Project</CardLabel>\n    <CardTitle>Terrain</CardTitle>\n    <CardDescription>\n      Studies for the brgv world, drawn from real elevation and lit by hand. Select a few words to see them in\n      blue.\n    </CardDescription>\n  </CardHeader>\n  <CardFooter>\n    <Button>Open</Button>\n    <Button variant=\"outline\">Share</Button>\n    <Button variant=\"outline\" size=\"icon\" aria-label=\"Next\">\n      <ArrowRightIcon />\n    </Button>\n  </CardFooter>\n</Card>"
+      },
+      {
+        "label": "A link in a line",
+        "code": "<p className=\"max-w-prose text-muted-foreground\">\n  The ring wraps a <a className=\"text-text-blue underline underline-offset-4\" href=\"#cursor\">link in a line</a>{' '}\n  as it wraps a button.\n</p>"
+      },
+      {
+        "label": "A field keeps the system's cursor",
+        "code": "<Input placeholder=\"Type here\" aria-label=\"Type here\" />"
+      }
+    ],
+    "tokens": [],
+    "source": "packages/thread/src/ui/cursor.tsx"
+  },
   "component/dialog": {
     "import": "import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogPortal, DialogTitle, DialogTrigger } from \"@brgv/thread/ui/dialog\"",
     "parts": [
@@ -12155,11 +12352,11 @@
           },
           {
             "name": "theme",
-            "type": "\"dark\" | \"light\" | \"system\"",
+            "type": "\"dark\" | \"system\" | \"light\"",
             "values": [
               "dark",
-              "light",
-              "system"
+              "system",
+              "light"
             ],
             "required": false
           },

@@ -175,6 +175,33 @@ export const COMPONENTS = {
       settle: range('Merged by (ms)', 'How long after it stops its last echo has merged into it.', time('settle'), 200, 3000, 10),
     },
   },
+  /* Its controls start at the settled look (`CURSOR` in `lib/cursor.ts`, which this file must not reach: a test holds
+   * the two together). Each is a prop of `Cursor`. */
+  cursor: {
+    name: 'Cursor',
+    group: 'Motion',
+    says: 'brgv’s cursor over everything inside it: a dot with a comet tail, a blue I-beam over words, a blue ring around anything to press.',
+    choices: {
+      dot: range('Dot (px)', 'How wide the dot is.', 8, 2, 16, 1),
+      colour: pick('Dot colour', 'The dot’s colour: white, the quiet grey, or a letter colour.', 'white', 'grey', 'blue', 'red', 'green', 'violet'),
+      echoes: range('Echoes', 'How many echoes are in the tail while it moves; 0 for none.', 8, 0, 16, 1),
+      trail: pick('Trail', 'Along its own path, like a comet; or each echo on a spring behind the one before, like the logo.', 'comet', 'springs'),
+      drawn: pick('Echoes drawn as', 'Filled dots, or outlines like the logo’s.', 'filled', 'outlines'),
+      length: range('Echo apart (ms)', 'How far behind the one before each echo is along the path.', 11, 4, 60, 1),
+      taper: range('Taper', 'How much smaller each echo is than the one before, as a share of the dot.', 0.12, 0, 0.2, 0.01),
+      fade: range('Fade', 'How much fainter the last echo is than the first: 0 none, 1 down to nothing.', 0.8, 0, 1, 0.05),
+      echoColour: pick('Echo colour', 'The dot’s own, the quiet grey, blue, or the four letter colours in the name’s order.', "the dot's", 'grey', 'blue', 'letters'),
+      caret: pick('I-beam height', 'As tall as the line it is over, or always 20 px.', 'the line', 'fixed'),
+      caps: range('I-beam caps (px)', 'How wide the caps at each end of the I-beam are.', 8, 0, 14, 1),
+      selection: pick('Selection', 'Selected words in the brand’s blue, or as the system shows them.', 'blue', 'system'),
+      ring: pick('Ring colour', 'Blue, the colour of focus; or white, the colour of a button’s own hover.', 'blue', 'white'),
+      gap: range('Ring gap (px)', 'How far off the edge of what it wraps the ring stands.', 3, 0, 10, 0.5),
+      line: range('Ring line (px)', 'How wide the ring’s line is.', 1.5, 0.5, 4, 0.5),
+      arrives: pick('Ring arrives', 'Growing out of the dot, fading in where it stands, or there at once.', 'from the dot', 'fading in', 'at once'),
+      dotOnRing: pick('Dot on a ring', 'Whether the dot hides or stays while the ring wraps something.', 'hides', 'stays'),
+      press: pick('On press', 'What pressing does to the ring.', 'tightens', 'fills', 'nothing'),
+    },
+  },
 } as const satisfies Record<string, Component>
 
 export type ComponentName = keyof typeof COMPONENTS
