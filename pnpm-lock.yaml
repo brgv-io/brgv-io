@@ -20,24 +20,51 @@ importers:
 
   apps/lab:
     dependencies:
-      '@brgv/cards':
+      '@brgv/api':
         specifier: workspace:*
-        version: link:../../packages/cards
+        version: link:../../packages/api
+      '@brgv/item':
+        specifier: workspace:*
+        version: link:../../packages/item
       '@brgv/loom':
         specifier: workspace:*
         version: link:../../packages/loom
+      '@brgv/motifs':
+        specifier: workspace:*
+        version: link:../../packages/motifs
       '@brgv/thread':
         specifier: workspace:*
         version: link:../../packages/thread
+      '@brgv/world':
+        specifier: workspace:*
+        version: link:../../packages/world
+      '@fontsource/geist':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/geist-mono':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/tenor-sans':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/yatra-one':
+        specifier: 5.3.1
+        version: 5.3.1
       '@tauri-apps/api':
         specifier: 2.13.0
         version: 2.13.0
+      lucide-react:
+        specifier: 1.86.0
+        version: 1.86.0(@types/react@19.3.3)(react@19.3.1)
       react:
         specifier: 19.3.1
         version: 19.3.1
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       '@tailwindcss/vite':
         specifier: 4.3.5
@@ -687,6 +714,18 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+
+  '@fontsource/geist-mono@5.3.1':
+    resolution: {integrity: sha512-Zln23k+Zpo++dJfjTYZ0rJ9fBmWoNBP2b2F60kkeViwTzx1J0EmpEvSMpP4IBrpxJvNTnp3AVCCjgZA4hffS5g==}
+
+  '@fontsource/geist@5.3.1':
+    resolution: {integrity: sha512-6qMzazwZ7/0dEGlaMOdLrTa79YpWIEs/OLQ7OOD2K2dSnAguZj08gcVa6/6rviX7Gp+OLMaUYRpA8xnW37A0+w==}
+
+  '@fontsource/tenor-sans@5.3.1':
+    resolution: {integrity: sha512-hWRAlW1ewCDfaX6RirxdLUyj9INV6MmhXUhcRC9zdnCzWLnrTI63kqZhRdBbNaWFjkRpJ34+5QGhzylQ2lUK5w==}
+
+  '@fontsource/yatra-one@5.3.1':
+    resolution: {integrity: sha512-j8EdEUzTxSxuNRWZ5a+s+LyLZb6gTW3N1QaYvnCPr16NEiACcLUDp6wQODeSlBmwCMmBDVsYfGXJ6pbqYGBLxw==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -4335,6 +4374,14 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
 
   '@floating-ui/utils@0.2.12': {}
+
+  '@fontsource/geist-mono@5.3.1': {}
+
+  '@fontsource/geist@5.3.1': {}
+
+  '@fontsource/tenor-sans@5.3.1': {}
+
+  '@fontsource/yatra-one@5.3.1': {}
 
   '@img/colour@1.1.0':
     optional: true

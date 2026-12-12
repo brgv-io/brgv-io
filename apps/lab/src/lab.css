@@ -19,7 +19,7 @@
   }
 }
 
-/* The readout keeps clear of a phone's rounded corners and home indicator. */
+/* The Check line keeps clear of a phone's rounded corners and home indicator. */
 .readout {
   margin-bottom: env(safe-area-inset-bottom);
   margin-left: env(safe-area-inset-left);
