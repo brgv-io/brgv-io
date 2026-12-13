@@ -18,7 +18,7 @@ import { Stepper } from '@brgv/thread/ui/stepper'
 import { Textarea } from '@brgv/thread/ui/textarea'
 import { ACCEPT, filesOf, pictureOf } from '../pictures.ts'
 import { go, hashOf } from '../route.ts'
-import { call, isUnreachable } from '../server/index.ts'
+import { call, isUnreachable, PICTURE_WAIT } from '../server/index.ts'
 
 const STEP_LIST = STEPS.map(step => ({ ...step, controls: [] }))
 const LATER = STEPS.slice(1).map(step => step.value)
@@ -71,7 +71,7 @@ export function NewWorld() {
         failed.push(read.problem)
         continue
       }
-      const added = await call(add, { world, picture: read.picture })
+      const added = await call(add, { world, picture: read.picture }, PICTURE_WAIT)
       if (!added.ok) failed.push(`${file.name} wasn't added: ${added.problems.join(' ')}`)
     }
     setBusy(false)

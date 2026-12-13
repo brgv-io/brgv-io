@@ -37,9 +37,11 @@ export interface WorldViewProps {
   readonly picked?: string
   /** What is drawn, for those who can't see it. */
   readonly label: string
+  /** Told how many triangles are drawn, each time a drawing is done. */
+  readonly onTriangles?: (triangles: number) => void
 }
 
-export function WorldView({ record, shown, picked, label }: WorldViewProps) {
+export function WorldView({ record, shown, picked, label, onTriangles }: WorldViewProps) {
   const host = useRef<HTMLDivElement>(null)
   const [stage, setStage] = useState<Stage | null>(null)
   const [failed, setFailed] = useState(false)
@@ -48,6 +50,8 @@ export function WorldView({ record, shown, picked, label }: WorldViewProps) {
   const drag = useRef<{ x: number; y: number; from: WorldAngle } | null>(null)
   const world = useRef<DrawnWorld | null>(null)
   const drawing = useRef<Promise<unknown>>(Promise.resolve())
+  const told = useRef(onTriangles)
+  told.current = onTriangles
   /** Whether the stage is still open: a drawing asked for before it closed must not draw on it after. */
   const open = useRef(false)
 
@@ -101,6 +105,7 @@ export function WorldView({ record, shown, picked, label }: WorldViewProps) {
         }
         setProblems([])
         if (host.current) Object.assign(host.current.dataset, { triangles: String(world.current.triangles), seen: world.current.seen })
+        told.current?.(world.current.triangles)
       })
       .catch((error: unknown) => {
         console.error(error)

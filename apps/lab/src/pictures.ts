@@ -2,7 +2,7 @@
    keeps is read once by its name, which never changes what it names, and kept for the rest of the session. */
 import { useEffect, useState } from 'react'
 import { PICTURE_MOST, PICTURE_TYPES, show, type Picture, type PictureType } from '@brgv/api/pictures'
-import { call } from './server/index.ts'
+import { call, PICTURE_WAIT } from './server/index.ts'
 
 const KINDS = Object.keys(PICTURE_TYPES) as PictureType[]
 const isKind = (type: string): type is PictureType => (KINDS as string[]).includes(type)
@@ -37,7 +37,7 @@ export function usePicture(name: string | null | undefined): string | null | und
     setUrl(undefined)
     let loading = shown.get(name)
     if (!loading) {
-      loading = call(show, { name }).then(answer => (answer.ok ? `data:${answer.picture.type};base64,${answer.picture.data}` : null))
+      loading = call(show, { name }, PICTURE_WAIT).then(answer => (answer.ok ? `data:${answer.picture.type};base64,${answer.picture.data}` : null))
       // A picture that could not be read now may be read later, when the server is back.
       loading.then(found => void (found === null && shown.delete(name)))
       shown.set(name, loading)
