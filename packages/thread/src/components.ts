@@ -52,7 +52,7 @@ export const COMPONENTS = {
   checkbox: { name: 'Checkbox', group: 'Inputs', says: 'A box to tick: on or off.' },
   'radio-group': { name: 'Radio group', group: 'Inputs', says: 'One choice from a short list, all in view.' },
   switch: { name: 'Switch', group: 'Inputs', says: 'On or off, taking effect at once.' },
-  slider: { name: 'Slider', group: 'Inputs', says: 'Drag a thumb to pick a number, or two for a range.' },
+  slider: { name: 'Slider', group: 'Inputs', says: 'A white pill that fills as it is dragged, its name above and its value riding the fill; two thumbs for a range.' },
   controls: { name: 'Controls', group: 'Inputs', says: 'A row for each thing that can be changed in an item, drawn from its controls: sliders, lists and colours.' },
   select: { name: 'Select', group: 'Inputs', says: 'One of a list, opened from a button.' },
   'native-select': { name: 'Native select', group: 'Inputs', says: 'One of a list, opened as the device’s own list.' },

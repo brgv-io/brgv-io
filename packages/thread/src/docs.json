@@ -12099,14 +12099,17 @@
     "source": "packages/thread/src/ui/skeleton.tsx"
   },
   "component/slider": {
-    "import": "import { Slider } from \"@brgv/thread/ui/slider\"",
+    "import": "import { Slider, SliderProps } from \"@brgv/thread/ui/slider\"",
     "parts": [
       {
         "name": "Slider",
         "renders": "Slider.Root (radix-ui)",
-        "passes": "Slider.Root (radix-ui)",
         "slot": "slider",
-        "attributes": [],
+        "attributes": [
+          "data-dragging",
+          "data-steps",
+          "data-flip"
+        ],
         "props": [
           {
             "name": "asChild",
@@ -12121,10 +12124,10 @@
           },
           {
             "name": "dir",
-            "type": "\"ltr\" | \"rtl\"",
+            "type": "\"rtl\" | \"ltr\"",
             "values": [
-              "ltr",
-              "rtl"
+              "rtl",
+              "ltr"
             ],
             "required": false
           },
@@ -12139,9 +12142,22 @@
             "required": false
           },
           {
+            "name": "format",
+            "type": "(value: number) => string",
+            "default": "String",
+            "required": false,
+            "says": "How the value is written inside the pill and read out; left out, the number as it is."
+          },
+          {
             "name": "inverted",
             "type": "boolean",
             "required": false
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "says": "A name to write above the pill, in label type, with the value inside riding the fill. Also names the thumbs when there is no `aria-label`. Left out, the pill has no words."
           },
           {
             "name": "max",
@@ -12177,11 +12193,12 @@
           },
           {
             "name": "orientation",
-            "type": "\"vertical\" | \"horizontal\"",
+            "type": "\"horizontal\" | \"vertical\"",
             "values": [
-              "vertical",
-              "horizontal"
+              "horizontal",
+              "vertical"
             ],
+            "default": "horizontal",
             "required": false,
             "says": "Whether it runs across or down."
           },
@@ -12194,6 +12211,7 @@
           {
             "name": "step",
             "type": "number",
+            "default": "1",
             "required": false
           },
           {
@@ -12206,35 +12224,42 @@
     ],
     "examples": [
       {
-        "label": "One thumb",
-        "code": "<Slider aria-label=\"One thumb\" defaultValue={[40]} />"
+        "label": "With its name and value",
+        "code": "function Gap() {\n  const [value, setValue] = useState([24])\n  return <Slider label=\"Gap\" min={0} max={48} value={value} onValueChange={setValue} />\n}\n\n<Gap />"
+      },
+      {
+        "label": "In steps, marked and snapping",
+        "code": "<Slider label=\"Size\" min={8} max={64} step={8} defaultValue={[24]} />"
+      },
+      {
+        "label": "With a unit",
+        "code": "<Slider label=\"Speed\" defaultValue={[70]} format={v => `${v}%`} />"
       },
       {
         "label": "A range",
-        "code": "<Slider aria-label=\"A range\" defaultValue={[25, 75]} />"
+        "code": "<Slider label=\"Hours\" min={0} max={24} step={2} defaultValue={[8, 18]} />"
       },
       {
-        "label": "In steps of 25",
-        "code": "<Slider aria-label=\"In steps of 25\" defaultValue={[50]} step={25} />"
-      },
-      {
-        "label": "With its value shown",
-        "code": "function Volume() {\n  const [value, setValue] = useState([40])\n  return (\n    <div className=\"flex w-full flex-col gap-3\">\n      <div className=\"flex items-center justify-between\">\n        <Label asChild>\n          <span>Volume</span>\n        </Label>\n        <span className=\"text-sm text-muted-foreground tabular-nums\">{value[0]}</span>\n      </div>\n      <Slider aria-label=\"Volume\" value={value} onValueChange={setValue} />\n    </div>\n  )\n}\n\n<Volume />"
+        "label": "Without words",
+        "code": "<Slider aria-label=\"Without words\" defaultValue={[40]} />"
       },
       {
         "label": "Upright",
-        "code": "<Slider aria-label=\"Upright\" orientation=\"vertical\" defaultValue={[40]} />\n<Slider aria-label=\"Upright range\" orientation=\"vertical\" defaultValue={[25, 75]} />"
+        "code": "<Slider aria-label=\"Upright\" orientation=\"vertical\" defaultValue={[40]} />\n<Slider aria-label=\"Upright in steps\" orientation=\"vertical\" step={25} defaultValue={[50]} />"
       },
       {
         "label": "Disabled",
-        "code": "<Slider aria-label=\"Disabled\" defaultValue={[40]} disabled />"
+        "code": "<Slider label=\"Locked\" defaultValue={[40]} disabled />"
       }
     ],
     "tokens": [
+      "--card",
+      "--control-padding",
       "--foreground",
-      "--muted",
-      "--primary",
-      "--ring"
+      "--label-tracking",
+      "--muted-foreground",
+      "--selected",
+      "--type-label"
     ],
     "source": "packages/thread/src/ui/slider.tsx"
   },

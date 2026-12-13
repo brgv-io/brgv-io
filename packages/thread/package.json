@@ -15,6 +15,7 @@
     "./metal-card.css": "./src/metal-card.css",
     "./card.css": "./src/card.css",
     "./cursor.css": "./src/cursor.css",
+    "./slider.css": "./src/slider.css",
     "./ui/*": "./src/ui/*.tsx",
     "./demos": "./src/demos/index.ts",
     "./lib/highlighter": "./src/lib/highlighter.tsx",
