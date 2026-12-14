@@ -15,7 +15,7 @@ export { TILE_EFFECT, TILE_EFFECTS, makeTiles, type DrawnTiles, type TileEffect,
 export { JUNCTION_TOLERANCE, networkProblems, type End, type Junction, type Network } from './network.ts'
 export { CORNER_SEGMENTS, covers, inBorder, insideBorder, outline } from './outline.ts'
 export { FLAT, STEP, path, placeAt, swapsAtEnd, type Address, type Bends, type Frame, type Path, type Rate } from './path.ts'
-export { SAND, SAND_CLEAR, SAND_CRESTS, SAND_STAND, SAND_SURFACES, SAND_TILT, SAND_UNDER, SAND_VIEW, describeSand, fieldAt, sandCrest, sandHeight, sandBedded, sandPressed, sandUnder, sandView, undersideOf, wanderOf, type Sand, type SandAngle, type SandField } from './sand.ts'
+export { SAND, SAND_CLEAR, SAND_CRESTS, SAND_STAND, SAND_SURFACES, SAND_TILT, SAND_UNDER, SAND_VIEW, describeSand, fieldAt, sandCrest, sandHeight, sandBedded, sandForm, sandPressed, sandUnder, sandView, undersideOf, wanderOf, type Sand, type SandAngle, type SandField } from './sand.ts'
 export { eased, smoothed, windowBefore, windowed, type Held } from './smooth.ts'
 export { cellAt, cellDistance, onLine, segmentCount, segmentLength, unknownSkin, type Cell, type Segments, type Skin } from './skin.ts'
 export type { ColourOf, Point, Scene3D, Size, Xyz } from './space.ts'

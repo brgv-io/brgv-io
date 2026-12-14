@@ -77,8 +77,14 @@ export const SAND = {
    * over six heights (reach / shells² is the same). */
   shells: 39,
   reach: 6 * (39 / 48) ** 2,
-  /** A textured sand shows its own shape, so its haze is only the glow over the crests: this many shells are enough. */
-  glowShells: 12,
+  /** A textured sand shows its own shape, so its haze is only the glow over the crests: this many shells are enough.
+   * Every shell is drawn over the whole sand and adds to what is behind it, so shells are what the sand costs most:
+   * with 12 the glow has no steps where a crest is seen edge on, at twice the drawing. */
+  glowShells: 6,
+  /** How many cells a side a glow's sheet has: a whole share of `cells`. The sand's own, because a coarser sheet cuts
+   * straight across what the finer one bends round, by more than the centimetres the lowest shells are lifted: at 128
+   * the glow sinks into the crests and floats off the sand beside a bed. */
+  glowCells: 256,
   /** A textured sand's ripples: how far one is from the next, in metres, how much lighter and darker they make the
    * sand, the direction the wind lays them across, how far they bend from straight, in metres, and how much one grain
    * differs from the next. They fade out where a pixel is too big to hold one. */
@@ -114,8 +120,11 @@ const smoothstep = (from: number, to: number, x: number) => {
 }
 
 /** How far a ring strays at a place, as a share of its `wander`: -1 to 1. */
-const strayAt = (u: number, v: number) =>
-  SAND.stray.reduce((sum, w) => sum + w.share * Math.sin(2 * Math.PI * (w.x * u + w.y * v) + w.phase), 0)
+const strayAt = (u: number, v: number) => {
+  let sum = 0
+  for (const w of SAND.stray) sum += w.share * Math.sin(2 * Math.PI * (w.x * u + w.y * v) + w.phase)
+  return sum
+}
 
 /** How far a sand's rings may wander, in metres: what it says, and no more than `SAND.strayMost` of a crest's length. */
 export const wanderOf = (sand: Sand) => Math.min(Math.max(sand.crests.wander, 0), SAND.strayMost * sand.dunes.length)
@@ -134,36 +143,64 @@ export interface SandField {
   readonly tilt?: Float32Array
 }
 
+/** What a place takes from the sand's first crest: how far from the crest's line it is, in metres, how high the line
+ * is at its nearest place, and how much what lies on the line leans there. */
+type Near = { out: number; lift: number; tilt: number }
+
+/** `fieldAt`, written into `into`: the sheet's form asks at every corner, and makes nothing to ask with. */
+function fieldInto(field: SandField, x: number, y: number, into: Near): Near {
+  const { cells, span, data, tilt } = field
+  const i = Math.min(cells - 1, Math.max(0, (x / span + 0.5) * cells - 0.5))
+  const j = Math.min(cells - 1, Math.max(0, (y / span + 0.5) * cells - 0.5))
+  const i0 = Math.min(cells - 2, Math.floor(i))
+  const j0 = Math.min(cells - 2, Math.floor(j))
+  const tx = i - i0
+  const ty = j - j0
+  const a = j0 * cells + i0
+  const b = a + 1
+  const c = a + cells
+  const d = c + 1
+  into.out = (data[2 * a]! * (1 - tx) + data[2 * b]! * tx) * (1 - ty) + (data[2 * c]! * (1 - tx) + data[2 * d]! * tx) * ty
+  into.lift = (data[2 * a + 1]! * (1 - tx) + data[2 * b + 1]! * tx) * (1 - ty) + (data[2 * c + 1]! * (1 - tx) + data[2 * d + 1]! * tx) * ty
+  into.tilt = tilt ? (tilt[a]! * (1 - tx) + tilt[b]! * tx) * (1 - ty) + (tilt[c]! * (1 - tx) + tilt[d]! * tx) * ty : 0
+  return into
+}
+
 /** A field's two numbers at x, y, blended between the four cells round it; past the field, the edge's. */
 export function fieldAt(field: SandField, x: number, y: number): { readonly out: number; readonly lift: number; readonly tilt: number } {
-  const { cells, span, data } = field
-  const cell = (v: number) => Math.min(cells - 1, Math.max(0, (v / span + 0.5) * cells - 0.5))
-  const [i, j] = [cell(x), cell(y)]
-  const [i0, j0] = [Math.min(cells - 2, Math.floor(i)), Math.min(cells - 2, Math.floor(j))]
-  const [tx, ty] = [i - i0, j - j0]
-  const read = (of: 0 | 1) =>
-    (data[2 * (j0 * cells + i0) + of]! * (1 - tx) + data[2 * (j0 * cells + i0 + 1) + of]! * tx) * (1 - ty) +
-    (data[2 * ((j0 + 1) * cells + i0) + of]! * (1 - tx) + data[2 * ((j0 + 1) * cells + i0 + 1) + of]! * tx) * ty
-  const tilt = field.tilt
-  const lean = tilt
-    ? (tilt[j0 * cells + i0]! * (1 - tx) + tilt[j0 * cells + i0 + 1]! * tx) * (1 - ty) + (tilt[(j0 + 1) * cells + i0]! * (1 - tx) + tilt[(j0 + 1) * cells + i0 + 1]! * tx) * ty
-    : 0
-  return { out: read(0), lift: read(1), tilt: lean }
+  return fieldInto(field, x, y, { out: 0, lift: 0, tilt: 0 })
+}
+
+/** What x, y takes from the first crest: a field's line, or a ring `crests.radius` out. Null where the crests run in
+ * rows, which have no first crest. */
+function nearInto(sand: Sand, x: number, y: number, field: SandField | undefined, into: Near): Near | null {
+  if (field) return fieldInto(field, x, y, into)
+  if (sand.crests.shape !== 'rings') return null
+  into.out = Math.hypot(x, y) - sand.crests.radius
+  into.lift = 0
+  into.tilt = sand.bed?.tilt ?? 0
+  return into
 }
 
 /** How far up between trough (0) and crest (1) the sand is at x, y, before the edge flattens it: two runs of crests
  * that cross. In rows the first run sways. In rings the first run goes round the middle, one crest `crests.radius`
  * out, or along a field's line when one is given; on that crest nothing strays and nothing crosses, so it is at full
- * height all along, and within a crest's length of it the straying and the crossing run come in. The drawer does the
- * same sums on the GPU. */
+ * height all along, and within a crest's length of it the straying and the crossing run come in. The drawer has these
+ * sums done once for every corner of its sheet (`sandForm`). */
 export function sandCrest(sand: Sand, x: number, y: number, field?: SandField): number {
-  const [u, v] = [x / sand.dunes.length, y / sand.dunes.length]
+  return crestFrom(sand, x, y, nearInto(sand, x, y, field, { out: 0, lift: 0, tilt: 0 }))
+}
+
+function crestFrom(sand: Sand, x: number, y: number, near: Near | null): number {
+  const u = x / sand.dunes.length
+  const v = y / sand.dunes.length
   const turn = 2 * Math.PI
   const second = 0.5 + 0.5 * Math.sin(turn * (SAND.cross.x * u + SAND.cross.y * v) + SAND.cross.phase)
-  if (field || sand.crests.shape === 'rings') {
-    const out = field ? fieldAt(field, x, y).out : Math.hypot(x, y) - sand.crests.radius
-    const free = smoothstep(0, sand.dunes.length, Math.abs(out))
-    const first = 0.5 + 0.5 * Math.cos((turn * (out + wanderOf(sand) * free * strayAt(u, v))) / sand.dunes.length)
+  if (near) {
+    const free = smoothstep(0, sand.dunes.length, Math.abs(near.out))
+    // On the first crest nothing strays, so there is nothing to work out there.
+    const strays = free > 0 ? wanderOf(sand) * free * strayAt(u, v) : 0
+    const first = 0.5 + 0.5 * Math.cos((turn * (near.out + strays)) / sand.dunes.length)
     const share = SAND.cross.share * free
     return (1 - share) * first + share * second
   }
@@ -174,21 +211,78 @@ export function sandCrest(sand: Sand, x: number, y: number, field?: SandField): 
 /** How high the sand is at x, y, in metres over z 0: its crests, flattened toward the edge. With a field the sand
  * near the field's line is lifted as the line is, less the further from it, and not at all a crest's length away. */
 export function sandHeight(sand: Sand, x: number, y: number, field?: SandField): number {
-  const fade = 1 - smoothstep(SAND.edge, 1, Math.hypot(x, y) / (sand.range / 2))
-  const near = field ? fieldAt(field, x, y) : null
-  const lift = near ? near.lift * (1 - smoothstep(0, sand.dunes.length, Math.abs(near.out))) : 0
-  const dunes = fade * (sand.dunes.height * sandCrest(sand, x, y, field) + lift)
-  const pressed = sandPressed(sand, x, y, field)
-  if (!pressed) return dunes
-  return dunes + (sand.dunes.height + pressed.lift + pressed.out * pressed.tilt - dunes) * pressed.share
+  const near = nearInto(sand, x, y, field, { out: 0, lift: 0, tilt: 0 })
+  return heightFrom(sand, x, y, near, crestFrom(sand, x, y, near))
 }
+
+/** `sandHeight` from what the place takes from the first crest and how far up from trough to crest it is. */
+function heightFrom(sand: Sand, x: number, y: number, near: Near | null, crest: number): number {
+  const fade = 1 - smoothstep(SAND.edge, 1, Math.hypot(x, y) / (sand.range / 2))
+  const lift = near ? near.lift * (1 - smoothstep(0, sand.dunes.length, Math.abs(near.out))) : 0
+  const dunes = fade * (sand.dunes.height * crest + lift)
+  if (!sand.bed || !near) return dunes
+  return dunes + (sand.dunes.height + near.lift + near.out * near.tilt - dunes) * pressedShare(sand.bed.width, SAND.bed.margin, near)
+}
+
+/** How much of the sand is pressed flat `near` what lies on it, `width` wide: all of it under that, none `margin`
+ * metres past its edges. */
+const pressedShare = (width: number, margin: number, near: Near) => 1 - smoothstep(width / 2, width / 2 + margin, Math.abs(near.out))
 
 /** Where a sand has a bed: how much of the sand at x, y is pressed flat (1 under what lies on it, 0 past the margin),
  * and what the bed is made from there. Null when nothing lies on the sand. */
 export function sandPressed(sand: Sand, x: number, y: number, field?: SandField): { readonly share: number; readonly out: number; readonly lift: number; readonly tilt: number } | null {
-  if (!sand.bed || !(field || sand.crests.shape === 'rings')) return null
-  const near = field ? fieldAt(field, x, y) : { out: Math.hypot(x, y) - sand.crests.radius, lift: 0, tilt: sand.bed.tilt }
-  return { ...near, share: 1 - smoothstep(sand.bed.width / 2, sand.bed.width / 2 + SAND.bed.margin, Math.abs(near.out)) }
+  if (!sand.bed) return null
+  const near = nearInto(sand, x, y, field, { out: 0, lift: 0, tilt: 0 })
+  return near && { ...near, share: pressedShare(sand.bed.width, SAND.bed.margin, near) }
+}
+
+/** How far to either side of a place the sand's slope is measured beside a bed, in metres. */
+const SLOPE = 0.5
+
+/** A sand's form at every corner of its sheet of `cells` cells a side, four numbers a corner, row by row from low y:
+ * how high the sand is (`sandHeight`); how far up from trough to crest it is (`sandCrest`), and none where something
+ * lies on it nor `SAND.bed.shade` metres round that, where no grains are given off and no light falls; and how much it
+ * rises for each metre along x and along y. The dunes are tens of metres long, so their slope is measured between the
+ * corners either side; a bed's edge is a few metres wide, so on a bed and beside it the slope is measured `SLOPE`
+ * metres either side of the corner itself. The drawer hands these to the GPU once, and again only when the sand's
+ * shape changes, so no frame works out a dune. Give `into` to write over numbers made before. */
+export function sandForm(sand: Sand, field?: SandField, cells: number = SAND.cells, into: Float32Array = new Float32Array(4 * (cells + 1) ** 2)): Float32Array {
+  const near: Near = { out: 0, lift: 0, tilt: 0 }
+  const side = cells + 1
+  const cell = sand.range / cells
+  const high = (x: number, y: number) => {
+    const here = nearInto(sand, x, y, field, near)
+    return heightFrom(sand, x, y, here, crestFrom(sand, x, y, here))
+  }
+  for (let j = 0, k = 0; j < side; j++) {
+    const y = (j / cells - 0.5) * sand.range
+    for (let i = 0; i < side; i++, k += 4) {
+      const x = (i / cells - 0.5) * sand.range
+      const here = nearInto(sand, x, y, field, near)
+      const crest = crestFrom(sand, x, y, here)
+      into[k] = heightFrom(sand, x, y, here, crest)
+      into[k + 1] = crest * (sand.bed && here ? 1 - pressedShare(sand.bed.width, SAND.bed.shade, here) : 1)
+      // Kept for the slopes below: how far this corner is from what lies on the sand.
+      into[k + 2] = sand.bed && here ? Math.abs(here.out) : Infinity
+    }
+  }
+  const beside = sand.bed ? sand.bed.width / 2 + SAND.bed.margin + 2 * cell : 0
+  for (let j = 0, k = 0; j < side; j++) {
+    const y = (j / cells - 0.5) * sand.range
+    const [down, up] = [j > 0 ? 4 * side : 0, j < cells ? 4 * side : 0]
+    for (let i = 0; i < side; i++, k += 4) {
+      if (into[k + 2]! <= beside) {
+        const x = (i / cells - 0.5) * sand.range
+        into[k + 2] = (high(x + SLOPE, y) - high(x - SLOPE, y)) / (2 * SLOPE)
+        into[k + 3] = (high(x, y + SLOPE) - high(x, y - SLOPE)) / (2 * SLOPE)
+        continue
+      }
+      const [left, right] = [i > 0 ? 4 : 0, i < cells ? 4 : 0]
+      into[k + 2] = (into[k + right]! - into[k - left]!) / (((left + right) / 4) * cell)
+      into[k + 3] = (into[k + up]! - into[k - down]!) / (((down + up) / (4 * side)) * cell)
+    }
+  }
+  return into
 }
 
 /** How high to set a sand with a bed so that what lies on it rests in the bed: the z of the sand's own z 0. `low` is
