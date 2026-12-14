@@ -22,7 +22,7 @@ test('item list gives the package\'s sections in the order its items come, each 
   assert.equal(sections.reduce((n, s) => n + s.count, 0), thread.items.length)
   const component = sections.find(s => s.kind === 'component')
   assert.equal(component.says, thread.sections.component.says)
-  assert.deepEqual(component.groups.find(g => g.name === 'Motion'), { name: 'Motion', says: thread.sections.component.groups.Motion, count: 2 })
+  assert.deepEqual(component.groups.find(g => g.name === 'Motion'), { name: 'Motion', says: thread.sections.component.groups.Motion, count: 3 })
   assert.ok(sections.every(s => s.says && s.groups.every(g => g.says)))
 })
 
