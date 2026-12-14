@@ -1,8 +1,9 @@
 import type { PerspectiveCamera, WebGPURenderer } from 'three/webgpu'
 import type { Scene3D, Xyz } from './space.ts'
 
-/** Above 2 the GPU cost keeps growing but the picture looks no sharper. */
-export const MAX_PIXEL_RATIO = 2
+/** The most canvas pixels drawn for each CSS pixel. A screen with 2 has nearly twice the pixels to fill at 2 as at
+ * 1.5, and the world, soft with glow and smoothed after it is drawn, looks little sharper for them. */
+export const MAX_PIXEL_RATIO = 1.5
 
 /** The camera's field of view across the narrower side of the canvas, in degrees. */
 export const FIELD_OF_VIEW = 50
@@ -43,8 +44,10 @@ export interface Stage extends Scene3D {
 /** Opens a stage on a canvas. three.js is imported here, on demand, so pages do not load it up front. Uses WebGPU
  * where available and WebGL 2 otherwise; rejects if neither works. */
 export async function openStage(canvas: HTMLCanvasElement, options: { background: string }): Promise<Stage> {
-  const [THREE, { bloom }] = await Promise.all([import('three/webgpu'), import('three/addons/tsl/display/BloomNode.js')])
-  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true })
+  const [THREE, { bloom }, { smaa }] = await Promise.all([import('three/webgpu'), import('three/addons/tsl/display/BloomNode.js'), import('three/addons/tsl/display/SMAANode.js')])
+  // Edges are smoothed once, on the finished picture (below), not by drawing the scene with several samples a pixel:
+  // that is four samples of two float pictures, the scene and what it emits, for every pixel of the canvas.
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: false })
   await renderer.init()
 
   const scene = new THREE.Scene()
@@ -52,12 +55,13 @@ export async function openStage(canvas: HTMLCanvasElement, options: { background
   const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 4000)
   camera.up.set(0, 0, 1)
 
-  // The picture, with only what glows blurred and added on top.
+  // The picture, with only what glows blurred and added on top; then its edges smoothed (SMAA, which finds edges and
+  // blends along them, so the sand's grains, a pixel each, stay sharp; FXAA is cheaper and smears them).
   const { pass, mrt, output, emissive } = THREE.TSL
   const scenePass = pass(scene, camera)
   scenePass.setMRT(mrt({ output, emissive }))
   const pipeline = new THREE.RenderPipeline(renderer)
-  pipeline.outputNode = scenePass.getTextureNode('output').add(bloom(scenePass.getTextureNode('emissive'), BLOOM.strength, BLOOM.radius))
+  pipeline.outputNode = smaa(scenePass.getTextureNode('output').add(bloom(scenePass.getTextureNode('emissive'), BLOOM.strength, BLOOM.radius)))
 
   let pending = 0
   const render = () => {

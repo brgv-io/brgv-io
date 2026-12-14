@@ -2,9 +2,11 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { FIELD_OF_VIEW, MAX_PIXEL_RATIO, canvasSize, verticalFov } from '../src/index.ts'
 
-test('pixel ratio is capped at 2 and the buffer is never 0 × 0', () => {
+test('pixel ratio is capped at 1.5 and the buffer is never 0 × 0', () => {
+  assert.equal(MAX_PIXEL_RATIO, 1.5)
   assert.deepEqual(canvasSize(800, 600, 1), { width: 800, height: 600, pixelRatio: 1 })
-  assert.deepEqual(canvasSize(800, 600, 3), { width: 1600, height: 1200, pixelRatio: MAX_PIXEL_RATIO })
+  assert.deepEqual(canvasSize(800, 600, 2), { width: 1200, height: 900, pixelRatio: MAX_PIXEL_RATIO })
+  assert.deepEqual(canvasSize(800, 600, 3), { width: 1200, height: 900, pixelRatio: MAX_PIXEL_RATIO })
   assert.deepEqual(canvasSize(0, 0, 0), { width: 1, height: 1, pixelRatio: 1 })
 })
 
