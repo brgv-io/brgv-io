@@ -22,4 +22,17 @@ What the site says about itself to search engines, link previews and home screen
 engineer. Thinking in systems; building with agents.", the brand kit's link preview and icons, `robots.txt`,
 `sitemap.xml` and the web manifest) is set in one place, `lib/site.ts`.
 
+## Shipped worlds
+
+Each world shipped to brgv.io has a page of its own, `/worlds/<world>` (`app/worlds/[world]/page.tsx`), that draws its
+newest shipped version: the whole window, seen across its land, with its name and version in a corner. The versions
+come from git, never from brgv.io's server (W-011): `lib/shipped.ts` reads `@brgv/world`'s shipped folder when the site
+is built and holds each file to the check `brgv check world` holds it to, so a broken one fails the build.
+`components/ShippedWorld.tsx` draws it with `@brgv/world/draw` and motifs' library on loom's stage, as the lab and the
+still renderer do. Where 3D can't run, a line says so.
+
+The pages are unlisted, for now: nothing links to them, they are not in `sitemap.xml`, and each asks search engines not
+to index it or follow it (`noindex, nofollow`). `robots.txt` still lets crawlers in, so they read that. Only shipped
+worlds have a page; any other address is not found. Nothing is shipped yet, so there are none.
+
 `pnpm --filter web dev` runs it at http://localhost:3000.

@@ -32,6 +32,17 @@ function designText(c: Check): string[] {
   ]
 }
 
+/** What the world checks found: each shipped version, the element versions that can be pruned, and each still drawn
+ * again. */
+function worldText(c: Check): string[] {
+  return [
+    ...(c.shipped ? [`    Shipped: ${c.shipped.join(', ') || 'none yet'}.`] : []),
+    ...(c.prunable ?? []).map(p => `    ! ${p}`),
+    ...(c.drawn?.length === 0 ? ['    Nothing is shipped, so nothing was drawn.'] : []),
+    ...(c.drawn ?? []).map(d => `    ${d.world} v${d.version}: ${d.alike ? 'the same picture' : 'not the same picture'}, ${d.pixels.toLocaleString('en')} ${d.pixels === 1 ? 'pixel differs' : 'pixels differ'}${d.pixels ? `, by up to ${d.most}/255` : ''}; drawn on ${d.backend}.`),
+  ]
+}
+
 /** What the renderer measured, in words. */
 const numbersText = (numbers: { triangles: number; buildMs: number; frameMs: number }) =>
   `${numbers.triangles.toLocaleString('en')} triangles, built in ${numbers.buildMs} ms, ${numbers.frameMs} ms a frame.`
@@ -117,11 +128,22 @@ export function textOf(answer: Answer, name?: string): string {
         ...((a.warnings as readonly string[] | undefined) ?? []).map(w => `! ${w}`),
       ].join('\n')
     }
+    case 'world_ship': {
+      if (a.shipping === 'shipped') return `${a.world} v${a.version} is shipped${a.pullRequest ? `, with ${a.pullRequest}` : ''}${a.changed ? ": brgv.io's server now says so." : '; nothing changed.'}`
+      if (!a.changed) return `${a.world} v${a.version} is shipping already, in ${a.pullRequest}; nothing changed. Bhargav merges it; then run this again to mark it shipped.`
+      if (!a.files) return `${a.world} v${a.version} is shipping, in ${a.pullRequest}: brgv.io's server now says so. Bhargav merges it; then run this again to mark it shipped.`
+      return [
+        `Opened the pull request that ships ${a.world} v${a.version}: ${a.pullRequest}`,
+        `  On ${a.branch}, from main (${String(a.base).slice(0, 7)}): ${(a.files as readonly string[]).join(' and ')}, and nothing else.`,
+        `  It uses ${(a.uses as readonly string[]).join(', ')}. brgv check world passes with it.`,
+        `brgv.io's server says it is shipping. Bhargav merges it; then run brgv world ship ${a.world} ${a.version} again to mark it shipped.`,
+      ].join('\n')
+    }
     case 'check': {
       const checks = a.checks as readonly Check[]
       const failed = checks.filter(c => !c.ok).length
       return [
-        ...checks.flatMap(c => [`${c.ok ? '✓' : '✗'} ${c.name.padEnd(10)} ${c.says}${c.ran ? ` (${c.ran})` : ''}`, ...(c.problems ?? []).map(p => `    ${p}`), ...designText(c)]),
+        ...checks.flatMap(c => [`${c.ok ? '✓' : '✗'} ${c.name.padEnd(10)} ${c.says}${c.ran ? ` (${c.ran})` : ''}`, ...(c.problems ?? []).map(p => `    ${p}`), ...designText(c), ...worldText(c)]),
         '',
         failed ? `${a.package} fails ${failed} of ${checks.length} checks.` : `${a.package} passes.`,
       ].join('\n')

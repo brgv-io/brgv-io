@@ -7,8 +7,8 @@ import { parse } from '../src/run.ts'
 
 test('the command as swatch shows it keeps the item contract: the declaration and one item per command', () => {
   assert.deepEqual(problems(cli), [])
-  assert.deepEqual(cli.items.map(i => i.id), ['declaration', 'command/item-list', 'command/item-show', 'command/item-choices', 'command/demo-write', 'command/check', 'command/world-open', 'command/world-set', 'command/world-still', 'command/world-round-save'])
-  assert.deepEqual(cli.items.map(i => i.group ?? ''), ['', 'Read', 'Read', 'Write', 'Write', 'Check', 'World', 'World', 'World', 'World'])
+  assert.deepEqual(cli.items.map(i => i.id), ['declaration', 'command/item-list', 'command/item-show', 'command/item-choices', 'command/demo-write', 'command/check', 'command/world-open', 'command/world-set', 'command/world-still', 'command/world-round-save', 'command/world-ship'])
+  assert.deepEqual(cli.items.map(i => i.group ?? ''), ['', 'Read', 'Read', 'Write', 'Write', 'Check', 'World', 'World', 'World', 'World', 'World'])
 })
 
 test("a command's controls are only its arguments that have a list of values", () => {
@@ -24,9 +24,10 @@ test("a command's controls are only its arguments that have a list of values", (
     'command/world-set': [],
     'command/world-still': [],
     'command/world-round-save': [],
+    'command/world-ship': [],
   })
   const check = fieldsOf(cli.items.find(i => i.id === 'command/check').controls).find(f => f.path === 'args.package')
-  assert.deepEqual(check.options, ['thread', 'web', 'me', 'lab', 'control-center', 'server'], 'check takes the apps as well as thread')
+  assert.deepEqual(check.options, ['thread', 'world', 'web', 'me', 'lab', 'control-center', 'server'], 'check takes the shipped worlds and the apps as well as thread')
   assert.deepEqual(fieldsOf(cli.items[1].controls)[0].options, ['thread'])
   const show = fieldsOf(cli.items[2].controls).find(f => f.path === 'args.id')
   assert.equal(show.default, 'component/toggle')
