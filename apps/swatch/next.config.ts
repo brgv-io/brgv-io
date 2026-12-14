@@ -10,6 +10,9 @@ const config: NextConfig = {
   outputFileTracingRoot: root,
   turbopack: { root },
   devIndicators: false,
+  // Other hosts that may load the dev server's scripts, such as a tailnet name another machine opens it by:
+  // a comma-separated DEV_ORIGINS, kept out of the code because the name is private.
+  allowedDevOrigins: process.env.DEV_ORIGINS?.split(',').filter(Boolean),
 }
 
 export default config

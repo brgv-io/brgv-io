@@ -1,0 +1,51 @@
+/* The slider: a white pill, as the slider study settled (2026-12-13). The fill keeps a circle at the lowest value and
+   ends round where the thumb stands; it turns blue while dragged, with the focus ring around the whole pill. Its name
+   sits above in label type (round 3); the value sits inside, riding the fill's end: one copy on the grey, and one in
+   the fill's ink cut to the fill, so it reads on either. With few steps, dots mark each one and the fill glides to the
+   step it snaps to. */
+@property --slider-from { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --slider-to { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+[data-slot="slider"] {
+  --slider-size: var(--control-height);
+  --slider-fill: var(--foreground);
+  --slider-ink: var(--background);
+}
+[data-slot="slider"][data-dragging] {
+  --slider-fill: var(--selected);
+  --slider-ink: var(--foreground);
+}
+/* The fill: from where the lower thumb's circle starts to where the higher one's ends. */
+[data-slot="slider-range"] {
+  background: var(--slider-fill);
+}
+[data-slot="slider"][data-orientation="horizontal"] [data-slot="slider-range"] { margin-right: calc(-1 * var(--slider-size)); }
+[data-slot="slider"][data-orientation="horizontal"][data-flip] [data-slot="slider-range"] { margin-right: 0; margin-left: calc(-1 * var(--slider-size)); }
+[data-slot="slider"][data-orientation="vertical"] [data-slot="slider-range"] { margin-top: calc(-1 * var(--slider-size)); }
+
+/* The value: a row as wide as the fill reaches, never narrower than the value, so it rides the fill's end and waits
+   at the start when the fill is short. */
+[data-slot="slider-words"] {
+  width: calc(var(--slider-to) * (100% - var(--slider-size)) + var(--slider-size));
+  min-width: max-content;
+}
+[data-slot="slider-words"][data-flip] { margin-left: auto; }
+[data-slot="slider-ink"] {
+  color: var(--slider-ink);
+  clip-path: inset(0 calc((1 - var(--slider-to)) * (100% - var(--slider-size))) 0 calc(var(--slider-from) * (100% - var(--slider-size))) round calc(var(--slider-size) / 2));
+}
+[data-slot="slider-ink"][data-flip] {
+  clip-path: inset(0 calc(var(--slider-from) * (100% - var(--slider-size))) 0 calc((1 - var(--slider-to)) * (100% - var(--slider-size))) round calc(var(--slider-size) / 2));
+}
+
+/* Few steps: the fill glides to the step it snaps to. */
+[data-slot="slider"][data-steps] [data-slot="slider-range"] {
+  transition: left 140ms cubic-bezier(.22,1,.36,1), right 140ms cubic-bezier(.22,1,.36,1), top 140ms cubic-bezier(.22,1,.36,1), bottom 140ms cubic-bezier(.22,1,.36,1), background-color 160ms;
+}
+[data-slot="slider"][data-steps] {
+  transition: --slider-from 140ms cubic-bezier(.22,1,.36,1), --slider-to 140ms cubic-bezier(.22,1,.36,1), outline-color 160ms;
+}
+[data-slot="slider-range"] { transition: background-color 160ms; }
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="slider"], [data-slot="slider"] [data-slot="slider-range"] { transition: none !important; }
+}

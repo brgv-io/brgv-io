@@ -1,0 +1,18 @@
+/* brgv's cursor (`lib/cursor.ts`, `ui/cursor.tsx`). While it is drawn over a scope, the system's is hidden there, but
+   for fields, where the system's comes back so typing and placing the caret stay exact. A button's own hover outline
+   is left out there too: the cursor's ring takes its place, and the two would stand one over the other. */
+[data-slot="cursor"][data-cursor-on],
+[data-slot="cursor"][data-cursor-on] * {
+  cursor: none !important;
+}
+[data-slot="cursor"][data-cursor-on] :is(input, textarea, select, [contenteditable=""], [contenteditable="true"], [data-cursor="system"]),
+[data-slot="cursor"][data-cursor-on] :is(input, textarea, select, [contenteditable=""], [contenteditable="true"], [data-cursor="system"]) * {
+  cursor: auto !important;
+}
+[data-slot="cursor"][data-cursor-on] [data-slot="button"]:hover {
+  outline-color: transparent;
+}
+[data-slot="cursor"][data-cursor-selection="blue"] ::selection {
+  background: color-mix(in srgb, var(--selected) 38%, transparent);
+  color: inherit;
+}
