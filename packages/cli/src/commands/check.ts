@@ -1,15 +1,19 @@
-/* check: a package's checks, in order, each passing or failing with sentences. Every package first: the roles, and
-   the design rules on its code. thread then: its docs, contract, choices, demos, tests and typecheck. It writes nothing. */
+/* check: a package's checks, in order, each passing or failing with sentences. Every package first: the roles; thread
+   and the apps then the design rules on their code. thread then: its docs, contract, choices, demos, tests and
+   typecheck. world: its shipped versions, and their pictures drawn again. It writes nothing. */
 import { spawnSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { problems } from '@brgv/item'
+import { LIBRARY } from '@brgv/motifs'
 import { changesSince, type Changes } from '../changed.ts'
 import { checksFor, type CheckName, type CheckedName, type Lines } from '../declaration.ts'
 import { isChecked, judge, systemOf, type Allowed } from '../design.ts'
 import { fromTop, loadComponents, loadFresh, loadThread, readDocs, type Garden } from '../garden.ts'
+import { drawAgain, type Drawn } from '../pictures.ts'
 import { packagesOf, roleProblems } from '../roles.ts'
 import { demoProblems, playgroundProblems, propProblems } from '../rules.ts'
+import { prunable, readShipped } from '../shipped.ts'
 import { choicesNow } from './choices.ts'
 import { docsMade } from './demo.ts'
 
@@ -25,6 +29,12 @@ export interface Check {
   readonly compared?: { readonly main: string; readonly base: string }
   readonly files?: number
   readonly allowed?: { readonly count: number; readonly marks: readonly Allowed[] }
+  /** For the shipped versions: each one that passes, as "dunes v1", and the element versions that can be pruned, a
+   * sentence each (W-021). Pruning is flagged, never failed. */
+  readonly shipped?: readonly string[]
+  readonly prunable?: readonly string[]
+  /** For the pictures: each shipped still, drawn again and compared. */
+  readonly drawn?: readonly Drawn[]
 }
 
 type Found = { problems: string[] } & Omit<Check, 'name' | 'says' | 'ok' | 'problems'>
@@ -85,6 +95,11 @@ export async function check(args: { package: CheckedName; lines?: Lines }, garde
     },
     tests: () => tests(garden.thread),
     typecheck: () => typecheck(garden.thread),
+    shipped: () => {
+      const read = readShipped(garden.root, LIBRARY)
+      return { problems: read.problems, shipped: read.versions.map(each => `${each.world} v${each.version}`), prunable: prunable(LIBRARY, read.versions) }
+    },
+    pictures: () => drawAgain(garden.root, readShipped(garden.root, LIBRARY).versions),
   }
   const checks: Check[] = []
   for (const { name, says } of checksFor(args.package)) {

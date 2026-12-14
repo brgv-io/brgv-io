@@ -4,7 +4,7 @@
 import { z } from 'zod'
 import { check, type Checked } from './check.ts'
 import type { Library } from './library.ts'
-import { WorldRecord } from './record.ts'
+import { CONVERSIONS, WorldRecord, convert, type Conversion } from './record.ts'
 import { sentencesOf } from './sentences.ts'
 import { Brief, WorldId } from './world.ts'
 
@@ -29,19 +29,27 @@ export const Shipped = z.strictObject({
 }).meta({ title: 'Shipped world version', description: 'A world version as brgv.io draws it: the record, and what the world is called and is for.' })
 export type Shipped = z.infer<typeof Shipped>
 
+/** A shipped file as it lies in git: its record in the format it shipped in. A version never changes, so a file
+ * shipped in format 1 stays in format 1 after format 2 comes, and is read through `convert`. */
+const AsShipped = Shipped.extend({ record: z.record(z.string(), z.unknown()) })
+
 /** Checks one shipped file: its shape, that it is the world and the version its place in the folder says, and its
- * record against the library, so a shipped world naming an element version the code does not carry fails (W-032). */
-export function checkShipped(file: unknown, at: { readonly world: string; readonly version: number }, library: Library): Checked {
+ * record against the library, so a shipped world naming an element version the code does not carry fails (W-032).
+ * The record is first taken through the conversion steps from the format it shipped in, then checked in today's. */
+export function checkShipped(file: unknown, at: { readonly world: string; readonly version: number }, library: Library, conversions: readonly Conversion[] = CONVERSIONS): Checked {
   const place = shippedFile(at.world, at.version)
-  const parsed = Shipped.safeParse(file)
+  const parsed = AsShipped.safeParse(file)
   if (!parsed.success) {
     return {
       ok: false,
       problems: sentencesOf(parsed.error, file, { whole: place, part: path => `${place}: "${path}"`, unknown: path => `${place} has no part called "${path}".` }),
     }
   }
+  const converted = convert(parsed.data.record, conversions)
+  if (!converted.ok) return { ok: false, problems: converted.problems.map(problem => `${place}: ${problem}`) }
   const found: string[] = []
-  const { world, version, record } = parsed.data
+  const { world, version } = parsed.data
+  const { record } = converted
   if (world !== at.world || version !== at.version) found.push(`${place} holds ${world} v${version}: a shipped version lies at the place its world and number give.`)
   if (record.world !== world) found.push(`${place} holds a record of the world "${record.world}", not "${world}".`)
   found.push(...check(record, library).problems)

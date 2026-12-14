@@ -26,7 +26,8 @@ What swatch lists, at `/cli/<item id>`: a section for each kind of item (what ea
 The garden's door, for a person and for Hyperbase's gate (D-049). An agent may only do what the
 garden declares (D-005), and this is where it declares it. M0 does one job with it: giving a thread component its
 variations as controls (D-045, D-048), and checking the work. The World Building Lab adds a second: an agent's way into
-a world, through brgv.io's server (W-026, W-031; "World commands" below).
+a world, through brgv.io's server (W-026, W-031; "World commands" below), and shipping a world version to brgv.io as a
+pull request ("Shipping a world" below).
 
 Run it from the repository's top. Node 22 runs it as it is: no build step.
 
@@ -40,11 +41,13 @@ pnpm brgv demo write thread toggle < toggle.tsx       # give Toggle a demo that 
 pnpm brgv check thread                            # check it all
 pnpm brgv check web                               # an app: its roles, and the design rules on the lines its branch changes
 pnpm brgv check me --all-lines                    # the design rules on every line, for an audit
+pnpm brgv check world                             # the shipped worlds: their files, and their stills drawn again
 pnpm brgv world open dunes                        # a draft of a world, from its newest round on brgv.io's server
 pnpm brgv world set dunes terrain.0.settings.dunes.height 30   # change it, held to @brgv/world's check
 pnpm brgv world still dunes --view top            # the server draws it on the Mac mini's GPU; the PNG is saved here
 pnpm brgv world still dunes --view element dunes --stage crests
 pnpm brgv world round save dunes                  # send it as a round, under the agent's own name
+pnpm brgv world ship dunes 1                      # open the pull request that ships dunes v1 to brgv.io
 ```
 
 `pnpm -s brgv …` leaves out pnpm's own first lines, for piping. The gate runs `pnpm exec brgv …`, which prints none.
@@ -78,21 +81,23 @@ Hyperbase's.
 | `item show <package> <id>` | One item: what it is, its choices now in the form `item choices` takes, its docs (each part's real props, their types, values and defaults), and for a component its demo's code | nothing | yes |
 | `item choices <package> <component>` | Replaces a component's choices with the ones given on stdin. `{}` removes them | its line in `packages/thread/src/components.ts` | yes: the same choices again change nothing |
 | `demo write <package> <component>` | Replaces the component's demo with the text given on stdin, then remakes `docs.json`. When the component has choices and its demo drops its Playground, it takes the Playground's line out of `PLAYGROUNDS` | `packages/thread/src/demos/<component>.tsx`, that one line of `packages/thread/src/demos/index.ts`, `packages/thread/src/docs.json` | yes: the same text again changes nothing |
-| `check <package> [--all-lines]` | The package's checks, in order. Every package: roles (each package of the workspace declares its role) and design (the design rules below). thread then: docs, contract, props, demos, tests, typecheck. It takes thread and every `app` package (`web`, `me`, `lab`, `control-center`, `server`). Pass or fail, a sentence for each problem | nothing | yes |
+| `check <package> [--all-lines]` | The package's checks, in order. Every package: roles (each package of the workspace declares its role). thread and the apps: design (the design rules below). thread then: docs, contract, props, demos, tests, typecheck. world: shipped and pictures, the world versions shipped to brgv.io ("Shipping a world"). It takes thread, world and every `app` package (`web`, `me`, `lab`, `control-center`, `server`). Pass or fail, a sentence for each problem | nothing | yes |
 | `world open <world> [<round>]` | Starts a draft of the world from one of its rounds on brgv.io's server, the newest unless one is given, and notes which. Never replaces a draft with changes not saved | `.brgv/worlds/<world>.json` | yes: the same round again changes nothing |
 | `world set <world> <path> <value>` | Changes one value of the draft by its path in the record, held to `@brgv/world`'s check; nothing is written when it fails | `.brgv/worlds/<world>.json` | yes: the same value again changes nothing |
 | `world still <world> [--view top \| --view element <element> --stage <stage>]` | Has the server draw the draft, with its renderer on the Mac mini's GPU, and saves the PNG, with the renderer's numbers | `.brgv/stills/<world>-<view>-<picture>.png` | yes: it only draws, and the server draws the same once |
 | `world round save <world> [<name>]` | Sends the draft as a round, under the agent's name, with an id it chose and kept first; then saves the round's still | `.brgv/worlds/<world>.json`, `.brgv/stills/…` | yes: a retry sends the same round |
+| `world ship <world> <version>` | Opens the pull request that ships a world version Bhargav made to brgv.io, once `check world` passes with it, and tells the server it is shipping. It never merges | `packages/world/shipped/<world>/v<N>.json` and `.png`, on a branch of its own, never in the checkout it is run from | yes: it finds what an earlier run did by its branch |
 
-Every function is at level **allowed** (D-035). What each needs (memory, disk, time, a checkout) is in the declaration,
+Every function is at level **allowed** (D-035), but `world ship`, which is **ask first** (D-013): its pull request puts
+the world on the public repository before Bhargav merges it. What each needs (memory, disk, time, a checkout) is in the declaration,
 measured on Bhargav's Mac and given room. The declaration also says which functions of brgv.io's server each one calls
 (`calls`): the server is where the world commands read and write, besides their files (W-010).
 
 ## World commands
 
 An agent works on a world the way the lab does, through brgv.io's server, never its database (W-009): it reads
-rounds, has stills drawn, and saves rounds. Those are all the world commands do; making a world, its Brief, archiving
-it and making a version are Bhargav's, in the lab (W-031), and the server refuses an agent that tries.
+rounds, has stills drawn, and saves rounds, and it ships a version once Bhargav has made it. Making a world, its Brief,
+archiving it and making a version are Bhargav's, in the lab (W-031), and the server refuses an agent that tries.
 
 - **The draft** is `.brgv/worlds/<world>.json` in the checkout: the record being changed, the record of the round it
   started from, and that round's id (W-026). The folder holds a `.gitignore` of its own, made with it, so git ignores it
@@ -117,6 +122,53 @@ Who and where come from the environment:
 |---|---|---|
 | `BRGV_CALLER` | The agent's own name, sent with every call. It may not be Bhargav | `Claude Code` |
 | `BRGV_SERVER` | brgv.io's server | `http://localhost:3300`, the Mac mini's |
+
+## Shipping a world
+
+A world version is what Bhargav made in the lab, with "Make this vN" on a round. Shipping it puts it in git, where
+brgv.io draws it from (W-011): `packages/world/shipped/<world>/v<N>.json`, its record with the world's name and
+description, and `v<N>.png` beside it, its top-view still as brgv.io's still renderer drew it (W-018). Its element
+versions are named in the record, by id and number; their code stays in motifs, and the site loads only the drawings a
+record names. `world ship <world> <N>` does it as a pull request, which Bhargav reads and merges (W-022):
+
+1. It reads the version from brgv.io's server (`versions_list`). One already shipped is left as it is.
+2. It asks GitHub, with `gh`, for the pull requests of the version's branch, `ship/<world>-v<N>`. Only one from
+   brgv.io's own repository into `main` counts: the repository is public, and anyone can open one from a fork on a
+   branch of the same name. A merged one marks the version shipped once its file is on `main`; an open one is the one
+   it is shipping in, and none is opened twice. One closed without merging, or merged and then taken back off `main`,
+   leaves it not shipped, and a new one is opened.
+3. It reads the world's name and description (`worlds_show`), the round's record (`rounds_show`) and the still the
+   server's renderer draws of it from the top (`world_still`), and holds the file to `@brgv/world`'s check.
+4. It fetches main from origin and makes a checkout of its own from it in a temporary folder (a git worktree), writes
+   the two files there, installs it (`pnpm install --frozen-lockfile`) and runs `brgv check world` in it. When that
+   fails, nothing is pushed.
+5. It commits "Ship <name> v<N>", pushes the branch over only what it saw there (`--force-with-lease`), opens the
+   pull request into main (`gh pr create`) and tells the server the version is shipping, with its link
+   (`versions_shipping`). It takes its checkout away.
+
+The checkout it is run from is never changed. A run that stops partway says what it did and what is left, and running it
+again finishes: a branch pushed with no pull request gets one, a pull request the server was not told about is told.
+Once Bhargav merges, `world ship` again marks the version shipped. It needs `gh`, signed in to GitHub, and the Mac's
+GPU for `check world`.
+
+`check world` holds what is shipped:
+
+- **shipped** reads every file in the shipped folder, with no GPU, so it runs anywhere: a folder for each world named
+  by its id, and in it `v<N>.json`, each with its `v<N>.png`. Each file is held to `@brgv/world`'s `checkShipped`: its
+  place, its shape, and its record, taken from the format it shipped in to today's and checked against motifs'
+  library, so a version naming an element version the code does not carry fails (W-032). It lists the element versions
+  that can be pruned: those that are not their element's latest and that no shipped world uses (W-021). That is a flag,
+  not a failure.
+- **pictures** draws each shipped version again and compares it with its still (W-016), the way the still renderer drew
+  it: the lab's drawing page, built from this checkout, in the Playwright headless shell on the Mac's GPU, at the
+  still's own size, on the GPU interface the page picks (WebGPU on the Mac mini). A pixel counts as the same when no
+  channel is more than 1/255 off, and at most 100 may not: the same record has drawn the same picture, or one a pixel
+  off, run after run, and a real change moves hundreds of thousands. A picture that differs is kept in a temporary
+  folder, named in the sentence. It needs the Mac, not CI: there it fails, saying so. With nothing shipped, it draws
+  nothing.
+
+CI runs neither: its tests hold the checkout's own shipped folder to **shipped** (`test/shipped.test.mjs`), and the
+pictures are drawn on the Mac, before a pull request that changes loom, motifs or world merges.
 
 ## Arguments and answers
 
@@ -234,7 +286,9 @@ its file and line, its reason, the rules it passes, and whether the branch adds 
 | `src/design.ts` | D-056's design rules and the escape mark: what thread holds code to, and the sentence for each failure |
 | `src/changed.ts` | The lines a branch changes since main, from git |
 | `src/text.ts` | An answer as a person reads it |
-| `src/commands/*.ts` | What reads and writes the checkout; `world.ts` the world commands, and their drafts |
+| `src/commands/*.ts` | What reads and writes the checkout; `world.ts` the world commands, and their drafts; `ship.ts` shipping a world |
+| `src/shipped.ts` | The shipped folder as `check world` reads it, and the element versions that can be pruned |
+| `src/pictures.ts` | The picture check: each shipped still drawn again on the Mac's GPU, and compared |
 | `src/server.ts` | brgv.io's server, as the world commands call it: the menu in `@brgv/api`, under the caller's name |
 | `src/package.ts` | The command as swatch shows it (D-050) |
 | `src/roles.ts` | Each package's role, read from its package.json, and the role that holds a file (Node only) |
@@ -268,6 +322,9 @@ no role, or a README that does not open with its package.json description and sa
 `pnpm --filter @brgv/cli test`. The commands that write run on a copy of thread in a temporary folder (`BRGV_ROOT`), so
 the real one is never touched. The world commands run on an empty folder, against a stand-in for brgv.io's server that
 answers as the menu says (`test/world.test.mjs`): opening, setting, drawing, saving, a retry after a lost answer, and
-each refusal. `test/app.test.mjs` holds the app's parts to what they promise: the wheel's motion, the
+each refusal. `world ship` runs on a checkout in a temporary folder whose origin is a bare repository beside it, with
+stand-ins for `gh` and the server, so nothing reaches GitHub (`test/ship.test.mjs`): the pull request and what it
+changes, a second run, a server not told, a check that fails, a pull request gh could not open, merged, closed, and
+each refusal. `test/shipped.test.mjs` holds the shipped folder's check, pruning and the comparison of two pictures. `test/app.test.mjs` holds the app's parts to what they promise: the wheel's motion, the
 tree of commands and values, picking and running, the change shown, the logo and a command's page. What the app draws
 as a whole is checked by eye, in a terminal.

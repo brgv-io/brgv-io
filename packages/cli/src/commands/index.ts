@@ -4,6 +4,7 @@ import { check } from './check.ts'
 import { choices } from './choices.ts'
 import { demoWrite } from './demo.ts'
 import { list, show } from './item.ts'
+import { ship } from './ship.ts'
 import { open, roundSave, set, worldStill } from './world.ts'
 
 /** What every command answers: whether it worked, and when it did not, why, in sentences. */
@@ -22,4 +23,5 @@ export const HANDLERS: Record<FunctionName, Handler> = {
   world_set: set,
   world_still: worldStill,
   world_round_save: roundSave,
+  world_ship: ship,
 }
