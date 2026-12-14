@@ -71,3 +71,10 @@ export function frameMeter() {
 /** A reading in one line, for a terminal. */
 export const lineOf = ({ seconds, average, worst, longest, refresh }: Reading, backend: string) =>
   `${Math.round(seconds)} s, ${average.toFixed(1)} average, ${worst ?? '–'} worst second, ${Math.round(longest)} ms longest frame, ${Math.round(refresh)} Hz, ${backend}`
+
+/** A count of triangles, as the Check line and a round say it: "207 k triangles", "1.2 M triangles". */
+export function trianglesOf(count: number): string {
+  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1).replace(/\.0$/, '')} M triangles`
+  if (count >= 1000) return `${Math.round(count / 1000)} k triangles`
+  return `${count} triangles`
+}

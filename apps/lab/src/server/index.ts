@@ -7,4 +7,4 @@ export const ADDRESS = (import.meta.env.VITE_BRGV_SERVER as string | undefined) 
 
 export const call = clientOf(http(ADDRESS))
 
-export { isUnreachable, type Answered } from './client.ts'
+export { isUnreachable, PICTURE_WAIT, type Answered } from './client.ts'

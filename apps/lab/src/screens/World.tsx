@@ -1,8 +1,9 @@
 /* A world's page: the Workbench mirrored, its column at the left and the frame at the right. The column leads with the
-   title row (the way back, undo and redo, and the rounds, which come next) and the world's five steps, of which Brief
-   and Terrain are built; then the step's own column. The frame shows the Brief's board, or Terrain drawn. */
+   title row (the way back, undo and redo, Rounds and Save round) and the world's five steps, of which Brief and
+   Terrain are built; then what went wrong, if anything did (a newer round, the server out of reach), and the step's own
+   column. The frame shows the Brief's board, or Terrain drawn. */
 import { useCallback, useEffect, useState } from 'react'
-import { Redo2, Undo2 } from 'lucide-react'
+import { History, Redo2, Undo2 } from 'lucide-react'
 import { add, remove } from '@brgv/api/references'
 import { World, show, type SavedBrief } from '@brgv/api/worlds'
 import { STEPS, type StepName } from '@brgv/world'
@@ -11,6 +12,7 @@ import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbP
 import { Button } from '@brgv/thread/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@brgv/thread/ui/empty'
 import { Skeleton } from '@brgv/thread/ui/skeleton'
+import { Spinner } from '@brgv/thread/ui/spinner'
 import { Stepper } from '@brgv/thread/ui/stepper'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@brgv/thread/ui/tooltip'
 import { Workbench } from '@brgv/thread/ui/workbench'
@@ -20,8 +22,12 @@ import { WorldView } from '../frame/WorldView.tsx'
 import { versionOf } from '../library/index.ts'
 import { pictureOf } from '../pictures.ts'
 import { go, hashOf, type Route } from '../route.ts'
-import { call, isUnreachable } from '../server/index.ts'
+import { call, isUnreachable, PICTURE_WAIT } from '../server/index.ts'
 import { timeOf } from '../when.ts'
+import { saveRound } from '../rounds/actions.ts'
+import { startDraft, useRounds } from '../rounds/index.ts'
+import { NewerRound } from '../rounds/NewerRound.tsx'
+import { RoundsSheet } from '../rounds/RoundsSheet.tsx'
 import { BriefColumn } from './Brief.tsx'
 import { ElementColumn, FIRST_VIEW, pickedIn, type ElementView } from './Element.tsx'
 import { labelIn, TerrainColumn } from './Terrain.tsx'
@@ -60,13 +66,16 @@ export function WorldPage({ route }: { route: Extract<Route, { page: 'world' }> 
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' })
   useEffect(() => {
     let gone = false
-    call(show, { world: route.world }).then(answer => {
+    call(show, { world: route.world }).then(async answer => {
       if (gone) return
       if (answer.ok) {
         keep(answer.world)
-        return setLoaded({ state: 'open', world: answer.world })
+        await startDraft(answer.world.id)
+        return void (!gone && setLoaded({ state: 'open', world: answer.world }))
       }
       const last = isUnreachable(answer) ? kept(route.world) : null
+      if (last) await startDraft(last.world.id)
+      if (gone) return
       setLoaded(last ? { state: 'open', world: last.world, offline: last.at } : { state: 'refused', problems: isUnreachable(answer) ? ["Can't reach brgv.io's server, and this world has not been opened on this device before."] : answer.problems })
     })
     return () => void (gone = true)
@@ -97,6 +106,9 @@ export function WorldPage({ route }: { route: Extract<Route, { page: 'world' }> 
 function Opened({ world, offline, route }: { world: World; offline?: string; route: Extract<Route, { page: 'world' }> }) {
   const [brief, setBrief] = useState<SavedBrief>(world.brief)
   const draft = useDraft(world.id)
+  const { rounds, state: roundsState, newer } = useRounds(world.id)
+  const [sheet, setSheet] = useState(false)
+  const [triangles, setTriangles] = useState<number | null>(null)
   const [views, setViews] = useState<Record<number, ElementView>>({})
   const [adding, setAdding] = useState(0)
   const [pictureProblems, setPictureProblems] = useState<string[]>([])
@@ -113,7 +125,7 @@ function Opened({ world, offline, route }: { world: World; offline?: string; rou
     setAdding(n => n + files.length)
     for (const file of files) {
       const read = await pictureOf(file)
-      const answer = read.ok ? await call(add, { world: world.id, picture: read.picture }) : null
+      const answer = read.ok ? await call(add, { world: world.id, picture: read.picture }, PICTURE_WAIT) : null
       if (!read.ok) setPictureProblems(now => [...now, read.problem])
       else if (answer && !answer.ok) setPictureProblems(now => [...now, `${file.name} wasn't added: ${answer.problems.join(' ')}`])
       else if (answer?.ok) onBrief(answer.brief)
@@ -147,27 +159,40 @@ function Opened({ world, offline, route }: { world: World; offline?: string; rou
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           <Button variant="ghost" size="icon-sm" aria-label="Undo" disabled={!draft.canUndo} onClick={draft.undo}><Undo2 /></Button>
           <Button variant="ghost" size="icon-sm" aria-label="Redo" disabled={!draft.canRedo} onClick={draft.redo}><Redo2 /></Button>
+          <Button variant="outline" size="sm" aria-label={newer ? 'Rounds, with a newer round' : 'Rounds'} onClick={() => setSheet(true)}>
+            <History data-icon="inline-start" />
+            Rounds
+            <Dot shown={!!newer} />
+          </Button>
           <Tooltip>
             <TooltipTrigger asChild>
-              <span tabIndex={0} className="flex gap-1">
-                <Button variant="outline" size="sm" disabled>Rounds</Button>
-                <Button size="sm" disabled>Save round</Button>
+              <span tabIndex={draft.changed ? -1 : 0} className="flex">
+                <Button size="sm" aria-label={draft.changed ? 'Save round, with changes no round holds' : 'Save round'} disabled={!draft.changed || roundsState.busy !== null} onClick={() => void saveRound(rounds)}>
+                  {roundsState.busy === 'saving' && <Spinner data-icon="inline-start" />}
+                  {roundsState.busy === 'saving' ? 'Saving…' : 'Save round'}
+                  {roundsState.busy !== 'saving' && <Dot shown={draft.changed} />}
+                </Button>
               </span>
             </TooltipTrigger>
-            <TooltipContent>Saving rounds comes in the lab's next part. Until then the draft is kept on this device.</TooltipContent>
+            <TooltipContent>
+              {draft.changed
+                ? 'Keeps the whole world as a round, named from what changed, with a still and this device’s Check numbers.'
+                : draft.base ? `Nothing to save: the draft is as “${draft.base.name}” left it.` : 'Nothing to save yet: add an element to Terrain first.'}
+            </TooltipContent>
           </Tooltip>
         </div>
       </div>
       <Stepper steps={STEP_LIST} at={STEPS.findIndex(each => each.value === step)} onStep={at => goStep(STEPS[at]!.value)} dense soon={SOON} />
-      {offline && (
+      {(offline || roundsState.reachable === false) && (
         <Alert>
           <AlertTitle>Can't reach brgv.io's server</AlertTitle>
-          <AlertDescription>{`This is the world as of ${timeOf(offline)}. Terrain keeps working and its draft is kept on this device; the Brief is saved when the server is back.`}</AlertDescription>
+          <AlertDescription>{`${offline ? `This is the world as of ${timeOf(offline)}. ` : ''}Terrain keeps working and its draft is kept on this device. Saving a round waits until the server is back; the Brief is saved when it is.`}</AlertDescription>
         </Alert>
       )}
+      {newer && <NewerRound rounds={rounds} newer={newer} changed={draft.changed} busy={roundsState.busy !== null} />}
       {draft.problems && (
         <Alert variant="destructive">
           <AlertTitle>The draft on this device can't be read</AlertTitle>
@@ -205,19 +230,19 @@ function Opened({ world, offline, route }: { world: World; offline?: string; rou
       />
     )
     frame = (
-      <Frame title={[brief.name, 'Terrain', label, version?.stages[stage]!.title].filter(Boolean).join(' · ')} drawing={DRAWING}>
+      <Frame title={[brief.name, 'Terrain', label, version?.stages[stage]!.title].filter(Boolean).join(' · ')} drawing={DRAWING} triangles={version ? triangles : null}>
         {version ? (
           // At its last stage the element is seen in the whole of Terrain; before that, by itself, made that far.
-          <WorldView record={draft.record} shown={{ at: element, stage: version.stages[stage]!.value }} {...(picked !== undefined ? { picked } : {})} label={`${label}, at its ${version.stages[stage]!.title} stage`} />
+          <WorldView record={draft.record} shown={{ at: element, stage: version.stages[stage]!.value }} {...(picked !== undefined ? { picked } : {})} label={`${label}, at its ${version.stages[stage]!.title} stage`} onTriangles={setTriangles} />
         ) : null}
       </Frame>
     )
   } else {
     column = <TerrainColumn record={draft.record} change={draft.change} onOpen={open} onRemoved={() => setViews({})} />
     frame = (
-      <Frame title={`${brief.name} · Terrain`} drawing={DRAWING}>
+      <Frame title={`${brief.name} · Terrain`} drawing={DRAWING} triangles={draft.record.terrain.length > 0 ? triangles : null}>
         {draft.record.terrain.length > 0 ? (
-          <WorldView record={draft.record} label={`${brief.name}'s Terrain`} />
+          <WorldView record={draft.record} label={`${brief.name}'s Terrain`} onTriangles={setTriangles} />
         ) : (
           <Empty className="size-full">
             <EmptyHeader>
@@ -231,13 +256,22 @@ function Opened({ world, offline, route }: { world: World; offline?: string; rou
   }
 
   return (
-    <Workbench side="right" lead={lead} controls={column}>
-      {frame}
-    </Workbench>
+    <>
+      <Workbench side="right" lead={lead} controls={column}>
+        {frame}
+      </Workbench>
+      <RoundsSheet name={brief.name} rounds={rounds} state={roundsState} open={sheet} onOpenChange={setSheet} />
+    </>
   )
 }
 
 /** ⌘Z and ⇧⌘Z undo and redo the draft, except while typing, where they undo the typing. */
+/** The dot on Rounds (a newer round) and on Save round (changes no round holds). Its room is kept when it is hidden,
+ * so the title row doesn't move as it comes and goes. */
+function Dot({ shown }: { shown: boolean }) {
+  return <span aria-hidden className={shown ? 'size-1.5 rounded-full bg-current' : 'invisible size-1.5'} />
+}
+
 function useUndoKeys(draft: DraftOf) {
   const { undo, redo } = draft
   useEffect(() => {
