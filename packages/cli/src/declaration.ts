@@ -2,6 +2,8 @@
    and what it needs. `brgv capabilities --json` prints it as the garden's declaration (D-028), and swatch draws it
    (`./package.ts`). Nothing here reads a file, so it runs in a browser as well as in Node. */
 import { z } from 'zod'
+import { ROUND_NAME_MOST, RoundId } from '@brgv/api/rounds'
+import { SOME_WORDS, WorldId } from '@brgv/world'
 import cli from '../package.json' with { type: 'json' }
 
 /** The packages the command works on, by short name. Only thread has components and demos so far. */
@@ -25,6 +27,15 @@ export const ID = /^[a-z0-9]+(-[a-z0-9]+)*(\/[a-z0-9]+(-[a-z0-9]+)*)*$/
 export const KEY = /^[a-z][a-zA-Z0-9]*$/
 /** The most a demo file may hold, in bytes. */
 export const MOST = 64 * 1024
+
+/** Where in a world's record a value is: its parts' names and places, counted from 0, split by dots. */
+export const RECORD_PATH = /^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$/
+/** Where a world's draft is, from the repository's top: git ignores the folder. */
+export const DRAFTS = '.brgv/worlds'
+/** Where the world commands save stills, from the repository's top. */
+export const STILLS = '.brgv/stills'
+/** The views `world still` draws: from the top, or one element at one of its stages. */
+export const VIEWS = ['top', 'element'] as const
 
 const unique = (options: readonly string[]) => new Set(options).size === options.length
 
@@ -86,15 +97,16 @@ export interface Fn<Args extends z.ZodObject = z.ZodObject> {
   /** The words that run it: `brgv item choices`. */
   readonly command: readonly string[]
   /** What kind of thing it does, which swatch lists it under. */
-  readonly group: 'Read' | 'Write' | 'Check'
+  readonly group: 'Read' | 'Write' | 'Check' | 'World'
   readonly description: string
   readonly args: Args
   /** The arguments a person may give as words, in order. */
   readonly words: readonly (keyof z.infer<Args> & string)[]
   /** The argument a person may give on stdin instead: as JSON, or as the text itself. */
   readonly stdin?: { readonly arg: keyof z.infer<Args> & string; readonly as: 'json' | 'text' }
-  /** Flags a person may give instead of an argument, each setting one argument to one value. */
-  readonly flags?: Readonly<Record<string, { readonly arg: keyof z.infer<Args> & string; readonly value: string; readonly says: string }>>
+  /** Flags a person may give instead of an argument. One with a `value` sets its argument to that value; one without
+   * takes the word after it, as `--view top` does. */
+  readonly flags?: Readonly<Record<string, { readonly arg: keyof z.infer<Args> & string; readonly value?: string; readonly says: string }>>
   readonly safeToRepeat: boolean
   /** Why calling it twice is harmless (D-022). */
   readonly repeat: string
@@ -102,9 +114,15 @@ export interface Fn<Args extends z.ZodObject = z.ZodObject> {
   readonly needs: Needs
   /** The files it may change, from the repository's top. */
   readonly writes: readonly string[]
+  /** The functions of brgv.io's server it calls, by their names on its menu (`@brgv/api`): the server is where else it
+   * reads and writes (W-010). */
+  readonly calls?: readonly string[]
 }
 
 const fn = <Args extends z.ZodObject>(f: Fn<Args>) => f
+
+/** A world, by its id. */
+const world = () => WorldId.meta({ description: "The world, by its id on brgv.io's server, such as dunes." })
 
 export const FUNCTIONS = [
   fn({
@@ -182,6 +200,91 @@ export const FUNCTIONS = [
     needs: { memoryMb: 2048, diskMb: 0, seconds: 60, checkout: true },
     writes: [],
   }),
+  fn({
+    name: 'world_open',
+    command: ['world', 'open'],
+    group: 'World',
+    description: `Starts a draft of a world from one of its rounds on brgv.io's server: the newest, unless a round is given. The draft is ${DRAFTS}/<world>.json in the checkout, which git ignores, and it notes the round it started from (W-026). A world with no round yet starts from an empty record. It never replaces a draft with changes not saved as a round.`,
+    args: z.strictObject({
+      world: world(),
+      round: RoundId.optional().meta({ description: 'The round to start from, by its id, as brgv.io\'s server lists them: the newest when it is not given.' }),
+    }),
+    words: ['world', 'round'],
+    safeToRepeat: true,
+    repeat: 'Opening the same round again writes the same draft, and a draft with changes not saved is never replaced.',
+    level: 'allowed',
+    needs: { memoryMb: 256, diskMb: 1, seconds: 10, checkout: true },
+    writes: [`${DRAFTS}/<world>.json`],
+    calls: ['rounds_list', 'rounds_show'],
+  }),
+  fn({
+    name: 'world_set',
+    command: ['world', 'set'],
+    group: 'World',
+    description: "Changes one value in a world's draft, by its path in the record, places counted from 0: a setting, such as terrain.0.settings.dunes.height, or any other part, such as terrain.2 for an element added at the end. By hand, the value is read as JSON when it can be (12, true, \"gold\"), and as text when not; given as JSON, it is taken as it is. The changed record is held to @brgv/world's check with motifs' library, and when it fails nothing is written and the answer is the check's sentences.",
+    args: z.strictObject({
+      world: world(),
+      path: z.string({ error: 'must be a path in the record.' }).regex(RECORD_PATH, { error: 'must be a path in the record: names and places split by dots, such as terrain.0.settings.dunes.height.' })
+        .meta({ description: 'Where the value goes in the record: names and places, counted from 0, split by dots, such as terrain.0.settings.dunes.height.' }),
+      value: z.json({ error: 'must be a value: a number, words, true or false, a list or an object.' }).meta({ description: 'The new value. By hand it is a word, read as JSON when it can be: 12 is a number, "12" is text.' }),
+    }),
+    words: ['world', 'path', 'value'],
+    safeToRepeat: true,
+    repeat: 'The same value again changes nothing.',
+    level: 'allowed',
+    needs: { memoryMb: 256, diskMb: 1, seconds: 5, checkout: true },
+    writes: [`${DRAFTS}/<world>.json`],
+  }),
+  fn({
+    name: 'world_still',
+    command: ['world', 'still'],
+    group: 'World',
+    description: `Draws a world's draft on brgv.io's server, with its one renderer, on the Mac mini's GPU (W-029): from the top, or one element at one of its stages. It saves the picture as a PNG in ${STILLS} and answers where, with what the renderer measured: triangles, how long the land took to build, and how long a frame takes. The same draft seen the same way is drawn once; after that the server answers with the same picture.`,
+    args: z.strictObject({
+      world: world(),
+      view: z.enum(VIEWS, { error: `must be one of: ${VIEWS.join(', ')}.` }).optional().meta({ description: 'From where: top, the default, or element, one element at one of its stages. By hand, --view.' }),
+      element: z.string({ error: 'must be an element\'s id or its place.' }).regex(/^([a-z0-9]+(-[a-z0-9]+)*|\d+)$/, { error: 'must be an element\'s id, such as dunes, or its place in Terrain, counted from 0.' }).optional()
+        .meta({ description: 'For the element view: the element, by its id, such as dunes, or by its place in Terrain, counted from 0.' }),
+      stage: z.string({ error: 'must be a stage\'s name.' }).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, { error: 'must be a stage\'s name, such as crests.' }).optional()
+        .meta({ description: 'For the element view: the stage it is drawn at, such as crests. By hand, --stage.' }),
+    }).superRefine((args, ctx) => {
+      if (args.view === 'element') {
+        if (args.element === undefined) ctx.addIssue({ code: 'custom', path: ['element'], message: "must be given for the element view: the element's id, such as dunes, or its place, counted from 0." })
+        if (args.stage === undefined) ctx.addIssue({ code: 'custom', path: ['stage'], message: 'must be given for the element view: the stage to draw it at, such as crests.' })
+      } else {
+        for (const key of ['element', 'stage'] as const) if (args[key] !== undefined) ctx.addIssue({ code: 'custom', path: [key], message: 'is for the element view only: give --view element too.' })
+      }
+    }),
+    words: ['world', 'element'],
+    flags: {
+      '--view': { arg: 'view', says: 'From where: top, or element and the element after it.' },
+      '--stage': { arg: 'stage', says: 'For the element view: the stage it is drawn at.' },
+    },
+    safeToRepeat: true,
+    repeat: 'It only draws: the same draft seen the same way gives the same picture, which the server draws once.',
+    level: 'allowed',
+    needs: { memoryMb: 256, diskMb: 20, seconds: 90, checkout: true },
+    writes: [`${STILLS}/<world>-<view>-<picture>.png`],
+    calls: ['world_still'],
+  }),
+  fn({
+    name: 'world_round_save',
+    command: ['world', 'round', 'save'],
+    group: 'World',
+    description: `Saves a world's draft on brgv.io's server as a new round, under the caller's name (BRGV_CALLER, or Claude Code), from the round the draft started from. Its id is chosen and kept in the draft before it is sent, so a retry sends the same round and never makes two (W-032). Its name is the one given, or one made from what changed, such as "Dunes · Blobs". The server checks the record again; then the round's top-view still is drawn and saved in ${STILLS}, and the round is saved even when the still cannot be drawn yet. A draft with nothing changed since its round is not saved again.`,
+    args: z.strictObject({
+      world: world(),
+      name: z.string({ error: 'must be words.' }).trim().min(1, { error: 'must not be empty.' }).max(ROUND_NAME_MOST, { error: `must be at most ${ROUND_NAME_MOST} characters.` }).regex(SOME_WORDS, { error: 'must not be empty.' }).optional()
+        .meta({ description: 'The round\'s name: made from what changed when it is not given, such as "Dunes · Blobs".' }),
+    }),
+    words: ['world', 'name'],
+    safeToRepeat: true,
+    repeat: 'A retry sends the same id, and the server answers with the round it saved the first time; a draft saved already is not saved again.',
+    level: 'allowed',
+    needs: { memoryMb: 256, diskMb: 20, seconds: 90, checkout: true },
+    writes: [`${DRAFTS}/<world>.json`, `${STILLS}/<world>-top-<picture>.png`],
+    calls: ['rounds_save', 'world_still'],
+  }),
 ] as const
 
 export type FunctionName = (typeof FUNCTIONS)[number]['name']
@@ -218,6 +321,7 @@ export function declaration() {
       level: f.level,
       needs: f.needs,
       writes: f.writes,
+      calls: f.calls ?? [],
     })),
     events: [] as string[],
   }
@@ -235,10 +339,17 @@ type Given = Readonly<Record<string, string | undefined>>
 /** The file a person's stdin comes from, as the lines below name it: choices.json, or the demo's own file name. */
 const stdinFile = (f: Fn, args: Given) => (f.stdin?.as === 'json' ? `${f.stdin.arg}.json` : `${args.component ?? f.stdin?.arg}.tsx`)
 
-/** The line a person types at the repository's top: the arguments as words, and the one stdin takes after `<`. An
- * argument not given stands as `<its name>`. */
-export const byHand = (f: Fn, args: Given) =>
-  ['pnpm brgv', ...f.command, ...f.words.map(word => args[word] ?? `<${word}>`), ...Object.entries(f.flags ?? {}).filter(([, flag]) => args[flag.arg] === flag.value).map(([name]) => name)].join(' ') + (f.stdin ? ` < ${stdinFile(f, args)}` : '')
+/** The line a person types at the repository's top: the arguments in order, as words and flags, and the one stdin
+ * takes after `<`. A word not given stands as `<its name>`, unless it may be left out. */
+export const byHand = (f: Fn, args: Given) => {
+  const shape = f.args.shape as Record<string, z.ZodType>
+  const flags = Object.entries(f.flags ?? {})
+  const parts = Object.keys(shape).flatMap(key => {
+    if ((f.words as readonly string[]).includes(key)) return args[key] !== undefined ? [args[key]] : shape[key]!.safeParse(undefined).success ? [] : [`<${key}>`]
+    return flags.filter(([, flag]) => flag.arg === key && (flag.value === undefined ? args[key] !== undefined : args[key] === flag.value)).map(([name, flag]) => (flag.value === undefined ? `${name} ${args[key]}` : name))
+  })
+  return ['pnpm brgv', ...f.command, ...parts].join(' ') + (f.stdin ? ` < ${stdinFile(f, args)}` : '')
+}
 
 /** The line the gate runs (D-035): every argument in one JSON object. An argument not given, such as the choices,
  * stands as `<its name>`; one it may leave out, such as check's lines, is left out. */

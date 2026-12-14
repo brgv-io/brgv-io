@@ -334,15 +334,24 @@ importers:
 
   packages/cli:
     dependencies:
+      '@brgv/api':
+        specifier: workspace:*
+        version: link:../api
       '@brgv/item':
         specifier: workspace:*
         version: link:../item
       '@brgv/logo':
         specifier: workspace:*
         version: link:../logo
+      '@brgv/motifs':
+        specifier: workspace:*
+        version: link:../motifs
       '@brgv/thread':
         specifier: workspace:*
         version: link:../thread
+      '@brgv/world':
+        specifier: workspace:*
+        version: link:../world
       ts-morph:
         specifier: 28.0.0
         version: 28.0.0

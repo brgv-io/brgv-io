@@ -32,6 +32,10 @@ function designText(c: Check): string[] {
   ]
 }
 
+/** What the renderer measured, in words. */
+const numbersText = (numbers: { triangles: number; buildMs: number; frameMs: number }) =>
+  `${numbers.triangles.toLocaleString('en')} triangles, built in ${numbers.buildMs} ms, ${numbers.frameMs} ms a frame.`
+
 export function textOf(answer: Answer, name?: string): string {
   if (!answer.ok && !answer.checks) return (answer.problems ?? []).map(p => `✗ ${p}`).join('\n')
   // Each command's answer has its own fields; the command's name says which.
@@ -87,6 +91,32 @@ export function textOf(answer: Answer, name?: string): string {
       ].join('\n')
     case 'demo_write':
       return `${a.changed ? `Wrote ${a.file}` : `${a.file} is already this`}${a.playground === 'removed' ? `; took its Playground out of PLAYGROUNDS in ${a.index}` : ''}; docs.json ${a.docs === 'remade' ? 'remade' : 'unchanged'}.`
+    case 'world_open': {
+      const from = a.from as { id: string; name: string; savedBy: string } | null
+      const round = from ? `round "${from.name}" (${from.id}), saved by ${from.savedBy}` : 'an empty record: it has no round yet'
+      return [
+        a.changed ? `Opened ${a.world} from ${round}, in ${a.file}.` : `${a.file} is already the draft of ${a.world} from ${round}; nothing changed.`,
+        `It uses ${(a.uses as readonly string[]).join(', ') || 'no element yet'}.`,
+        `Change it with brgv world set ${a.world} <path> <value>, and see it with brgv world still ${a.world}.`,
+      ].join('\n')
+    }
+    case 'world_set':
+      return a.changed
+        ? `${a.path}: ${'was' in answer ? JSON.stringify(a.was) : 'nothing'} → ${JSON.stringify(a.now)}, in ${a.file}. The record passes the check.`
+        : `${a.path} is already ${JSON.stringify(a.now)}; nothing changed.`
+    case 'world_still': {
+      const view = a.view as { kind: 'top' } | { kind: 'element'; at: number; stage: string }
+      return [`Drew ${a.world} ${view.kind === 'top' ? 'from the top' : `at place ${view.at}, at its ${view.stage} stage`}: ${a.file}`, `  ${numbersText(a.numbers)}`].join('\n')
+    }
+    case 'world_round_save': {
+      if (!a.saved) return `Nothing in the draft of ${a.world} changed since its round${a.from ? ` (${a.from})` : ''}; nothing was saved.`
+      const round = a.round as { id: string; name: string; savedBy: string; from: string | null }
+      return [
+        `Saved the round "${round.name}" of ${a.world} (${round.id}), as ${round.savedBy}, from ${round.from ? `round ${round.from}` : 'no round'}.`,
+        ...(a.still ? [`Its still: ${a.still}`, `  ${numbersText(a.numbers)}`] : []),
+        ...((a.warnings as readonly string[] | undefined) ?? []).map(w => `! ${w}`),
+      ].join('\n')
+    }
     case 'check': {
       const checks = a.checks as readonly Check[]
       const failed = checks.filter(c => !c.ok).length

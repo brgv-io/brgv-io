@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- brgv.io's still renderer as a launchd agent: it starts when Bhargav logs in to the Mac mini, in his session,
+     where the GPU is, and starts again if it stops. Nothing installs it. To use it, copy it to
+     ~/Library/LaunchAgents/io.brgv.renderer.plist, replace {{node}} with the full path of node (which node),
+     {{checkout}} with the full path of the brgv-io checkout the server runs from, and {{home}} with the home folder,
+     then: launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/io.brgv.renderer.plist
+     To stop it for good: launchctl bootout gui/$(id -u)/io.brgv.renderer, and remove the file. -->
+<plist version="1.0">
+  <dict>
+    <key>Label</key>
+    <string>io.brgv.renderer</string>
+    <key>ProgramArguments</key>
+    <array>
+      <string>{{node}}</string>
+      <string>{{checkout}}/apps/server/renderer/main.ts</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>{{checkout}}</string>
+    <key>LimitLoadToSessionType</key>
+    <string>Aqua</string>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>ThrottleInterval</key>
+    <integer>30</integer>
+    <key>StandardOutPath</key>
+    <string>{{home}}/Library/Logs/brgv-renderer.log</string>
+    <key>StandardErrorPath</key>
+    <string>{{home}}/Library/Logs/brgv-renderer.log</string>
+  </dict>
+</plist>

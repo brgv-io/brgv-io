@@ -19,6 +19,7 @@ import { ReferencesModule } from './modules/references.ts'
 import { RoundsModule } from './modules/rounds.ts'
 import { StatusModule } from './modules/status.ts'
 import { StillsModule } from './modules/stills.ts'
+import { drawPage } from './stills.ts'
 import { VersionsModule } from './modules/versions.ts'
 import { WorldsModule } from './modules/worlds.ts'
 import { STATUS } from './refusal.ts'
@@ -85,6 +86,9 @@ export async function createApp(core: Core, doors: Doors, { quiet = false }: { r
     if (!host || !doors.hosts.includes(host)) return refuse(response, STATUS.wrongHost, `This server does not answer calls addressed to ${host ?? 'no host'}.`)
     next()
   })
+
+  // The lab's drawing page, for the still renderer to open: its built files, and nothing else.
+  app.use('/draw', drawPage(core.stills.folder))
 
   // Browsers may call only from the lab's own pages. The caller's header is not one a page can send without asking
   // first, so a page from anywhere else cannot call at all.

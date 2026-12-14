@@ -29,11 +29,14 @@ type Parsed =
   | { readonly kind: 'call'; readonly fn: Fn; readonly words: readonly string[]; readonly flags: Readonly<Record<string, string>>; readonly object?: Record<string, unknown>; readonly json: boolean }
   | { readonly kind: 'wrong'; readonly problems: readonly string[]; readonly json: boolean }
 
+/** The flags that take the word after them, such as --view top, with what each says. */
+const VALUED = new Map(FUNCTIONS.flatMap(f => Object.entries((f as Fn).flags ?? {}).filter(([, flag]) => flag.value === undefined).map(([name, flag]) => [name, flag.says])))
+
 export function parse(argv: readonly string[]): Parsed {
   let json = false
   let object: Record<string, unknown> | undefined
   const rest: string[] = []
-  const given: string[] = []
+  const given: [string, string | undefined][] = []
   for (let i = 0; i < argv.length; i++) {
     const word = argv[i]
     if (word === '--json') {
@@ -48,13 +51,18 @@ export function parse(argv: readonly string[]): Parsed {
         }
       }
     } else if (word === '--help' || word === '-h') return { kind: 'help', json }
-    else if (word.startsWith('-') && word.length > 1) given.push(word)
+    else if (VALUED.has(word)) {
+      const value = argv[i + 1]
+      if (value === undefined || value.startsWith('--')) return { kind: 'wrong', json, problems: [`${word} needs a word after it. ${VALUED.get(word)}`] }
+      given.push([word, value])
+      i++
+    } else if (word.startsWith('-') && word.length > 1 && !Number.isFinite(Number(word))) given.push([word, undefined])
     else rest.push(word)
   }
   const noFlag = (flag: string, fn?: Fn) => ({ kind: 'wrong' as const, json, problems: [`${fn ? lineOf(fn) : 'brgv'} has no flag ${flag}: it takes ${[...Object.keys(fn?.flags ?? {}), '--json'].join(', ')} and --help.`] })
-  if (rest.length === 0) return given.length ? noFlag(given[0]!) : { kind: 'help', json }
+  if (rest.length === 0) return given.length ? noFlag(given[0]![0]) : { kind: 'help', json }
   if (rest[0] === 'capabilities') {
-    if (given.length) return noFlag(given[0]!)
+    if (given.length) return noFlag(given[0]![0])
     if (rest.length > 1 || object) return { kind: 'wrong', json, problems: ['brgv capabilities takes no arguments.'] }
     return { kind: 'capabilities', json }
   }
@@ -63,10 +71,10 @@ export function parse(argv: readonly string[]): Parsed {
   const words = rest.slice(fn.command.length)
   if (words.length > fn.words.length) return { kind: 'wrong', json, problems: [`${lineOf(fn)} takes ${fn.words.length === 1 ? 'one word' : `${fn.words.length} words`} (${fn.words.join(', ')}), not ${words.length}.`] }
   const flags: Record<string, string> = {}
-  for (const flag of given) {
+  for (const [flag, value] of given) {
     const known = fn.flags?.[flag]
     if (!known) return noFlag(flag, fn)
-    flags[known.arg] = known.value
+    flags[known.arg] = known.value ?? value!
   }
   if (object && (words.length > 0 || given.length > 0)) return { kind: 'wrong', json, problems: ['Give the arguments as words and flags or as one JSON object after --json, not both.'] }
   return { kind: 'call', fn, words, flags, object, json }
@@ -95,8 +103,8 @@ export async function run(argv: readonly string[], io: IO): Promise<Outcome> {
   }
   const wrong = argumentProblems(fn, args)
   if (wrong.length) return done(2, { ok: false, problems: wrong })
-  const handle = HANDLERS[fn.name as FunctionName] as (args: unknown, garden: Garden) => Promise<Answer>
-  const answer = await handle(fn.args.parse(args), io.garden ?? gardenAt())
+  const handle = HANDLERS[fn.name as FunctionName] as (args: unknown, garden: Garden, given: { readonly byHand: boolean }) => Promise<Answer>
+  const answer = await handle(fn.args.parse(args), io.garden ?? gardenAt(), { byHand: !parsed.object })
   return done(answer.ok ? 0 : 1, answer, fn.name)
 }
 
@@ -116,7 +124,13 @@ export function argumentProblems(fn: Fn, args: Record<string, unknown>): string[
   })
 }
 
-const usage = (f: Fn) => [...f.command, ...f.words.map(w => `<${w}>`), ...Object.keys(f.flags ?? {}).map(flag => `[${flag}]`), ...(f.stdin ? [`< ${f.stdin.arg}${f.stdin.as === 'json' ? '.json' : '.tsx'}`] : [])].join(' ')
+const optional = (f: Fn, arg: string) => (f.args.shape as Record<string, z.ZodType>)[arg]!.safeParse(undefined).success
+const usage = (f: Fn) => [
+  ...f.command,
+  ...f.words.map(w => (optional(f, w) ? `[<${w}>]` : `<${w}>`)),
+  ...Object.entries(f.flags ?? {}).map(([name, flag]) => (flag.value === undefined ? `[${name} <${flag.arg}>]` : `[${name}]`)),
+  ...(f.stdin ? [`< ${f.stdin.arg}${f.stdin.as === 'json' ? '.json' : '.tsx'}`] : []),
+].join(' ')
 
 const HELP = [
   "brgv: the garden's door, for a person and for Hyperbase's gate. Every command answers in JSON with --json.",

@@ -7,8 +7,8 @@ import { parse } from '../src/run.ts'
 
 test('the command as swatch shows it keeps the item contract: the declaration and one item per command', () => {
   assert.deepEqual(problems(cli), [])
-  assert.deepEqual(cli.items.map(i => i.id), ['declaration', 'command/item-list', 'command/item-show', 'command/item-choices', 'command/demo-write', 'command/check'])
-  assert.deepEqual(cli.items.map(i => i.group ?? ''), ['', 'Read', 'Read', 'Write', 'Write', 'Check'])
+  assert.deepEqual(cli.items.map(i => i.id), ['declaration', 'command/item-list', 'command/item-show', 'command/item-choices', 'command/demo-write', 'command/check', 'command/world-open', 'command/world-set', 'command/world-still', 'command/world-round-save'])
+  assert.deepEqual(cli.items.map(i => i.group ?? ''), ['', 'Read', 'Read', 'Write', 'Write', 'Check', 'World', 'World', 'World', 'World'])
 })
 
 test("a command's controls are only its arguments that have a list of values", () => {
@@ -20,6 +20,10 @@ test("a command's controls are only its arguments that have a list of values", (
     'command/item-choices': ['args.package', 'args.component'],
     'command/demo-write': ['args.package', 'args.component'],
     'command/check': ['args.package'],
+    'command/world-open': [],
+    'command/world-set': [],
+    'command/world-still': [],
+    'command/world-round-save': [],
   })
   const check = fieldsOf(cli.items.find(i => i.id === 'command/check').controls).find(f => f.path === 'args.package')
   assert.deepEqual(check.options, ['thread', 'web', 'me', 'lab', 'control-center', 'server'], 'check takes the apps as well as thread')
@@ -47,6 +51,11 @@ test("each command's docs give its arguments as props, from the same schema the 
   const check = FUNCTIONS.find(f => f.name === 'check')
   assert.equal(byHand(check, { package: 'me', lines: 'all' }), 'pnpm brgv check me --all-lines')
   assert.equal(byGate(check, { package: 'me', lines: 'all' }), `pnpm exec brgv check --json '{"package":"me","lines":"all"}'`)
+  const still = FUNCTIONS.find(f => f.name === 'world_still')
+  assert.equal(byHand(still, {}), 'pnpm brgv world still <world>')
+  assert.equal(byHand(still, { world: 'dunes', view: 'element', element: 'dunes', stage: 'crests' }), 'pnpm brgv world still dunes --view element dunes --stage crests')
+  assert.deepEqual(parse(byHand(still, { world: 'dunes', view: 'element', element: 'dunes', stage: 'crests' }).split(' ').slice(2)).flags, { view: 'element', stage: 'crests' })
+  assert.equal(docs['command/world-set'].parts[0].props.find(p => p.name === 'value').type, 'JSON')
 })
 
 test("the gate's line, with every argument given, is one the command reads as the same arguments", () => {

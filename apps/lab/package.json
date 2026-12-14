@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite --host localhost --port 3200 --strictPort",
     "build": "vite build",
+    "draw": "vite build --config draw/vite.config.ts",
     "preview": "vite preview --host localhost --port 3200 --strictPort",
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.mjs"

@@ -46,11 +46,12 @@ export function missing(fn: Fn): string[] {
 export const runOf = (fn: Fn) => runs.get(fn.name)
 export const running = () => [...runs.values()].some(r => r.code === undefined)
 
-/** The words a person would type after `brgv`, from what is picked: the words in order, then the flags set. */
+/** The words a person would type after `brgv`, from what is picked: the words in order, then the flags set, each
+ * with its value when it takes one. */
 function argv(fn: Fn): string[] {
   const given = givenFor(fn)
   const words = fn.words.map(word => given[word]!).filter(Boolean)
-  const flags = Object.entries(fn.flags ?? {}).filter(([, f]) => given[f.arg] === f.value).map(([name]) => name)
+  const flags = Object.entries(fn.flags ?? {}).flatMap(([name, f]) => (f.value === undefined ? (given[f.arg] === undefined ? [] : [name, given[f.arg]!]) : given[f.arg] === f.value ? [name] : []))
   return [...fn.command, ...words, ...flags]
 }
 

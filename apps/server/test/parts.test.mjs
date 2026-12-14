@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { hostOf } from '../src/app.ts'
-import { HOSTS, ORIGINS, PORT, readConfig } from '../src/config.ts'
+import { DRAW, HOSTS, ORIGINS, PORT, RENDERER, readConfig } from '../src/config.ts'
 import { FolderPictures, bytesOf, nameOf } from '../src/pictures.ts'
 import { jpeg, png } from './server.mjs'
 
@@ -34,12 +34,17 @@ test('a picture must be the kind it says', () => {
 test('the settings: a database and a picture folder are needed, and the rest have defaults', () => {
   const read = readConfig({ BRGV_DATABASE_URL: 'postgres://brgv:x@brgv-postgres:5432/brgv', BRGV_PICTURES: '/var/lib/brgv/pictures', HOME: '/Users/someone' })
   assert.ok(read.ok)
-  assert.deepEqual(read.config, { databaseUrl: 'postgres://brgv:x@brgv-postgres:5432/brgv', pictures: '/var/lib/brgv/pictures', listen: '127.0.0.1', port: PORT, hosts: HOSTS, origins: ORIGINS })
+  assert.deepEqual(read.config, { databaseUrl: 'postgres://brgv:x@brgv-postgres:5432/brgv', pictures: '/var/lib/brgv/pictures', listen: '127.0.0.1', port: PORT, hosts: HOSTS, origins: ORIGINS, renderer: RENDERER, draw: DRAW, drawPage: `http://127.0.0.1:${PORT}/draw/` })
+  assert.equal(RENDERER, 'http://127.0.0.1:3301')
+  assert.match(DRAW, /\/apps\/lab\/draw\/dist\/$/, "the lab's drawing page, as pnpm --filter lab draw builds it")
   const named = readConfig({ BRGV_DATABASE_URL: 'postgres://a', BRGV_PICTURES: '/p', BRGV_HOSTS: 'Mac-Mini.example.ts.net., other.example.ts.net', BRGV_LISTEN: '0.0.0.0' })
   assert.deepEqual(named.config.hosts, [...HOSTS, 'mac-mini.example.ts.net', 'other.example.ts.net'], 'lower case, with no final dot, as a Host header is read')
   assert.equal(named.config.listen, '0.0.0.0')
   const wrong = readConfig({ BRGV_PICTURES: 'pictures', BRGV_HOSTS: 'mac-mini.example.ts.net:443' })
   assert.deepEqual(wrong, { ok: false, problems: ['The setting BRGV_DATABASE_URL is missing.', 'The setting BRGV_PICTURES must be the picture folder, as a full path.', 'The setting BRGV_HOSTS.0 must be host names, comma separated, such as mac-mini.example.ts.net, with no port.'] })
+  const drawn = readConfig({ BRGV_DATABASE_URL: 'postgres://a', BRGV_PICTURES: '/p', BRGV_PORT: '3390', BRGV_RENDERER: 'http://host.docker.internal:3301' })
+  assert.deepEqual([drawn.config.renderer, drawn.config.drawPage], ['http://host.docker.internal:3301', 'http://127.0.0.1:3390/draw/'], 'the renderer opens the page of the server that asks')
+  assert.deepEqual(readConfig({ BRGV_DATABASE_URL: 'postgres://a', BRGV_PICTURES: '/p', BRGV_DRAW_PAGE: 'https://example.com/draw/' }).problems, ["The setting BRGV_DRAW_PAGE must be where the still renderer opens this server's drawing page, on the Mac's loopback, such as http://127.0.0.1:3300/draw/."])
 })
 
 test('a host is read without its port', () => {

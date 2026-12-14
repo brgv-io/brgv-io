@@ -17,6 +17,7 @@ What swatch lists, at `/cli/<item id>`: a section for each kind of item (what ea
 | `command` › Read | Commands that read the garden and change nothing. |
 | `command` › Write | Commands that change one file of thread, or one line of it. |
 | `command` › Check | Commands that judge a package, pass or fail. |
+| `command` › World | Commands that work on a world: a draft in the checkout, drawn and saved on brgv.io's server. |
 
 <!-- /sections -->
 
@@ -24,7 +25,8 @@ What swatch lists, at `/cli/<item id>`: a section for each kind of item (what ea
 
 The garden's door, for a person and for Hyperbase's gate (D-049). An agent may only do what the
 garden declares (D-005), and this is where it declares it. M0 does one job with it: giving a thread component its
-variations as controls (D-045, D-048), and checking the work.
+variations as controls (D-045, D-048), and checking the work. The World Building Lab adds a second: an agent's way into
+a world, through brgv.io's server (W-026, W-031; "World commands" below).
 
 Run it from the repository's top. Node 22 runs it as it is: no build step.
 
@@ -38,6 +40,11 @@ pnpm brgv demo write thread toggle < toggle.tsx       # give Toggle a demo that 
 pnpm brgv check thread                            # check it all
 pnpm brgv check web                               # an app: its roles, and the design rules on the lines its branch changes
 pnpm brgv check me --all-lines                    # the design rules on every line, for an audit
+pnpm brgv world open dunes                        # a draft of a world, from its newest round on brgv.io's server
+pnpm brgv world set dunes terrain.0.settings.dunes.height 30   # change it, held to @brgv/world's check
+pnpm brgv world still dunes --view top            # the server draws it on the Mac mini's GPU; the PNG is saved here
+pnpm brgv world still dunes --view element dunes --stage crests
+pnpm brgv world round save dunes                  # send it as a round, under the agent's own name
 ```
 
 `pnpm -s brgv …` leaves out pnpm's own first lines, for piping. The gate runs `pnpm exec brgv …`, which prints none.
@@ -72,15 +79,51 @@ Hyperbase's.
 | `item choices <package> <component>` | Replaces a component's choices with the ones given on stdin. `{}` removes them | its line in `packages/thread/src/components.ts` | yes: the same choices again change nothing |
 | `demo write <package> <component>` | Replaces the component's demo with the text given on stdin, then remakes `docs.json`. When the component has choices and its demo drops its Playground, it takes the Playground's line out of `PLAYGROUNDS` | `packages/thread/src/demos/<component>.tsx`, that one line of `packages/thread/src/demos/index.ts`, `packages/thread/src/docs.json` | yes: the same text again changes nothing |
 | `check <package> [--all-lines]` | The package's checks, in order. Every package: roles (each package of the workspace declares its role) and design (the design rules below). thread then: docs, contract, props, demos, tests, typecheck. It takes thread and every `app` package (`web`, `me`, `lab`, `control-center`, `server`). Pass or fail, a sentence for each problem | nothing | yes |
+| `world open <world> [<round>]` | Starts a draft of the world from one of its rounds on brgv.io's server, the newest unless one is given, and notes which. Never replaces a draft with changes not saved | `.brgv/worlds/<world>.json` | yes: the same round again changes nothing |
+| `world set <world> <path> <value>` | Changes one value of the draft by its path in the record, held to `@brgv/world`'s check; nothing is written when it fails | `.brgv/worlds/<world>.json` | yes: the same value again changes nothing |
+| `world still <world> [--view top \| --view element <element> --stage <stage>]` | Has the server draw the draft, with its renderer on the Mac mini's GPU, and saves the PNG, with the renderer's numbers | `.brgv/stills/<world>-<view>-<picture>.png` | yes: it only draws, and the server draws the same once |
+| `world round save <world> [<name>]` | Sends the draft as a round, under the agent's name, with an id it chose and kept first; then saves the round's still | `.brgv/worlds/<world>.json`, `.brgv/stills/…` | yes: a retry sends the same round |
 
 Every function is at level **allowed** (D-035). What each needs (memory, disk, time, a checkout) is in the declaration,
-measured on Bhargav's Mac and given room.
+measured on Bhargav's Mac and given room. The declaration also says which functions of brgv.io's server each one calls
+(`calls`): the server is where the world commands read and write, besides their files (W-010).
+
+## World commands
+
+An agent works on a world the way the lab does, through brgv.io's server, never its database (W-009): it reads
+rounds, has stills drawn, and saves rounds. Those are all the world commands do; making a world, its Brief, archiving
+it and making a version are Bhargav's, in the lab (W-031), and the server refuses an agent that tries.
+
+- **The draft** is `.brgv/worlds/<world>.json` in the checkout: the record being changed, the record of the round it
+  started from, and that round's id (W-026). The folder holds a `.gitignore` of its own, made with it, so git ignores it
+  in every checkout and nothing in it reaches the public repository. Stills are saved beside it, in `.brgv/stills`.
+- **`world set`** takes a path in the record, places counted from 0, as `@brgv/world`'s sentences count them:
+  `terrain.0.settings.dunes.height`, or `terrain.2` for an element added at the end. By hand, the value is read as JSON
+  when it can be (`30`, `-45`, `true`, `'"red"'`), and as text when not; given with `--json`, it is taken as it is. The
+  whole record is checked with motifs' library before anything is written.
+- **`world still`** draws the draft as it is, saved or not: from the top, or one element (by its id, or its place when
+  it is placed twice) at one of its stages. The same draft seen the same way is drawn once on the server.
+- **`world round save`** names the round from what changed, as the lab does ("Dunes · Blobs"), unless a name is given.
+  Before sending, it keeps the round's id and name in the draft; if the answer is lost, or the server cannot save it
+  now, the next `world round save` sends the same round, and the server answers with the one it saved, so a retry never
+  makes two (W-032). A round renamed in the lab since is found by its id. Until then `world set` and `world open` wait.
+  A refusal of the round itself, its record or its world, saves nothing and leaves the draft as it was. The round's
+  still is drawn after it is saved; if the renderer is away, the round is saved anyway and the server draws its still
+  later.
+
+Who and where come from the environment:
+
+| Setting | What it says | Unless it is set |
+|---|---|---|
+| `BRGV_CALLER` | The agent's own name, sent with every call. It may not be Bhargav | `Claude Code` |
+| `BRGV_SERVER` | brgv.io's server | `http://localhost:3300`, the Mac mini's |
 
 ## Arguments and answers
 
 - **A person** gives the short arguments as words, and the long one on stdin: the choices as JSON, or the demo's text.
 - **The gate** gives every argument as one JSON object: `brgv item show --json '{"package":"thread","id":"component/toggle"}'`.
 - `--json` alone means "answer in JSON". Without it a person gets short sentences and plain tables.
+- A flag sets one argument: `--all-lines` to one value, and `--view` and `--stage` to the word after them.
 - Every answer has `ok`. A refusal is `{ "ok": false, "problems": ["<sentence>", …] }`.
 - `item choices` adds `warnings`, a sentence each, when the line it wrote no longer follows something it did.
 - Exit codes: **0** it worked or the check passed, **1** it refused or the check failed, **2** the arguments are wrong.
@@ -191,7 +234,8 @@ its file and line, its reason, the rules it passes, and whether the branch adds 
 | `src/design.ts` | D-056's design rules and the escape mark: what thread holds code to, and the sentence for each failure |
 | `src/changed.ts` | The lines a branch changes since main, from git |
 | `src/text.ts` | An answer as a person reads it |
-| `src/commands/*.ts` | What reads and writes the checkout |
+| `src/commands/*.ts` | What reads and writes the checkout; `world.ts` the world commands, and their drafts |
+| `src/server.ts` | brgv.io's server, as the world commands call it: the menu in `@brgv/api`, under the caller's name |
 | `src/package.ts` | The command as swatch shows it (D-050) |
 | `src/roles.ts` | Each package's role, read from its package.json, and the role that holds a file (Node only) |
 | `src/app/app.ts` | The app: input, layers, drawing and its loop |
@@ -222,6 +266,8 @@ no role, or a README that does not open with its package.json description and sa
 ## Tests
 
 `pnpm --filter @brgv/cli test`. The commands that write run on a copy of thread in a temporary folder (`BRGV_ROOT`), so
-the real one is never touched. `test/app.test.mjs` holds the app's parts to what they promise: the wheel's motion, the
+the real one is never touched. The world commands run on an empty folder, against a stand-in for brgv.io's server that
+answers as the menu says (`test/world.test.mjs`): opening, setting, drawing, saving, a retry after a lost answer, and
+each refusal. `test/app.test.mjs` holds the app's parts to what they promise: the wheel's motion, the
 tree of commands and values, picking and running, the change shown, the logo and a command's page. What the app draws
 as a whole is checked by eye, in a terminal.

@@ -18,7 +18,8 @@ after(() => server.close())
 
 const refuses = (sql, values, says) => assert.rejects(server.database.query(sql, values), error => says.test(error.message))
 
-test('nothing is deleted from worlds, rounds or versions', async () => {
+test('nothing is deleted from worlds, rounds, versions or stills', async () => {
+  await refuses('delete from stills', [], /Nothing is deleted from stills/)
   await refuses('delete from versions', [], /Nothing is deleted from versions/)
   await refuses('delete from rounds', [], /Nothing is deleted from rounds/)
   await refuses('delete from worlds', [], /Nothing is deleted from worlds/)
