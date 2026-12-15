@@ -7,8 +7,8 @@ import { Input } from '@brgv/thread/ui/input'
 import type { ChoicesOf } from '../components.ts'
 import { Row, Specimen } from './specimen.tsx'
 
-/** Every choice is a prop of `Cursor`, and the whole sheet is inside it: point at the words, the buttons, the link
- * and the field. */
+/** Every choice is a prop of `Cursor`, and the whole sheet is inside it: point at the words, the buttons, the ink
+ * card, the link and the field. */
 export default function CursorDemo(look: ChoicesOf<'cursor'>) {
   return (
     <Cursor {...look} className="w-full">
@@ -34,6 +34,16 @@ export default function CursorDemo(look: ChoicesOf<'cursor'>) {
                 <ArrowRightIcon />
               </Button>
             </CardFooter>
+          </Card>
+        </Row>
+
+        <Row label="On white the dot turns black" className="flex-col items-stretch">
+          <Card surface="ink">
+            <CardHeader>
+              <CardLabel>Ink</CardLabel>
+              <CardTitle>The card that matters most</CardTitle>
+            </CardHeader>
+            <div className="mx-(--card-spacing) h-24" />
           </Card>
         </Row>
 
