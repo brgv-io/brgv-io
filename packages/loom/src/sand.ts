@@ -3,9 +3,10 @@ import type { Xyz } from './space.ts'
 /** How a sand's crests run: in rows, side by side, or in rings round its middle. */
 export const SAND_CRESTS = ['rows', 'rings'] as const
 
-/** How a sand's own surface is drawn: as grains, points of light on black, or as a texture, a surface shaded all over
- * and rippled by the wind, which leaves the haze only the glow over the crests to draw. */
-export const SAND_SURFACES = ['grains', 'texture'] as const
+/** How a sand is drawn: as grains, points of light on black, under a haze of them; as a texture, a surface shaded all
+ * over and rippled by the wind, which leaves the haze only the glow over the crests to draw; or smooth, the same
+ * texture with that glow drawn on the sand itself and no haze over it, which is the least to draw by far. */
+export const SAND_SURFACES = ['grains', 'texture', 'smooth'] as const
 
 /** A field of dunes as data: dark sand lit from behind, so only its crests and the grains blown off them show. It is
  * round, centred on x 0, y 0, and lies on z 0. It stands by itself: nothing in it knows of tiles or platforms. */
@@ -79,7 +80,8 @@ export const SAND = {
   reach: 6 * (39 / 48) ** 2,
   /** A textured sand shows its own shape, so its haze is only the glow over the crests: this many shells are enough.
    * Every shell is drawn over the whole sand and adds to what is behind it, so shells are what the sand costs most:
-   * with 12 the glow has no steps where a crest is seen edge on, at twice the drawing. */
+   * with 12 the glow has no steps where a crest is seen edge on, at twice the drawing. A smooth sand draws none: its
+   * glow is what this many shells would add up to, worked out on the sand itself. */
   glowShells: 6,
   /** How many cells a side a glow's sheet has: a whole share of `cells`. The sand's own, because a coarser sheet cuts
    * straight across what the finer one bends round, by more than the centimetres the lowest shells are lifted: at 128
@@ -240,9 +242,8 @@ export function sandPressed(sand: Sand, x: number, y: number, field?: SandField)
 const SLOPE = 0.5
 
 /** A sand's form at every corner of its sheet of `cells` cells a side, four numbers a corner, row by row from low y:
- * how high the sand is (`sandHeight`); how far up from trough to crest it is (`sandCrest`), and none where something
- * lies on it nor `SAND.bed.shade` metres round that, where no grains are given off and no light falls; and how much it
- * rises for each metre along x and along y. The dunes are tens of metres long, so their slope is measured between the
+ * how high the sand is (`sandHeight`); how far up from trough to crest it is (`sandCrest`); and how much it rises for
+ * each metre along x and along y. The dunes are tens of metres long, so their slope is measured between the
  * corners either side; a bed's edge is a few metres wide, so on a bed and beside it the slope is measured `SLOPE`
  * metres either side of the corner itself. The drawer hands these to the GPU once, and again only when the sand's
  * shape changes, so no frame works out a dune. Give `into` to write over numbers made before. */
@@ -261,7 +262,7 @@ export function sandForm(sand: Sand, field?: SandField, cells: number = SAND.cel
       const here = nearInto(sand, x, y, field, near)
       const crest = crestFrom(sand, x, y, here)
       into[k] = heightFrom(sand, x, y, here, crest)
-      into[k + 1] = crest * (sand.bed && here ? 1 - pressedShare(sand.bed.width, SAND.bed.shade, here) : 1)
+      into[k + 1] = crest
       // Kept for the slopes below: how far this corner is from what lies on the sand.
       into[k + 2] = sand.bed && here ? Math.abs(here.out) : Infinity
     }
@@ -280,6 +281,27 @@ export function sandForm(sand: Sand, field?: SandField, cells: number = SAND.cel
       const [left, right] = [i > 0 ? 4 : 0, i < cells ? 4 : 0]
       into[k + 2] = (into[k + right]! - into[k - left]!) / (((left + right) / 4) * cell)
       into[k + 3] = (into[k + up]! - into[k - down]!) / (((down + up) / (4 * side)) * cell)
+    }
+  }
+  return into
+}
+
+/** How far past the edge of what lies on a sand a place is said to be at most, in metres, and where nothing lies. */
+export const SAND_BESIDE_MOST = 100
+
+/** How far each corner of a sand's sheet is past the edge of what lies on it, in metres, a number a corner, row by row
+ * from low y: under it, below 0; where nothing lies on the sand, and further off than that, `SAND_BESIDE_MOST`. For
+ * `SAND.bed.shade` metres past the edge the sand gives off no grains and is not lit. A distance blends truly between
+ * corners, where a shadow's edge, narrower than a cell, would come out in steps: so the drawer is handed this, and
+ * works the shadow out at every pixel. Give `into` to write over numbers made before. */
+export function sandBeside(sand: Sand, field?: SandField, cells: number = SAND.cells, into: Float32Array = new Float32Array((cells + 1) ** 2)): Float32Array {
+  const near: Near = { out: 0, lift: 0, tilt: 0 }
+  const side = cells + 1
+  for (let j = 0, k = 0; j < side; j++) {
+    const y = (j / cells - 0.5) * sand.range
+    for (let i = 0; i < side; i++, k++) {
+      const here = sand.bed ? nearInto(sand, (i / cells - 0.5) * sand.range, y, field, near) : null
+      into[k] = here && sand.bed ? Math.min(SAND_BESIDE_MOST, Math.abs(here.out) - sand.bed.width / 2) : SAND_BESIDE_MOST
     }
   }
   return into
