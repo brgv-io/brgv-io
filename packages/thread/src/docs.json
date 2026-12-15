@@ -8980,11 +8980,13 @@
       }
     ],
     "tokens": [
+      "--card",
       "--control-height",
       "--control-padding",
       "--control-radius",
       "--destructive",
-      "--input",
+      "--foreground",
+      "--line",
       "--muted-foreground",
       "--primary",
       "--primary-foreground",
@@ -10912,6 +10914,7 @@
           {
             "name": "defaultOpen",
             "type": "boolean",
+            "default": "false",
             "required": false
           },
           {
@@ -10975,27 +10978,8 @@
         "renders": "Select.Content (radix-ui)",
         "passes": "Select.Content (radix-ui)",
         "slot": "select-content",
-        "attributes": [
-          "data-align-trigger"
-        ],
+        "attributes": [],
         "props": [
-          {
-            "name": "align",
-            "type": "\"center\" | \"start\" | \"end\"",
-            "values": [
-              "center",
-              "start",
-              "end"
-            ],
-            "default": "center",
-            "required": false,
-            "says": "Which side it sits on."
-          },
-          {
-            "name": "alignOffset",
-            "type": "number",
-            "required": false
-          },
           {
             "name": "arrowPadding",
             "type": "number",
@@ -11050,32 +11034,6 @@
             "type": "(event: PointerDownOutsideEvent) => void",
             "required": false,
             "says": "Event handler called when the a `pointerdown` event happens outside of the `DismissableLayer`. Can be prevented."
-          },
-          {
-            "name": "position",
-            "type": "\"item-aligned\" | \"popper\"",
-            "values": [
-              "item-aligned",
-              "popper"
-            ],
-            "default": "item-aligned",
-            "required": false
-          },
-          {
-            "name": "side",
-            "type": "\"left\" | \"top\" | \"right\" | \"bottom\"",
-            "values": [
-              "left",
-              "top",
-              "right",
-              "bottom"
-            ],
-            "required": false
-          },
-          {
-            "name": "sideOffset",
-            "type": "number",
-            "required": false
           },
           {
             "name": "sticky",
@@ -11260,21 +11218,20 @@
       "--accent",
       "--accent-foreground",
       "--border",
+      "--card",
+      "--card-foreground",
       "--control-height",
       "--control-padding",
       "--control-radius",
       "--destructive",
       "--foreground",
-      "--input",
+      "--line",
       "--muted-foreground",
-      "--popover",
-      "--popover-foreground",
-      "--radius-lg",
       "--ring",
       "--row-height",
       "--row-padding",
       "--row-radius",
-      "--time-quick"
+      "--selected"
     ],
     "source": "packages/thread/src/ui/select.tsx"
   },

@@ -17,6 +17,7 @@
     "./cursor.css": "./src/cursor.css",
     "./slider.css": "./src/slider.css",
     "./switch.css": "./src/switch.css",
+    "./select.css": "./src/select.css",
     "./ui/*": "./src/ui/*.tsx",
     "./demos": "./src/demos/index.ts",
     "./lib/highlighter": "./src/lib/highlighter.tsx",
