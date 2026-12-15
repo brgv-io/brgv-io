@@ -105,7 +105,7 @@ export function TerrainColumn({ record, change, onOpen, onRemoved }: TerrainColu
             const label = labelIn(record, at)
             const Icon = version?.gives.includes('shape') ? Mountain : version?.gives.includes('air') ? Cloud : Layers
             return (
-              <Item key={at} variant="outline" className="cursor-pointer hover:bg-muted/50" onClick={() => onOpen(at)}>
+              <Item key={at} variant="outline" data-cursor="ring" className="cursor-pointer hover:bg-muted/50" onClick={() => onOpen(at)}>
                 <ItemMedia variant="icon">
                   <Icon />
                 </ItemMedia>

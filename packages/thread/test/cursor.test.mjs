@@ -29,3 +29,8 @@ test('fields keep the system cursor, and touch draws nothing', () => {
   assert.match(css, /cursor: auto !important/)
   for (const part of ["pointerType === 'touch'", '(any-pointer: fine)', '(forced-colors: active)', '(prefers-reduced-motion: reduce)']) assert.ok(lib.includes(part), part)
 })
+
+test('a Cursor inside another draws its own part, and the outer one leaves it', () => {
+  const lib = readFileSync(new URL('../src/lib/cursor.ts', import.meta.url), 'utf8')
+  assert.match(lib, /closest\(`\[data-slot="cursor"\]`\) !== scope\) return void \(\(kind = 'out'\)/)
+})

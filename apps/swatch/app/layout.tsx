@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Tenor_Sans, Yatra_One } from 'next/font/google'
 import type { ReactNode } from 'react'
 import { colourOf } from '@brgv/thread'
 import { cn } from '@brgv/thread/lib/utils'
+import { Cursor } from '@brgv/thread/ui/cursor'
 import { Shell } from '@/components/Shell'
 import './globals.css'
 
@@ -23,9 +24,12 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={cn(display.variable, title.variable, text.variable, label.variable)}>
-      <body>
-        <Shell>{children}</Shell>
-      </body>
+      {/* brgv's cursor over every page, the whole window its scope; a cursor's own sheet inside draws its part. */}
+      <Cursor asChild>
+        <body>
+          <Shell>{children}</Shell>
+        </body>
+      </Cursor>
     </html>
   )
 }

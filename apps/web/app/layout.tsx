@@ -2,8 +2,10 @@ import type { Metadata, Viewport } from 'next'
 import { Geist, Yatra_One } from 'next/font/google'
 import type { ReactNode } from 'react'
 import { colourOf } from '@brgv/thread'
+import { Cursor } from '@brgv/thread/ui/cursor'
 import { openGraph, site } from '@/lib/site'
 import '@brgv/thread/tokens.css'
+import '@brgv/thread/cursor.css'
 import './globals.css'
 
 // The two typefaces the first station is set in: thread's display and text faces (its type tokens name them).
@@ -30,7 +32,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${display.variable} ${text.variable}`}>
-      <body>{children}</body>
+      {/* brgv's cursor over every page, the whole window its scope. */}
+      <Cursor asChild>
+        <body>{children}</body>
+      </Cursor>
     </html>
   )
 }
