@@ -44,7 +44,7 @@ export interface Terrain {
     readonly height: number
     readonly length: number
     readonly wander: number
-    /** How the sand itself is drawn: as grains or as a texture. */
+    /** How the sand is drawn: as grains, as a texture under a haze of glow, or smooth, the glow on the sand itself. */
     readonly surface: Sand['surface']
   }
   /** Step 4: how each station is framed, and which station's shot is being set (a viewer's, not the terrain's). */
@@ -129,7 +129,7 @@ export const TERRAIN_BLOB: Terrain = {
   blob: { seed: 1, lobes: 3, depth: 0.25 },
   crest: { rise: 6, waves: 2, seed: 1 },
   tiles: { bank: 10, gap: 0.5 },
-  dunes: { height: 12, length: 60, wander: 10, surface: 'texture' },
+  dunes: { height: 12, length: 60, wander: 10, surface: 'smooth' },
   shots: { 1: SHOT, 2: SHOT, 3: SHOT, 4: SHOT, 5: SHOT },
   station: '1',
   camera: 'home',
@@ -149,7 +149,7 @@ const terrainControls = (terrain: Terrain) => controlsFor(terrain, {
   'dunes.height': z.number().min(0).max(40).multipleOf(1).meta({ title: 'Dune height (m)', description: 'How high a crest stands over the troughs. The first crest runs under the path, at this height all along.' }),
   'dunes.length': z.number().min(30).max(200).multipleOf(5).meta({ title: 'Dune length (m)', description: 'How far one crest is from the next, going away from the path.' }),
   'dunes.wander': z.number().min(0).max(40).multipleOf(1).meta({ title: 'Dune wander (m)', description: 'How far the other crests stray from the path’s shape. The crest under the path never strays.' }),
-  'dunes.surface': z.enum(SAND_SURFACES).meta({ title: 'Sand surface', description: 'How the sand itself is drawn: as grains, points of light on black, or as a texture, a rippled surface with only the glow over its crests as haze.' }),
+  'dunes.surface': z.enum(SAND_SURFACES).meta({ title: 'Sand surface', description: 'How the sand is drawn: as grains, points of light on black; as a texture, a rippled surface with only the glow over its crests as a haze of points; or smooth, the same texture with the glow drawn on the sand itself, which is the least work by far.' }),
   station: z.enum(TERRAIN_STATIONS).meta({ title: 'Station', description: 'Which station’s shot is being set. The frame rides there.' }),
   ...Object.fromEntries(TERRAIN_STATIONS.flatMap(n => [
     [`shots.${n}.turn`, z.number().min(-180).max(180).multipleOf(5).meta({ title: 'Turn (°)', description: `How far round station ${n}’s tile the camera stands, from straight behind it. Above 0 is round to the path’s left, below 0 to its right.` })],

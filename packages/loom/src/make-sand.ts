@@ -1,23 +1,26 @@
 import type { Material, Node } from 'three/webgpu'
 import type { Drawn } from './make.ts'
-import { SAND, wanderOf, type Sand, type SandField } from './sand.ts'
+import { SAND, sandBeside, sandForm, type Sand, type SandField } from './sand.ts'
 import type { ColourOf, Scene3D } from './space.ts'
 
 export interface DrawnSand extends Drawn {
-  /** Takes another sand's numbers, and another field's, without making anything again: a slider only changes numbers.
-   * False when it cannot, because the sand is another kind (its crests' shape, or whether it has a field, or the
-   * field's size in cells): then make it again. */
+  /** Takes another sand's numbers, and another field's, without making anything again: a slider only changes numbers,
+   * and the sand's form is worked out again only when its shape changed. False when it cannot, because the sand's
+   * surface is drawn another way: then make it again. */
   update(sand: Sand, field?: SandField): boolean
   readonly triangles: number
-  /** How many times the sheet is drawn: once as the sand, and once a shell of haze. */
+  /** How many times the sheet is drawn: once as the sand, and once a shell of haze. A smooth sand has no haze. */
   readonly sheets: number
 }
 
 /** Draws sand: dunes in the dark, lit from behind wherever they are seen from, so that light gathers on the crests
  * and thins into the dark above them as grains.
- * The sand is one square sheet, bent into dunes on the GPU (`sandHeight`, the same sums), in rows or in rings. Drawn once it is the sand
+ * The sand is one square sheet, bent into dunes, in rows or in rings: how high each of its corners is, and how it
+ * slopes there, is worked out once (`sandForm`) and kept in a texture the GPU reads, a corner a texel. Drawn once it is the sand
  * itself: black, with a few grains of its own colour, and it hides what is behind it. Drawn again `SAND.shells` times,
- * each lifted a little further, it is the haze of grains blown off it, thinner the higher it is. Nothing is lit by a
+ * each lifted a little further, it is the haze of grains blown off it, thinner the higher it is (a textured sand's
+ * haze is only a glow, `SAND.glowShells` times; a smooth sand has none, and its glow is drawn on the sand itself, as
+ * much light as those shells would add up to there). Nothing is lit by a
  * lamp. A grain is a pixel that is on or off; how likely it is on is how much haze the eye looks through there, which
  * is most where the view grazes the sand: on a crest and just over it. Lit grains add up, so where they crowd the
  * light's colour burns out toward white.
@@ -25,111 +28,59 @@ export interface DrawnSand extends Drawn {
  * With a `field` the first crest runs along the field's line (`SandField`) rather than round a circle. */
 export function makeSand(scene: Scene3D, sand: Sand, colourOf: ColourOf, field?: SandField): DrawnSand {
   const THREE = scene.three
-  const { Fn, abs, cameraPosition, ceil, clamp, cos, dFdx, dFdy, dot, exp, exp2, float, floor, hash, instanceIndex, length, log2, max, min, mix, normalize, positionGeometry, positionWorld, pow, sin, smoothstep, sqrt, step, texture, uint, uniform, varyingProperty, vec2, vec3, vec4 } = THREE.TSL
+  const { Fn, abs, cameraPosition, ceil, clamp, dFdx, dFdy, dot, exp, exp2, float, floor, hash, instanceIndex, ivec2, length, log2, max, min, normalize, positionGeometry, positionWorld, pow, round, sin, smoothstep, sqrt, step, textureLoad, uint, uniform, varyingProperty, vec3, vec4 } = THREE.TSL
+  const kind = sand.surface
   const turn = 2 * Math.PI
   // A sand's numbers are the shader's to read, not written into it: changing one changes a number, and nothing is
   // made again.
-  const [high, apart, range, fall, radius, wander, grainSize, strength, span, bedHalf, bedTilt] = Array.from({ length: 11 }, () => uniform(0))
+  const [range, fall, grainSize, strength] = Array.from({ length: 4 }, () => uniform(0))
   const [lightColour, bodyColour] = [uniform(new THREE.Color()), uniform(new THREE.Color())]
   const half = range.mul(0.5)
   const top = fall.mul(SAND.reach)
-  /** A field as the GPU holds it: four numbers a cell, how far the line is, how high, how it leans, and one spare. */
-  const halfOf = (of: SandField) => {
-    const out = new Uint16Array(of.cells * of.cells * 4)
-    for (let c = 0; c < of.cells * of.cells; c++) {
-      out[4 * c] = THREE.DataUtils.toHalfFloat(of.data[2 * c]!)
-      out[4 * c + 1] = THREE.DataUtils.toHalfFloat(of.data[2 * c + 1]!)
-      out[4 * c + 2] = THREE.DataUtils.toHalfFloat(of.tilt?.[c] ?? 0)
-    }
-    return out
-  }
 
-  // A field's two numbers as a texture the GPU blends between cells, as `fieldAt` does.
-  const held = field ? new THREE.DataTexture(halfOf(field), field.cells, field.cells, THREE.RGBAFormat, THREE.HalfFloatType) : null
-  if (held) {
-    held.magFilter = held.minFilter = THREE.LinearFilter
-    held.wrapS = held.wrapT = THREE.ClampToEdgeWrapping
-    held.needsUpdate = true
-  }
-  const shape = sand.crests.shape
-  const textured = sand.surface === 'texture'
-  const bedded = Boolean(sand.bed) && (Boolean(field) || shape === 'rings')
-  const count = textured ? SAND.glowShells : SAND.shells
-  let fieldNow = field
-  const set = (to: Sand, of?: SandField) => {
-    high.value = to.dunes.height
-    apart.value = Math.max(to.dunes.length, 1e-3)
+  // The sand's form as the GPU holds it: four numbers for each corner of the sheet, as full floats, since a bed lies
+  // centimetres under what is on it. Read a texel at a time and never blended, which every GPU can do with floats.
+  const side = SAND.cells + 1
+  const held = new THREE.DataTexture(sandForm(sand, field), side, side, THREE.RGBAFormat, THREE.FloatType)
+  held.magFilter = held.minFilter = THREE.NearestFilter
+  held.needsUpdate = true
+  // And how far each corner is past the edge of what lies on the sand: the shadow round it is worked out from this
+  // at every pixel, so its edge is a line and not the sheet's cells.
+  const heldBeside = new THREE.DataTexture(sandBeside(sand, field), side, side, THREE.RedFormat, THREE.FloatType)
+  heldBeside.magFilter = heldBeside.minFilter = THREE.NearestFilter
+  heldBeside.needsUpdate = true
+  const textured = kind !== 'grains'
+  const count = kind === 'smooth' ? 0 : textured ? SAND.glowShells : SAND.shells
+  /** What the form is made from: while none of it changes, the form stands. */
+  const shapeOf = (to: Sand, of?: SandField) => [to.range, to.dunes.height, to.dunes.length, to.crests.shape, to.crests.radius, to.crests.wander, to.bed?.width, to.bed?.tilt, of] as const
+  let shape = shapeOf(sand, field)
+  const set = (to: Sand) => {
     range.value = to.range
     fall.value = Math.max(to.haze.height, 1e-3)
-    radius.value = to.crests.radius
-    wander.value = wanderOf(to)
     grainSize.value = to.grain.size
     strength.value = to.light.strength
-    span.value = of?.span ?? 1
-    bedHalf.value = (to.bed?.width ?? 0) / 2
-    bedTilt.value = to.bed?.tilt ?? 0
     lightColour.value.set(colourOf(to.light.swatch))
     bodyColour.value.set(colourOf(to.body))
   }
-  set(sand, field)
-
-  /** A field's two numbers at a place: x is how far the first crest's line is, y how high it is there. */
-  const fieldAt = (at: Node<'vec2'>) => texture(held!, at.div(span).add(0.5)).level(float(0))
-
-  /** How far up between trough (0) and crest (1) the sand is at a place, before the edge flattens it: `sandCrest`, on
-   * the GPU. */
-  const crestAt = (at: Node<'vec2'>): Node<'float'> => {
-    const [u, v] = [at.x.div(apart), at.y.div(apart)]
-    const second = sin(u.mul(SAND.cross.x).add(v.mul(SAND.cross.y)).mul(turn).add(SAND.cross.phase)).mul(0.5).add(0.5)
-    if (held || shape === 'rings') {
-      const out = held ? fieldAt(at).x : length(at).sub(radius)
-      const free = smoothstep(0, apart, abs(out))
-      const stray = SAND.stray.map(w => sin(u.mul(w.x).add(v.mul(w.y)).mul(turn).add(w.phase)).mul(w.share)).reduce((sum, wave) => sum.add(wave))
-      const first = cos(out.add(stray.mul(free).mul(wander)).mul(turn).div(apart)).mul(0.5).add(0.5)
-      return mix(first, second, free.mul(SAND.cross.share))
-    }
-    const first = sin(u.add(sin(v.mul(turn * SAND.swayRate)).mul(SAND.sway)).mul(turn)).mul(0.5).add(0.5)
-    return first.mul(1 - SAND.cross.share).add(second.mul(SAND.cross.share))
-  }
-  const fadeAt = (at: Node<'vec2'>): Node<'float'> => float(1).sub(smoothstep(SAND.edge, 1, length(at).div(half)))
-  /** `sandHeight`, on the GPU. */
-  const dunesAt = (at: Node<'vec2'>): Node<'float'> => {
-    const dunes = crestAt(at).mul(high)
-    if (!held) return dunes.mul(fadeAt(at))
-    const near = fieldAt(at)
-    return dunes.add(near.y.mul(float(1).sub(smoothstep(0, apart, abs(near.x))))).mul(fadeAt(at))
-  }
-  /** How much of the sand at a place is pressed flat under what lies on it: `sandPressed`'s share, on the GPU. */
-  const pressedAt = (at: Node<'vec2'>, margin: number = SAND.bed.margin): Node<'float'> => {
-    const out = held ? fieldAt(at).x : length(at).sub(radius)
-    return float(1).sub(smoothstep(bedHalf, bedHalf.add(margin), abs(out)))
-  }
-  const heightAt = (at: Node<'vec2'>): Node<'float'> => {
-    if (!bedded) return dunesAt(at)
-    const near = held ? fieldAt(at) : null
-    const out = near ? near.x : length(at).sub(radius)
-    const bed = high.add(near ? near.y : 0).add(out.mul(near ? near.z : bedTilt))
-    return mix(dunesAt(at), bed, pressedAt(at))
-  }
+  set(sand)
 
   /** Where on the sand a pixel is, in metres from its middle, and how far over it its sheet is lifted. */
   const vPlace = varyingProperty('vec3', 'vSandPlace')
   /** The sand's form at a pixel: how far up from trough to crest it is, how much the edge has flattened it, and its
    * slope along x and y. The dunes are tens of metres long and the sheet's cells are a metre or two, so these are
-   * worked out at the sheet's corners and blended between them, not at every pixel of every shell. */
+   * read at the sheet's corners and blended between them, not at every pixel of every shell. */
   const vForm = varyingProperty('vec4', 'vSandForm')
+  /** How far a pixel is past the edge of what lies on the sand, in metres. */
+  const vBeside = varyingProperty('float', 'vSandBeside')
   const placed = (lift: Node<'float'>) => Fn(() => {
     const at = positionGeometry.xy.mul(range)
-    const e = 0.5
+    // A sheet of fewer cells has its corners on every second, or every fourth, of the form's.
+    const corner = ivec2(round(positionGeometry.xy.add(0.5).mul(SAND.cells)))
+    const form = textureLoad(held, corner)
     vPlace.assign(vec3(at, lift))
-    vForm.assign(vec4(
-      // Round what lies on the sand no grains are given off and no light falls: a shadow where the two touch.
-      bedded ? crestAt(at).mul(float(1).sub(pressedAt(at, SAND.bed.shade))) : crestAt(at),
-      fadeAt(at),
-      heightAt(at.add(vec2(e, 0))).sub(heightAt(at.sub(vec2(e, 0)))).div(2 * e),
-      heightAt(at.add(vec2(0, e))).sub(heightAt(at.sub(vec2(0, e)))).div(2 * e),
-    ))
-    return vec3(at, heightAt(at).add(lift))
+    vBeside.assign(textureLoad(heldBeside, corner).x)
+    vForm.assign(vec4(form.y, float(1).sub(smoothstep(SAND.edge, 1, length(at).div(half))), form.z, form.w))
+    return vec3(at, form.x.add(lift))
   })()
 
   /** 1 where the pixel holds a grain, which it does `share` of the time; 0 elsewhere. `sheet` tells the sheets apart. */
@@ -167,8 +118,10 @@ export function makeSand(scene: Scene3D, sand: Sand, colourOf: ColourOf, field?:
   }
 
   const fade = vForm.y
+  /** How far up from trough to crest a pixel is; none on what lies on the sand, nor in the shadow round it. */
+  const crest = vForm.x.mul(smoothstep(0, SAND.bed.shade, vBeside))
   /** Grains leave the crests, not the troughs: how much of the haze a place gives off. */
-  const blown = pow(clamp(vForm.x, 0, 1), SAND.crest)
+  const blown = pow(clamp(crest, 0, 1), SAND.crest)
   /** How steeply the view meets the sand at a pixel: 0 grazing it, 1 straight onto it. */
   const meets = Fn(() => {
     const out = normalize(vec3(vForm.z.negate(), vForm.w.negate(), 1))
@@ -183,65 +136,87 @@ export function makeSand(scene: Scene3D, sand: Sand, colourOf: ColourOf, field?:
   const spiltShare = clamp(pow(float(1).sub(meets), SAND.spill.fall).mul(blown).mul(fade).mul(strength).mul(SAND.spill.share), 0, 1)
   const own = textured ? ownShare.mul(texturedBy) : grain(ownShare, uint(0))
   /** A textured sand's light all over it: none in the troughs, most on a crest the view grazes. */
-  const litShare = vForm.x.mul(vForm.x).mul(fade).mul(strength).mul(float(1).sub(meets).pow(2).mul(SAND.lit.grazed).add(SAND.lit.crest))
+  const litShare = crest.mul(crest).mul(fade).mul(strength).mul(float(1).sub(meets).pow(2).mul(SAND.lit.grazed).add(SAND.lit.crest))
   const spilt = textured ? spiltShare.add(litShare).mul(texturedBy) : grain(spiltShare, uint(count + 1))
-  const body = flat(bodyColour.mul(SAND.body.gain).mul(own).add(light.mul(spilt)), placed(float(0)))
-
-  // The haze: shell k of n is lifted top × ((k + ½) / n)², so the shells are closest together just over the sand.
-  const along = instanceIndex.toFloat().add(0.5).div(count)
-  const lifted = placed(along.mul(along).mul(top))
-  const share = Fn(() => {
-    const lift = vPlace.z
-    const k = sqrt(lift.div(top))
-    // How thick a layer of haze this shell stands for, and how much haze there is at its height.
-    const thick = k.mul(top).mul(2 / count)
-    const there = exp(lift.div(fall).negate()).div(fall)
+  /** How much haze the eye looks through at a pixel: the share of its pixels lit, were all the haze one layer. */
+  const through = Fn(() => {
     // The camera does not stand in the haze: what is nearer than `SAND.near` metres thins to nothing.
     const near = smoothstep(SAND.near * 0.25, SAND.near, length(cameraPosition.sub(positionWorld)))
-    // A grazing view passes through more of the layer.
-    return clamp(there.mul(thick).mul(strength).mul(SAND.density).mul(fade).mul(blown).mul(near).div(max(meets, 1 / SAND.grazing)), 0, 1)
+    // A grazing view passes through more of it.
+    return strength.mul(SAND.density).mul(fade).mul(blown).mul(near).div(max(meets, 1 / SAND.grazing))
   })()
-  const sheet = sqrt(vPlace.z.div(top)).mul(count).toUint().add(uint(1))
-  const haze = flat(light.mul(grain(share, sheet)), lifted)
-  haze.transparent = true
-  haze.blending = THREE.AdditiveBlending
-  haze.depthWrite = false
-  haze.side = THREE.DoubleSide
+  /** A smooth sand's glow, drawn on the sand: what a glow's shells would add up to here. Shell k of n is lifted
+   * top × a², a = (k + ½) / n, and stands for a layer 2 a top / n thick, of haze thinned by e^(−reach a²): its share of
+   * the haze is a number, and no shell lights a pixel more than once. */
+  const glow = Fn(() => {
+    const all = through.toVar()
+    let sum: Node<'float'> = float(0)
+    for (let k = 0; k < SAND.glowShells; k++) {
+      const a = (k + 0.5) / SAND.glowShells
+      sum = sum.add(clamp(all.mul(((2 * a * SAND.reach) / SAND.glowShells) * Math.exp(-SAND.reach * a * a)), 0, 1))
+    }
+    return sum.mul(texturedBy)
+  })()
+  const ownLight = bodyColour.mul(SAND.body.gain).mul(own).add(light.mul(spilt))
+  const body = flat(kind === 'smooth' ? ownLight.add(light.mul(glow)) : ownLight, placed(float(0)))
 
-  // One sheet a metre across, stretched to the sand's range on the GPU.
+  // One sheet a metre across, stretched to the sand's range on the GPU. A glow may have a coarser sheet of its own.
   const geometry = new THREE.PlaneGeometry(1, 1, SAND.cells, SAND.cells)
   const object = new THREE.Group()
   object.name = sand.id
   const ground = new THREE.Mesh(geometry, body)
   ground.name = `${sand.id} sand`
-  const shells = new THREE.InstancedMesh(geometry, haze, count)
-  shells.name = `${sand.id} haze`
   // The sheet is bent on the GPU, so its bounds here are not where it is drawn.
   ground.frustumCulled = false
-  shells.frustumCulled = false
-  object.add(ground, shells)
+  object.add(ground)
+
+  const hazeCells = textured ? SAND.glowCells : SAND.cells
+  const made: { dispose(): void }[] = [geometry, body, held, heldBeside]
+  if (count) {
+    // The haze: shell k of n is lifted top × ((k + ½) / n)², so the shells are closest together just over the sand.
+    const along = instanceIndex.toFloat().add(0.5).div(count)
+    const lifted = placed(along.mul(along).mul(top))
+    const share = Fn(() => {
+      const lift = vPlace.z
+      const k = sqrt(lift.div(top))
+      // How thick a layer of haze this shell stands for, and how much haze there is at its height.
+      const thick = k.mul(top).mul(2 / count)
+      const there = exp(lift.div(fall).negate()).div(fall)
+      return clamp(there.mul(thick).mul(through), 0, 1)
+    })()
+    const sheet = sqrt(vPlace.z.div(top)).mul(count).toUint().add(uint(1))
+    const haze = flat(light.mul(grain(share, sheet)), lifted)
+    haze.transparent = true
+    haze.blending = THREE.AdditiveBlending
+    haze.depthWrite = false
+    haze.side = THREE.DoubleSide
+    const hazeGeometry = hazeCells === SAND.cells ? geometry : new THREE.PlaneGeometry(1, 1, hazeCells, hazeCells)
+    const shells = new THREE.InstancedMesh(hazeGeometry, haze, count)
+    shells.name = `${sand.id} haze`
+    shells.frustumCulled = false
+    object.add(shells)
+    made.push(shells, haze, ...(hazeGeometry === geometry ? [] : [hazeGeometry]))
+  }
 
   return {
     object,
-    triangles: 2 * SAND.cells * SAND.cells * (count + 1),
+    triangles: 2 * (SAND.cells * SAND.cells + hazeCells * hazeCells * count),
     sheets: count + 1,
     update(to, of) {
-      if (to.crests.shape !== shape || Boolean(to.bed) !== Boolean(sand.bed) || (to.surface === 'texture') !== textured || !of !== !held || (of && of.cells !== fieldNow!.cells)) return false
-      if (held && of && of !== fieldNow) {
-        ;(held.image.data as Uint16Array).set(halfOf(of))
-        held.needsUpdate = true
+      if (to.surface !== kind) return false
+      const next = shapeOf(to, of)
+      if (next.some((value, i) => value !== shape[i])) {
+        sandForm(to, of, SAND.cells, held.image.data as Float32Array)
+        sandBeside(to, of, SAND.cells, heldBeside.image.data as Float32Array)
+        held.needsUpdate = heldBeside.needsUpdate = true
+        shape = next
       }
-      fieldNow = of
-      set(to, of)
+      set(to)
       return true
     },
     dispose() {
       object.removeFromParent()
-      shells.dispose()
-      geometry.dispose()
-      body.dispose()
-      haze.dispose()
-      held?.dispose()
+      for (const one of made) one.dispose()
     },
   }
 }

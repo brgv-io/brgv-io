@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { SAND, SAND_CLEAR, SAND_STAND, SAND_TILT, SAND_VIEW, describeSand, fieldAt, sandBedded, sandCrest, sandHeight, sandPressed, sandUnder, sandView, wanderOf } from '../src/index.ts'
+import { SAND, SAND_BESIDE_MOST, SAND_CLEAR, SAND_STAND, SAND_TILT, SAND_VIEW, describeSand, fieldAt, sandBedded, sandBeside, sandCrest, sandForm, sandHeight, sandPressed, sandUnder, sandView, wanderOf } from '../src/index.ts'
 
 const sand = { id: 'sand', name: 'Sand', says: 'Sand.', range: 400, dunes: { height: 14, length: 110 }, crests: { shape: 'rows', radius: 55, wander: 12 }, grain: { size: 1 }, haze: { height: 2 }, light: { swatch: 'blue', strength: 1 }, body: 'line' }
 const places = Array.from({ length: 41 }, (_, i) => -200 + i * 10)
@@ -141,4 +141,53 @@ test('a bed presses the sand flat under what lies on the first crest, leaning as
   assert.equal(sandPressed(bedded, 32, 0).share, 1)
   // Set by its bed, the sand is just under the underside of what lies on it.
   assert.ok(Math.abs(sandBedded(bedded, 5, 0.2) + 14 - (5 - 0.2 - SAND.bed.under)) < 1e-9)
+})
+
+test('a sand\'s form is its height, its crest and its slope at every corner of its sheet, row by row from low y', () => {
+  const cells = 32
+  const form = sandForm(sand, undefined, cells)
+  assert.equal(form.length, 4 * (cells + 1) ** 2)
+  const at = (i, j) => 4 * (j * (cells + 1) + i)
+  const place = k => (k / cells - 0.5) * sand.range
+  for (const [i, j] of [[0, 0], [16, 16], [20, 9], [7, 30], [32, 32]]) {
+    assert.equal(form[at(i, j)], Math.fround(sandHeight(sand, place(i), place(j))), `height at ${i}, ${j}`)
+    assert.equal(form[at(i, j) + 1], Math.fround(sandCrest(sand, place(i), place(j))), `crest at ${i}, ${j}`)
+  }
+  // The slope is the rise between the corners either side, a metre: the slope of the sheet as it is drawn.
+  const cell = sand.range / cells
+  assert.ok(Math.abs(form[at(20, 9) + 2] - (form[at(21, 9)] - form[at(19, 9)]) / (2 * cell)) < 1e-6)
+  assert.ok(Math.abs(form[at(20, 9) + 3] - (form[at(20, 10)] - form[at(20, 8)]) / (2 * cell)) < 1e-6)
+  // And near what the sand itself rises by there.
+  const e = 0.5
+  assert.ok(Math.abs(form[at(20, 9) + 2] - (sandHeight(sand, place(20) + e, place(9)) - sandHeight(sand, place(20) - e, place(9))) / (2 * e)) < 0.05)
+  // At the sheet's edge the sand is at z 0, and its slope is the rise to the one corner beside it.
+  assert.equal(form[at(0, 16)], 0)
+  assert.ok(Math.abs(form[at(0, 16) + 2] - form[at(1, 16)] / cell) < 1e-6)
+})
+
+test('a form written over another is the same form, and a bed has a true slope, and says how far each corner is past its edge', () => {
+  const round = { id: 'sand', name: 'Sand', says: 'Sand.', range: 400, dunes: { height: 14, length: 64 }, crests: { shape: 'rings', radius: 32, wander: 12 }, grain: { size: 1 }, haze: { height: 2 }, light: { swatch: 'blue', strength: 1 }, body: 'line', surface: 'texture' }
+  const bedded = { ...round, bed: { width: 10, tilt: 0.2 } }
+  const cells = 256
+  const form = sandForm(bedded, undefined, cells)
+  const again = sandForm(bedded, undefined, cells, sandForm(round, undefined, cells))
+  assert.deepEqual(again, form)
+  const at = (i, j) => 4 * (j * (cells + 1) + i)
+  const place = k => (k / cells - 0.5) * bedded.range
+  // On the first crest, 32 m out along x: under what lies there the bed leans as it leans.
+  const [i, j] = [Math.round((32 / bedded.range + 0.5) * cells), cells / 2]
+  assert.ok(Math.abs(place(i) - 32) < 1 && place(j) === 0)
+  assert.ok(Math.abs(form[at(i, j) + 2] - 0.2) < 1e-4 && Math.abs(form[at(i, j) + 3]) < 1e-4)
+  // The crest is the dunes' own everywhere: the shadow under and round a bed is the drawer's, from how far past the
+  // bed's edge each corner is. Under the bed that is below 0; past it, the metres past; with no bed, as far as is said.
+  const past = Math.round(((32 + 5 + 4) / bedded.range + 0.5) * cells)
+  for (const k of [i, past]) assert.equal(form[at(k, j) + 1], Math.fround(sandCrest(bedded, place(k), 0)))
+  const beside = sandBeside(bedded, undefined, cells)
+  assert.equal(beside.length, (cells + 1) ** 2)
+  const one = (i, j) => beside[j * (cells + 1) + i]
+  assert.ok(one(i, j) < 0 && Math.abs(one(i, j) - (Math.abs(place(i) - 32) - 5)) < 1e-4)
+  assert.ok(Math.abs(one(past, j) - (place(past) - 32 - 5)) < 1e-4 && one(past, j) > SAND.bed.shade)
+  assert.equal(one(0, 0), SAND_BESIDE_MOST)
+  assert.ok(sandBeside(round, undefined, cells).every(far => far === SAND_BESIDE_MOST))
+  assert.deepEqual(sandBeside(bedded, undefined, cells, sandBeside(round, undefined, cells)), beside)
 })

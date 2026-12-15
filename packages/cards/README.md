@@ -104,7 +104,7 @@ other). **Land:** tiles laid along the path, leaning into its bends, on sand who
 the path gives the sand a field (`fieldOf`, a `SandField`: how far each place is from the path and how high the path
 is there), and `makeSand` bends its sheet by it. The field is the slow part, so swatch makes it in a worker
 (`apps/swatch/workers/field.ts`, running `loom/src/field.ts`, which stands alone): the tiles change at once and the
-sand follows, and no control waits. A path steeper than 30° is said as a problem too. The sand is drawn as grains or as a texture (`dunes.surface`), and under the tiles it is pressed into a bed that leans as they lean (`Sand.bed`), so they rest in it. A terrain worth keeping is saved by name in `TERRAINS` and gets its own card under Terrain; swatch's home rides `TERRAINS.home`. Every number is provisional.
+sand follows, and no control waits. A path steeper than 30° is said as a problem too. The sand is drawn as grains, as a texture under a haze of glow, or smooth, with the glow on the sand itself (`dunes.surface`), and under the tiles it is pressed into a bed that leans as they lean (`Sand.bed`), so they rest in it. A terrain worth keeping is saved by name in `TERRAINS` and gets its own card under Terrain; swatch's home rides `TERRAINS.home`. Every number is provisional.
 
 ## Cameras
 

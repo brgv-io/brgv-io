@@ -33,6 +33,12 @@ const RISE = 0.6
 /** How many times faster the opening runs once it is hurried, and how fast it gets there (a share a second). */
 const HURRY = 6
 const HURRY_EASE = 5
+/** The opening is drawn at most 60 times a second: a frame is due this many ms after the one before, and one that
+ * comes within `EARLY` ms of that is on time (a 60 Hz screen's frames come a hair early as often as late). On a
+ * screen that refreshes 144 or 240 times a second the frames between are not drawn, and the move is no slower: it is
+ * timed by the clock, not by the count of frames. */
+const FRAME = 1000 / 60
+const EARLY = 1
 /** How wide the station's card stands on its tile, in metres of the tile's 10, how far over the tile's top its foot
  * is, and how far it hovers: the home's numbers, as swatch's home stands its cards. */
 const CARD = { wide: 6, lift: 0.05, hover: 0.5 } as const
@@ -137,7 +143,7 @@ export function World() {
     }
     let plan = laid()
     // Where the opening is, in seconds (null before it starts), how fast it runs, and what has happened on the land.
-    let [t, rate, hurried, building, lit, arrived, frame, last] = [null as number | null, 1, false, Infinity, false, false, 0, 0]
+    let [t, rate, hurried, building, lit, arrived, frame, last, due] = [null as number | null, 1, false, Infinity, false, false, 0, 0, 0]
     /** Stands the station's card on its tile, upright, turned to face the camera, hovering as the home's does. */
     const place = (from: Xyz) => {
       const at = surface.frameAt(stations.first).at
@@ -184,6 +190,13 @@ export function World() {
       return easing
     }
     const step = (now: number) => {
+      if (now < due - EARLY) {
+        frame = requestAnimationFrame(step)
+        return
+      }
+      // The next frame is due a sixtieth of a second after this one was, so the frames average 60 a second on any
+      // screen; after a stall, a sixtieth after now.
+      due = now - due < FRAME ? due + FRAME : now + FRAME
       const dt = last ? Math.min(0.1, (now - last) / 1000) : 0
       last = now
       // Hurried, it runs faster and faster up to `HURRY` times its speed, so it is never a cut.
@@ -214,7 +227,7 @@ export function World() {
       t = reduced.matches ? plan.long : 0
       setPhase('opening')
       listen()
-      last = 0
+      ;[last, due] = [0, 0]
       frame = requestAnimationFrame(step)
     }
     redraw.current = () => {
