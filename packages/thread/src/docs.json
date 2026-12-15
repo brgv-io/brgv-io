@@ -5316,6 +5316,16 @@
             "says": "Selected words in the brand's blue, or as the system shows them."
           },
           {
+            "name": "shape",
+            "type": "\"pill\" | \"its own\"",
+            "values": [
+              "pill",
+              "its own"
+            ],
+            "required": false,
+            "says": "The ring's shape: a pill around everything, or with the corners of what it wraps."
+          },
+          {
             "name": "taper",
             "type": "number",
             "required": false,
@@ -5348,8 +5358,12 @@
         "code": "<Card surface=\"ink\">\n  <CardHeader>\n    <CardLabel>Ink</CardLabel>\n    <CardTitle>The card that matters most</CardTitle>\n  </CardHeader>\n  <div className=\"mx-(--card-spacing) h-24\" />\n</Card>"
       },
       {
-        "label": "A link in a line",
-        "code": "<p className=\"max-w-prose text-muted-foreground\">\n  The ring wraps a <a className=\"text-text-blue underline underline-offset-4\" href=\"#cursor\">link in a line</a>{' '}\n  as it wraps a button.\n</p>"
+        "label": "A row to press: a pill around it too",
+        "code": "<Item variant=\"outline\" asChild>\n  <a href=\"#cursor\">\n    <ItemContent>\n      <ItemTitle>Dunes</ItemTitle>\n      <ItemDescription>A terrain drawn from a blob’s outline.</ItemDescription>\n    </ItemContent>\n  </a>\n</Item>"
+      },
+      {
+        "label": "Words to press: a pill around them too",
+        "code": "<p className=\"max-w-prose text-muted-foreground\">\n  The ring wraps a <a className=\"text-text-blue underline underline-offset-4\" href=\"#cursor\">link in a line</a>{' '}\n  in a pill, as it wraps a button.\n</p>\n<div className=\"flex gap-6 text-muted-foreground\">\n  <a className=\"hover:text-foreground\" href=\"#cursor\">The CV, as a PDF</a>\n  <a className=\"hover:text-foreground\" href=\"#cursor\">Bring an idea.</a>\n</div>"
       },
       {
         "label": "A field keeps the system's cursor",
