@@ -34,3 +34,9 @@ test('a Cursor inside another draws its own part, and the outer one leaves it', 
   const lib = readFileSync(new URL('../src/lib/cursor.ts', import.meta.url), 'utf8')
   assert.match(lib, /closest\(`\[data-slot="cursor"\]`\) !== scope\) return void \(\(kind = 'out'\)/)
 })
+
+test("the I-beam has a cap at each end, not two at the top", () => {
+  const lib = readFileSync(new URL('../src/lib/cursor.ts', import.meta.url), 'utf8')
+  // `div` writes `top:0` into every part, so a cap given only `bottom:0` would sit at the top with the other.
+  assert.match(lib, /\['top:0', 'top:auto;bottom:0'\]/)
+})
