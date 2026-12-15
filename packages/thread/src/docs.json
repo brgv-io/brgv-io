@@ -5165,7 +5165,9 @@
     ],
     "tokens": [
       "--foreground",
-      "--muted-foreground"
+      "--label-tracking",
+      "--muted-foreground",
+      "--type-label"
     ],
     "source": "packages/thread/src/ui/controls.tsx"
   },
