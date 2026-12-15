@@ -5298,12 +5298,23 @@
             "says": "How wide the ring's line is, in px."
           },
           {
-            "name": "press",
-            "type": "\"tightens\" | \"fills\" | \"nothing\"",
+            "name": "overWhite",
+            "type": "\"turns dark\" | \"dark edge\" | \"nothing\"",
             "values": [
-              "tightens",
-              "fills",
+              "turns dark",
+              "dark edge",
               "nothing"
+            ],
+            "required": false,
+            "says": "What a white or grey dot does over something white: turns black there, keeps a thin black edge everywhere, as a system cursor does, or nothing."
+          },
+          {
+            "name": "press",
+            "type": "\"nothing\" | \"tightens\" | \"fills\"",
+            "values": [
+              "nothing",
+              "tightens",
+              "fills"
             ],
             "required": false,
             "says": "What pressing does to the ring."
@@ -5355,6 +5366,10 @@
       {
         "label": "Words, a title and buttons",
         "code": "<Card>\n  <CardHeader>\n    <CardLabel>Project</CardLabel>\n    <CardTitle>Terrain</CardTitle>\n    <CardDescription>\n      Studies for the brgv world, drawn from real elevation and lit by hand. Select a few words to see them in\n      blue.\n    </CardDescription>\n  </CardHeader>\n  <CardFooter>\n    <Button>Open</Button>\n    <Button variant=\"outline\">Share</Button>\n    <Button variant=\"outline\" size=\"icon\" aria-label=\"Next\">\n      <ArrowRightIcon />\n    </Button>\n  </CardFooter>\n</Card>"
+      },
+      {
+        "label": "On white the dot turns black",
+        "code": "<Card surface=\"ink\">\n  <CardHeader>\n    <CardLabel>Ink</CardLabel>\n    <CardTitle>The card that matters most</CardTitle>\n  </CardHeader>\n  <div className=\"mx-(--card-spacing) h-24\" />\n</Card>"
       },
       {
         "label": "A link in a line",

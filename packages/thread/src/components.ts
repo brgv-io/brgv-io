@@ -184,6 +184,7 @@ export const COMPONENTS = {
     choices: {
       dot: range('Dot (px)', 'How wide the dot is.', 8, 2, 16, 1),
       colour: pick('Dot colour', 'The dot’s colour: white, the quiet grey, or a letter colour.', 'white', 'grey', 'blue', 'red', 'green', 'violet'),
+      overWhite: pick('Over white', 'What a white or grey dot does over something white, like an ink card or the white pill: turns black there, keeps a thin black edge everywhere, or nothing.', 'turns dark', 'dark edge', 'nothing'),
       echoes: range('Echoes', 'How many echoes are in the tail while it moves; 0 for none.', 8, 0, 16, 1),
       trail: pick('Trail', 'Along its own path, like a comet; or each echo on a spring behind the one before, like the logo.', 'comet', 'springs'),
       drawn: pick('Echoes drawn as', 'Filled dots, or outlines like the logo’s.', 'filled', 'outlines'),

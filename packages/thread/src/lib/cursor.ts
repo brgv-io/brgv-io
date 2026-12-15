@@ -2,7 +2,8 @@
  * four study rounds (`brand design/platform/projects/brgv-io/cursor-study`):
  *
  * - At rest, a small dot exactly under the hand. While it moves, a comet tail of echoes follows its path and closes
- *   up into it when it stops, so a still cursor is only the dot.
+ *   up into it when it stops, so a still cursor is only the dot. Over something white, as an ink card or the white
+ *   pill, a white dot turns black, and its tail with it, so it never goes missing on it (Bhargav, 2026-12-16).
  * - Over words, a blue I-beam as tall as the line under it, with a small cap at each end. Selected words are blue.
  * - Over something to press, a blue ring grows out of the dot and wraps it, a few px off its edge, like a focus ring;
  *   the dot hides. Pressing tightens the ring.
@@ -19,6 +20,9 @@ export interface CursorLook {
   dot?: number
   /** The dot's colour. */
   colour?: Colour
+  /** What a white or grey dot does over something white: turns black there, keeps a thin black edge everywhere, as a
+   * system cursor does, or nothing. */
+  overWhite?: 'turns dark' | 'dark edge' | 'nothing'
   /** How many echoes are in the tail; 0 for none. */
   echoes?: number
   /** How the tail follows: along the dot's own path, like a comet, or each echo on a spring behind the one before. */
@@ -57,6 +61,7 @@ export interface CursorLook {
 export const CURSOR = {
   dot: 8,
   colour: 'white',
+  overWhite: 'turns dark',
   echoes: 8,
   trail: 'comet',
   drawn: 'filled',
@@ -85,6 +90,9 @@ const COLOURS: Record<Colour | 'grey', string> = {
 }
 const LETTERS = ['var(--blue)', 'var(--red)', 'var(--green)', 'var(--violet)']
 const BLUE = 'var(--selected)'
+/** What a white or grey dot becomes over something white: the black that words on a bright surface take. */
+const DARK = 'var(--on-bright)'
+const LIGHT_DOTS: string[] = [COLOURS.white, COLOURS.grey]
 
 /** What the ring wraps: anything a person presses. */
 export const PRESSABLE =
@@ -95,9 +103,71 @@ export const FIELD = 'input, textarea, select, [contenteditable=""], [contentedi
 // The I-beam's height when it is not the line's, and the most a frame is stepped by after a pause, in ms.
 const FIXED = 20
 const FRAME = 50
+// The dot and its tail ease from white to black and back rather than flick.
+const FADE = 'transition:background-color 120ms,border-color 120ms'
 
 type Kind = 'dot' | 'text' | 'ring' | 'field' | 'out'
 type Box = { x: number; y: number; w: number; h: number; r: number }
+
+/** A colour as sRGB, 0 to 1 each, with its alpha. */
+export type Rgba = readonly [r: number, g: number, b: number, a: number]
+
+/** Whether a stack of surfaces, the topmost first, comes out light enough that a white dot would go missing on it:
+ * each is laid over the ones beneath until one is solid, and below them all is the page's black. Light is past 0.3
+ * relative luminance, where black stands out from it more than white does by a clear margin. */
+export function light(stack: readonly Rgba[]) {
+  let k = stack.findIndex(c => c[3] >= 0.99)
+  if (k < 0) k = stack.length
+  let [r, g, b] = k < stack.length ? stack[k] : [0, 0, 0]
+  for (let i = k - 1; i >= 0; i--) {
+    const [cr, cg, cb, a] = stack[i]
+    r = cr * a + r * (1 - a)
+    g = cg * a + g * (1 - a)
+    b = cb * a + b * (1 - a)
+  }
+  const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4))
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b) > 0.3
+}
+
+/** Any colour CSS can write, as sRGB: drawn into one pixel and read back, so oklch and colour mixes read too. */
+const known = new Map<string, Rgba>()
+let pixel: CanvasRenderingContext2D | null | undefined
+function rgba(css: string): Rgba {
+  const seen = known.get(css)
+  if (seen) return seen
+  pixel ??= Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })
+  let out: Rgba = [0, 0, 0, 0]
+  if (pixel) {
+    pixel.clearRect(0, 0, 1, 1)
+    pixel.fillStyle = '#0000'
+    pixel.fillStyle = css
+    pixel.fillRect(0, 0, 1, 1)
+    const [r, g, b, a] = pixel.getImageData(0, 0, 1, 1).data
+    out = [r / 255, g / 255, b / 255, a / 255]
+  }
+  if (known.size > 256) known.clear()
+  known.set(css, out)
+  return out
+}
+
+/** The surfaces under the point, the topmost first, down to the first solid one. Everything there counts, not only
+ * what holds the element under the point: the white pill's fill lies beside its thumb, not around it. A picture, a
+ * canvas or a gradient cannot be read this way, so the stack stops there, as if on the page's black. */
+function surfacesAt(x: number, y: number) {
+  const stack: Rgba[] = []
+  for (const el of document.elementsFromPoint(x, y)) {
+    if (el instanceof HTMLImageElement || el instanceof HTMLCanvasElement || el instanceof HTMLVideoElement) break
+    const style = getComputedStyle(el)
+    if (style.backgroundImage !== 'none') break
+    const paint = el instanceof SVGGeometryElement ? style.fill : style.backgroundColor
+    if (!paint || paint === 'none' || paint.startsWith('url(')) continue
+    const c = rgba(paint)
+    if (c[3] === 0) continue
+    stack.push(c)
+    if (c[3] >= 0.99) break
+  }
+  return stack
+}
 
 /** A step toward a goal that takes the same time whatever the frame rate. */
 const toward = (share: number, dt: number) => 1 - Math.pow(1 - share, dt / 16.7)
@@ -155,6 +225,8 @@ export function startCursor(scope: HTMLElement, first: CursorLook = {}) {
   let y = 0
   let kind: Kind = 'out'
   let target: HTMLElement | undefined
+  // Whether what is under the point is white, so a white dot turns black there.
+  let white = false
   let lineHeight = FIXED
   let pressed = 0
   let caretShown = 0
@@ -176,14 +248,14 @@ export function startCursor(scope: HTMLElement, first: CursorLook = {}) {
     // `div` pins each part to the top, so the bottom cap lets go of it there; with a height set, top would win.
     for (const end of ['top:0', 'top:auto;bottom:0']) div(caret, `${end};height:1.5px;border-radius:1px;background:${BLUE};will-change:auto`)
     tail = []
-    dot = div(layer, 'border-radius:50%')
+    dot = div(layer, `border-radius:50%;${FADE}`)
   }
 
   /** The tail, one element per echo, remade when their number changes. */
   function echoes() {
     if (!layer) return
     while (tail.length > look.echoes) tail.pop()!.el.remove()
-    while (tail.length < look.echoes) tail.push({ el: div(layer, 'border-radius:50%;box-sizing:border-box;opacity:0'), x, y })
+    while (tail.length < look.echoes) tail.push({ el: div(layer, `border-radius:50%;box-sizing:border-box;opacity:0;${FADE}`), x, y })
     // The tail stays under the dot.
     layer.append(dot)
   }
@@ -202,6 +274,7 @@ export function startCursor(scope: HTMLElement, first: CursorLook = {}) {
       kind = 'text'
       lineHeight = height
     } else kind = 'dot'
+    if (kind === 'dot' && look.overWhite === 'turns dark') white = light(surfacesAt(x, y))
   }
 
   // Whether the cursor is over the scope; `sort` changes it, which a reader of `kind` may not see.
@@ -262,9 +335,19 @@ export function startCursor(scope: HTMLElement, first: CursorLook = {}) {
 
     // The dot, exactly under the hand.
     const size = look.dot
-    const colour = COLOURS[look.colour]
+    // A white or grey dot turns black over white, and its tail with it.
+    const turned = look.overWhite === 'turns dark' && white
+    const ink = (c: string) => (turned && LIGHT_DOTS.includes(c) ? DARK : c)
+    const colour = ink(COLOURS[look.colour])
+    const edge = look.overWhite === 'dark edge' && LIGHT_DOTS.includes(COLOURS[look.colour])
     const dotOn = kind === 'dot' || (kind === 'ring' && look.dotOnRing === 'stays')
-    Object.assign(dot.style, { width: `${size}px`, height: `${size}px`, background: colour, opacity: dotOn ? '1' : '0' })
+    Object.assign(dot.style, {
+      width: `${size}px`,
+      height: `${size}px`,
+      background: colour,
+      boxShadow: edge ? `0 0 0 1px color-mix(in srgb, ${DARK} 70%, transparent)` : 'none',
+      opacity: dotOn ? '1' : '0',
+    })
     place(dot, x - size / 2, y - size / 2)
 
     // The tail: echoes of the dot behind it on its path, closed up into it when it stops.
@@ -291,7 +374,7 @@ export function startCursor(scope: HTMLElement, first: CursorLook = {}) {
         echo.y += (ahead.y - echo.y) * k
       }
       const width = Math.max(1.5, size * (1 - look.taper * (i + 1)))
-      const tint = look.echoColour === 'letters' ? LETTERS[i % 4] : look.echoColour === "the dot's" ? colour : COLOURS[look.echoColour]
+      const tint = look.echoColour === 'letters' ? LETTERS[i % 4] : look.echoColour === "the dot's" ? colour : ink(COLOURS[look.echoColour])
       // An echo shows only once it has left the dot: echoes mark motion, never rest.
       const away = Math.min(1, Math.hypot(echo.x - x, echo.y - y) / (size * 0.75))
       const opacity = tailShown * away * Math.max(0.05, 1 - (look.fade * (i + 1)) / (look.echoes + 1))

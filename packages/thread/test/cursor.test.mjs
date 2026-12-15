@@ -40,3 +40,19 @@ test("the I-beam has a cap at each end, not two at the top", () => {
   // `div` writes `top:0` into every part, so a cap given only `bottom:0` would sit at the top with the other.
   assert.match(lib, /\['top:0', 'top:auto;bottom:0'\]/)
 })
+
+test('over white the dot turns black: a stack of surfaces reads light only where a white dot would go missing', async () => {
+  const { light } = await import('../src/lib/cursor.ts')
+  const white = [1, 1, 1, 1]
+  const black = [0, 0, 0, 1]
+  const card = [0x14 / 255, 0x14 / 255, 0x14 / 255, 1]
+  assert.equal(light([]), false, 'nothing solid under it: the page is black')
+  assert.equal(light([white]), true, 'an ink card or the white pill')
+  assert.equal(light([black]), false)
+  assert.equal(light([card]), false, 'a ground card')
+  assert.equal(light([[0, 0, 0, 0], white]), true, 'a clear layer over white is still white')
+  assert.equal(light([[1, 1, 1, 0.1], black]), false, 'a faint white wash over black stays dark')
+  assert.equal(light([[1, 1, 1, 0.9], black]), true, 'a strong white wash over black is white')
+  assert.equal(light([white, black]), true, 'only the topmost solid surface counts')
+  assert.equal(light([[0.24, 0.44, 1, 1]]), false, 'blue, as a dragged slider, keeps the white dot')
+})
