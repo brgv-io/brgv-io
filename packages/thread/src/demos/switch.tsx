@@ -1,4 +1,3 @@
-import type { ComponentProps } from 'react'
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@brgv/thread/ui/field'
 import { Label } from '@brgv/thread/ui/label'
 import { Switch } from '@brgv/thread/ui/switch'
@@ -11,17 +10,13 @@ export default function SwitchDemo() {
         <Switch aria-label="Off" />
         <Switch aria-label="On" defaultChecked />
       </Row>
-      <Row label="Small" className="gap-6">
-        <Switch size="sm" aria-label="Small, off" />
-        <Switch size="sm" aria-label="Small, on" defaultChecked />
-      </Row>
       <Row label="With a label" className="gap-x-8">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <Switch id="switch-demo-sound" defaultChecked />
           <Label htmlFor="switch-demo-sound">Sound</Label>
         </div>
-        <div className="flex items-center gap-2">
-          <Switch id="switch-demo-quiet" size="sm" />
+        <div className="flex items-center gap-3">
+          <Switch id="switch-demo-quiet" />
           <Label htmlFor="switch-demo-quiet">Quiet hours</Label>
         </div>
       </Row>
@@ -37,7 +32,7 @@ export default function SwitchDemo() {
       <Row label="Disabled" className="gap-6">
         <Switch aria-label="Disabled, off" disabled />
         <Switch aria-label="Disabled, on" disabled defaultChecked />
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <Switch id="switch-demo-locked" disabled defaultChecked />
           <Label htmlFor="switch-demo-locked">Can’t be changed</Label>
         </div>
@@ -50,9 +45,3 @@ export default function SwitchDemo() {
   )
 }
 
-/** One Switch, its props set from the viewer's controls. */
-export function Playground(props: Pick<ComponentProps<typeof Switch>, 'size'>) {
-  return (
-    <Switch aria-label="Notifications" {...props} />
-  )
-}
