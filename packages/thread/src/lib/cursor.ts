@@ -173,7 +173,8 @@ export function startCursor(scope: HTMLElement, first: CursorLook = {}) {
     document.body.append(layer)
     ring = div(layer, 'border-style:solid;box-sizing:border-box;opacity:0')
     caret = div(layer, `width:2px;border-radius:1px;background:${BLUE};opacity:0`)
-    for (const end of ['top:0', 'bottom:0']) div(caret, `${end};height:1.5px;border-radius:1px;background:${BLUE};will-change:auto`)
+    // `div` pins each part to the top, so the bottom cap lets go of it there; with a height set, top would win.
+    for (const end of ['top:0', 'top:auto;bottom:0']) div(caret, `${end};height:1.5px;border-radius:1px;background:${BLUE};will-change:auto`)
     tail = []
     dot = div(layer, 'border-radius:50%')
   }
