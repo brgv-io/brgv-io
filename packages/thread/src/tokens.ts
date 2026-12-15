@@ -132,10 +132,10 @@ export const typography = {
 } as const
 
 export const motion = {
-  time: { quick: '160ms', arrive: '420ms', draw: '560ms', settle: '900ms', stagger: '160ms' },
+  time: { quick: '160ms', arrive: '420ms', draw: '560ms', settle: '900ms', stagger: '160ms', chase: '70ms' },
   ease: { out: 'cubic-bezier(.22, 1, .36, 1)', 'in-out': 'cubic-bezier(.65, 0, .35, 1)' },
-  /** Things arrive from `travel` down and right; echoes sit `echo-step` apart at rest. */
-  distance: { travel: '24px', 'echo-step': '7px' },
+  /** Things arrive from `travel` away; the outlines behind a stacked card sit `echo-step` apart. */
+  distance: { travel: '24px', 'echo-step': '5px' },
 } as const
 
 export const tokens = { colours, radius, control, row, typography, motion } as const

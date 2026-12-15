@@ -181,7 +181,6 @@ function SelectContent({
           </SelectPrimitive.Viewport>
           <ScrollBar />
         </ScrollAreaPrimitive.Root>
-        <span data-slot="select-smear" aria-hidden="true" />
       </SelectPrimitive.Content>
     </SelectPrimitive.Portal>
   )

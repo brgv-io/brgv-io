@@ -13,15 +13,12 @@ const tone = pick('Tone', 'The tag’s colour: white, or one of the four letter 
 
 const align = pick('Align', 'Which side of the chat it sits on: the start for the other person, the end for you.', 'start', 'end')
 
-/** A motion demo's choices about the echoes, each a prop of `Arrive` and of `Trail`. They start at the design system's
+/** A motion demo's choices about the smear, each a prop of `Arrive` and of `Trail`. They start at the design system's
  * values (`feel` in `lib/echo.ts`, which this file must not reach: a test holds the two together). */
 const echoes = {
-  echoes: range('Echoes', 'How many outlines trail it; 0 for none.', 3, 0, 6, 1),
-  spacing: range('Apart (echo steps)', `How far apart they trail while it moves, in steps of ${motion.distance['echo-step']}.`, 1.6, 0.4, 4, 0.2),
-  taper: range('Taper', 'How much thinner the last outline is than the first: 0 the same, 1 down to nothing.', 0.5, 0, 1, 0.1),
-  blur: range('Blur (px)', 'How far out of focus the last outline is.', 1, 0, 4, 0.5),
-  line: range('Outline (px)', "How wide the outlines are. Without it they are as wide as the thing's own border, or 2 if it has none.", 2, 0.5, 6, 0.5),
-  colour: pick('Colour', "Its own is its border's colour, or the quiet grey if it has none.", 'its own', 'grey', 'white', 'blue'),
+  strength: range('Strength', 'How strongly it shows against the thing; 0 for none.', 0.55, 0, 1, 0.05),
+  taper: range('Taper', 'How much narrower its far end is than the thing: 0 the same, 1 down to a point.', 0, 0, 1, 0.05),
+  colour: pick('Colour', "Its own is its fill's colour, or its edge's if it is only outlined.", 'its own', 'grey', 'white', 'blue'),
 }
 /** A time token as a number of ms. */
 const time = (name: keyof typeof motion.time) => parseFloat(motion.time[name])
@@ -51,10 +48,10 @@ export const COMPONENTS = {
   label: { name: 'Label', group: 'Inputs', says: 'The name of a control; pressing it reaches the control.' },
   checkbox: { name: 'Checkbox', group: 'Inputs', says: 'A box to tick: on or off.' },
   'radio-group': { name: 'Radio group', group: 'Inputs', says: 'One choice from a short list, all in view.' },
-  switch: { name: 'Switch', group: 'Inputs', says: 'On or off, taking effect at once: a blue pill whose white thumb is tapped or dragged across, landing with a bump and trailing three echoes.' },
+  switch: { name: 'Switch', group: 'Inputs', says: 'On or off, taking effect at once: a blue pill whose white thumb is tapped or dragged across, landing with a bump and smearing as it goes.' },
   slider: { name: 'Slider', group: 'Inputs', says: 'A white pill that fills as it is dragged, its name above and its value riding the fill; two thumbs for a range.' },
   controls: { name: 'Controls', group: 'Inputs', says: 'A row for each thing that can be changed in an item, drawn from its controls: sliders, lists and colours.' },
-  select: { name: 'Select', group: 'Inputs', says: 'One of a list: the button grows into the list, trailing a blue blur, and a blue dot marks the one chosen.' },
+  select: { name: 'Select', group: 'Inputs', says: 'One of a list: the button grows into the list, its edge smearing blue, and a blue dot marks the one chosen.' },
   'native-select': { name: 'Native select', group: 'Inputs', says: 'One of a list, opened as the device’s own list.' },
   combobox: { name: 'Combobox', group: 'Inputs', says: 'One or several of a list, found by typing.' },
   calendar: { name: 'Calendar', group: 'Inputs', says: 'A month of days to pick one, several or a range.' },
@@ -68,10 +65,9 @@ export const COMPONENTS = {
       surface: pick('Surface', 'The black page inside a quiet edge, or ink: white with black words, for the one card that matters most.', 'ground', 'ink'),
       tone: pick('Tone', 'An edge, label and mark in one of the four letter colours, or none.', 'none', 'blue', 'red', 'green', 'violet'),
       size: pick('Size', 'Default, or small for a card inside a list.', 'default', 'sm'),
-      echo: pick('Echo', 'Outlines trail it when it is pressed, in the colour of its use.', 'off', 'on'),
       spotlight: pick('Spotlight', 'Its edge lights up nearest the pointer or finger.', 'off', 'on'),
-      stack: pick('Stack', 'Three outlines behind it, for a card that stands for a group; they fan out on hover.', 'off', 'on'),
-      converge: pick('Converge', 'On first sight, outlines close in to become its edge. Change a control to see it again.', 'off', 'on'),
+      stack: pick('Stack', 'Three outlines behind it at rest, for the one card on a screen that stands for a group; they fan out on hover.', 'off', 'on'),
+      arrive: pick('Arrive', 'On first sight it travels in from the left, smearing. Turn it off and on to see it again.', 'off', 'on'),
     },
   },
   separator: { name: 'Separator', group: 'Layout', says: 'A thin line between things, across or upright.' },
@@ -85,8 +81,7 @@ export const COMPONENTS = {
       thumb: pick('Thumb', "What fills the thumb's outline: hatch lines as in the logo, the whole blend, or nothing.", 'hatched', 'filled', 'outlined'),
       blend: pick('Blend', 'Along the bar, the thumb shows the colours of where it is; fixed, it keeps the whole blend wherever it goes.', 'along', 'fixed'),
       glow: pick('Glow', 'A soft glow of the outline, as the logo has.', 'on', 'off'),
-      echoes: range('Echoes', 'How many outlines trail the thumb while it moves.', 5, 0, 5, 1),
-      taper: pick('Echoes further back', "Tapered: each is thinner and softer, as the menu's. Even: all keep the thumb's line.", 'tapered', 'even'),
+      smear: pick('Smear', 'Whether the thumb smears while it moves, a streak of the same blend on the side it comes from.', 'on', 'off'),
       thickness: range('Thickness (px)', "The bar's thickness.", 12, 6, 24, 2),
       line: range('Outline (px)', "The thumb's outline.", 2, 0.5, 3, 0.5),
     },
@@ -153,26 +148,26 @@ export const COMPONENTS = {
   arrive: {
     name: 'Arrive',
     group: 'Motion',
-    says: 'Brings a thing in from the side it comes from, trailing echoes that merge into it.',
+    says: 'Brings a thing in from the side it comes from, smearing as it goes.',
     choices: {
-      from: pick('From', 'The side it comes from, which is the side its echoes trail on.', 'bottom', 'left', 'top', 'right'),
+      from: pick('From', 'The side it comes from, which is the side its smear trails on.', 'bottom', 'left', 'top', 'right'),
       distance: range('Travel (px)', 'How far it travels.', parseFloat(motion.distance.travel), 0, 240, 4),
       time: range('Travel time (ms)', 'How long it travels.', time('arrive'), 100, 2000, 10),
       ease: pick('Easing', "How it travels: easing out, the brand's arrival; easing in and out; or at an even pace.", 'out', 'in and out', 'even'),
       delay: range('Wait (ms)', 'How long it waits before it starts.', 0, 0, 1000, 50),
       fade: pick('Fade', 'Whether it fades in as it travels. As built, one by itself does not and those in a Stagger do.', 'as built', 'on', 'off'),
       gap: range('Stagger (ms)', 'In a Stagger, how long after the one before each takes its turn.', time('stagger'), 0, 600, 10),
-      settle: range('Merged by (ms)', 'When its last echo has merged into it, from its start; never before it has arrived.', time('settle'), 200, 3000, 10),
+      length: range('Smear (ms)', `How long its far end takes to catch it up: the longer, the further it trails. The brand's is ${motion.time.chase}.`, time('chase'), 20, 400, 10),
       ...echoes,
     },
   },
   trail: {
     name: 'Trail',
     group: 'Motion',
-    says: 'Gives a thing echoes while it is moved about; they merge into it when it stops.',
+    says: 'Gives a thing a smear while it is moved about; it draws in when the thing stops.',
     choices: {
       ...echoes,
-      settle: range('Merged by (ms)', 'How long after it stops its last echo has merged into it.', time('settle'), 200, 3000, 10),
+      length: range('Smear (ms)', `How long its far end takes to catch it up: the longer, the further it trails. The brand's is ${motion.time.chase}.`, time('chase'), 20, 400, 10),
     },
   },
   /* Its controls start at the settled look (`CURSOR` in `lib/cursor.ts`, which this file must not reach: a test holds

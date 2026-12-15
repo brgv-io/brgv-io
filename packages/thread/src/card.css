@@ -1,12 +1,13 @@
 /* The card (`ui/card.tsx`), as settled in the card study of 2026-12-12 (`brand design/platform/projects/brgv-io/
    card-study/`): one body with no lines between its parts, a corner nested round a button's, surfaces, tones, the
-   stacked echo, the spotlight edge and the colour its echoes take (`lib/card.ts`). Here rather than in its classes
+   stacked echo and the spotlight edge; its motion is in `lib/card.ts`. Here rather than in its classes
    because each reads the card's own state and reaches into its parts. */
 
 [data-slot='card'] {
   /* Nested: the card's padding plus a control's radius, so a button in its corner runs parallel to it. */
   border-radius: calc(var(--card-spacing) + var(--control-radius));
-  /* An echo is the colour of what it echoes: the quiet grey for a card with no colour of its own. */
+  /* An echo is the colour of what it echoes: the quiet grey for a card with no colour of its own. The stacked
+     outlines take it; the card's smear reads its edge and fill itself (`paint` in `lib/echo.ts`). */
   --card-echo: var(--muted-foreground);
   transition: border-color var(--time-quick) var(--ease-out), box-shadow var(--time-arrive) var(--ease-out);
 }
@@ -62,27 +63,29 @@
 [data-slot='card'][data-tone] [data-slot='card-label'] { color: var(--tone-text); }
 [data-slot='card'] [data-slot='card-mark'] { color: var(--tone, var(--muted-foreground)); }
 
-/* Chosen: a blue edge, as anything chosen is, and blue echoes. */
+/* Chosen: a blue edge, as anything chosen is, and a blue echo. */
 [data-slot='card'][data-selected] {
   border-color: var(--selected);
   box-shadow: 0 0 0 1px var(--selected);
   --card-echo: var(--selected);
 }
 
-/* The stacked echo: three outlines behind it, 5 px apart, down and to the right as the logo's, soft; they fan out
-   while it is pointed at or focused. Each is a ring of shadow cut by the page's black. */
+/* The stacked echo, the one echo that stands at rest (the echo study, 2026-12-15): three outlines behind the card,
+   an echo step apart, down and to the right as the logo's, faint (12, 8 and 4%), in the colour of its use; they
+   fan out while it is pointed at or focused. No card has them unless it is given `stack`, and one on a screen at
+   most: the card that stands for a group. Each is a ring of shadow cut by the page's black. */
 [data-slot='card'][data-stack] {
-  --stack-step: 5px;
+  --stack-step: var(--echo-step);
   box-shadow:
     calc(var(--stack-step) * 1) calc(var(--stack-step) * 1) 0 -1px var(--background),
-    calc(var(--stack-step) * 1) calc(var(--stack-step) * 1) 0 0 rgb(255 255 255 / 0.12),
+    calc(var(--stack-step) * 1) calc(var(--stack-step) * 1) 0 0 color-mix(in srgb, var(--card-echo) 12%, transparent),
     calc(var(--stack-step) * 2) calc(var(--stack-step) * 2) 0 -1px var(--background),
-    calc(var(--stack-step) * 2) calc(var(--stack-step) * 2) 0 0 rgb(255 255 255 / 0.08),
+    calc(var(--stack-step) * 2) calc(var(--stack-step) * 2) 0 0 color-mix(in srgb, var(--card-echo) 8%, transparent),
     calc(var(--stack-step) * 3) calc(var(--stack-step) * 3) 0 -1px var(--background),
-    calc(var(--stack-step) * 3) calc(var(--stack-step) * 3) 0 0 rgb(255 255 255 / 0.04);
+    calc(var(--stack-step) * 3) calc(var(--stack-step) * 3) 0 0 color-mix(in srgb, var(--card-echo) 4%, transparent);
 }
 @property --stack-step { syntax: '<length>'; inherits: false; initial-value: 5px; }
-[data-slot='card'][data-stack]:is(:hover, :focus-visible, :focus-within) { --stack-step: 9px; }
+[data-slot='card'][data-stack]:is(:hover, :focus-visible, :focus-within) { --stack-step: calc(var(--echo-step) + 4px); }
 [data-slot='card'][data-stack] { transition: --stack-step var(--time-arrive) var(--ease-out), border-color var(--time-quick) var(--ease-out); }
 
 /* The spotlight edge: the edge lights up nearest the pointer, 180 px of white fading out; at rest it shows at 30%.

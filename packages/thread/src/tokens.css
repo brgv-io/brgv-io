@@ -82,10 +82,11 @@
   --time-draw: 560ms;
   --time-settle: 900ms;
   --time-stagger: 160ms;
+  --time-chase: 70ms;
   --ease-out: cubic-bezier(.22, 1, .36, 1);
   --ease-in-out: cubic-bezier(.65, 0, .35, 1);
   --travel: 24px;
-  --echo-step: 7px;
+  --echo-step: 5px;
 }
 
 @theme inline {

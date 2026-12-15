@@ -65,25 +65,3 @@
   }
 }
 
-/* An echo: the `--k`-th copy behind a thing, starting well out down and right, passing `--k` echo steps out, then
-   merging into it. `--strength` is its opacity. */
-@keyframes echo {
-  from {
-    translate: calc(var(--echo-step) * var(--k) * 1.6) calc(var(--echo-step) * var(--k) * 1.6);
-    opacity: var(--strength);
-  }
-  30% {
-    translate: calc(var(--echo-step) * var(--k)) calc(var(--echo-step) * var(--k));
-    opacity: var(--strength);
-  }
-  to {
-    translate: 0 0;
-    opacity: 0;
-  }
-}
-@utility echo {
-  animation: echo var(--time-settle) var(--ease-in-out) both;
-  @media (prefers-reduced-motion: reduce) {
-    display: none;
-  }
-}

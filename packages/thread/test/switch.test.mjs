@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { ECHO, MOVED, SLACK, dragged, landsOn, settle, shows, was } from '../src/lib/switch.ts'
+import { MOVED, SLACK, dragged, landsOn, settle } from '../src/lib/switch.ts'
 
 // The switch (`src/ui/switch.tsx`, `src/switch.css`): a blue pill whose white thumb is tapped or dragged across.
 const land = (from, goal) => {
@@ -44,20 +44,12 @@ test('it lands on only past halfway, however fast it was flicked', () => {
   assert.equal(landsOn(-0.05), false)
 })
 
-test('three echoes, close together, fade into the thumb as it stops, the nearest the strongest', () => {
-  assert.deepEqual(ECHO, { count: 3, apart: 32 })
-  assert.equal(shows(0, 0, 3), 0)
-  assert.equal(shows(-20, 0, 3), 1)
-  assert.equal(shows(4, 0, 3), 0.5)
-  assert.ok(shows(20, 0, 3) > shows(20, 1, 3) && shows(20, 1, 3) > shows(20, 2, 3) && shows(20, 2, 3) > 0)
-})
-
-test('an echo stands where the thumb was, or where it was first seen', () => {
-  const seen = [[0, 0], [16, 0.1], [32, 0.4], [48, 0.8]]
-  assert.equal(was(seen, 40), 0.4)
-  assert.equal(was(seen, 48), 0.8)
-  assert.equal(was(seen, -10), 0)
-  assert.equal(was([], 10), undefined)
+test('the thumb smears as everything does, and keeps no echo of its own', () => {
+  const ui = readFileSync(new URL('../src/ui/switch.tsx', import.meta.url), 'utf8')
+  const css = readFileSync(new URL('../src/switch.css', import.meta.url), 'utf8')
+  for (const part of ['chaser(', 'dress(', 'showing(', 'ms("--time-chase")', 'data-slot="switch-smear"']) assert.ok(ui.includes(part), part)
+  assert.match(css, /\[data-slot="switch-smear"\]/)
+  assert.doesNotMatch(ui + css, /switch-echo/)
 })
 
 test('the pill reads its size and colours from tokens, and is calm under reduced motion', () => {

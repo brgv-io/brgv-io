@@ -1,11 +1,12 @@
 /* The switch: a blue pill with a white thumb, as the switch study settled (2026-12-15). The pill is the control
    height and 1.8 times as long, the thumb 4 px inside it. Off, the pill is the raised grey; it turns blue as the thumb
    crosses it, so the colour follows the thumb. The thumb follows the finger and lands with a bump that passes the end
-   a little; three echoes, outlines of the thumb, trail it whenever it moves and close up into it as it stops.
+   a little; whenever it moves it smears, a white streak on the side it comes from that draws in as it stops (the
+   echo study, 2026-12-15, `lib/echo.ts`).
 
    `--switch-at` is where the thumb is: 0 off, 1 on. At rest it comes from the state; while the thumb moves,
-   `ui/switch.tsx` writes it on the pill, and on each echo where that echo is. Under reduced motion the thumb jumps and
-   there are no echoes. */
+   `ui/switch.tsx` writes it on the pill. The smear lies in a room that stands where the thumb does. Under reduced
+   motion the thumb jumps and there is no smear. */
 [data-slot="switch"] {
   --switch-height: var(--control-height);
   --switch-width: calc(var(--switch-height) * 1.8);
@@ -23,7 +24,7 @@
   --switch-at: 1;
 }
 [data-slot="switch-thumb"],
-[data-slot="switch-echo"] {
+[data-slot="switch-smear"] {
   position: absolute;
   top: var(--switch-gap);
   left: var(--switch-gap);
@@ -33,16 +34,11 @@
   pointer-events: none;
   translate: calc(var(--switch-at) * var(--switch-travel)) 0;
 }
-[data-slot="switch"][data-flip] > :is([data-slot="switch-thumb"], [data-slot="switch-echo"]) {
+[data-slot="switch"][data-flip] > :is([data-slot="switch-thumb"], [data-slot="switch-smear"]) {
   translate: calc((1 - var(--switch-at)) * var(--switch-travel)) 0;
 }
 [data-slot="switch-thumb"] {
   background: var(--foreground);
-}
-/* An echo is the thumb's outline, in the thumb's colour, never a faded thumb. */
-[data-slot="switch-echo"] {
-  box-shadow: inset 0 0 0 1.5px var(--foreground);
-  opacity: 0;
 }
 
 /* While brgv's cursor is drawn, its ring takes the place of the pill's own when pointed at. */
