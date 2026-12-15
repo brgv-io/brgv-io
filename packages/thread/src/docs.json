@@ -12547,22 +12547,14 @@
     "source": "packages/thread/src/ui/stepper.tsx"
   },
   "component/switch": {
-    "import": "import { Switch } from \"@brgv/thread/ui/switch\"",
-    "playground": {
-      "part": "Switch",
-      "props": [
-        "size"
-      ],
-      "code": "<Switch aria-label=\"Notifications\" {...props} />"
-    },
+    "import": "import { Switch, SwitchProps } from \"@brgv/thread/ui/switch\"",
     "parts": [
       {
         "name": "Switch",
         "renders": "Switch.Root (radix-ui)",
-        "passes": "Switch.Root (radix-ui)",
         "slot": "switch",
         "attributes": [
-          "data-size"
+          "data-flip"
         ],
         "props": [
           {
@@ -12590,17 +12582,6 @@
             "name": "required",
             "type": "boolean",
             "required": false
-          },
-          {
-            "name": "size",
-            "type": "\"default\" | \"sm\"",
-            "values": [
-              "default",
-              "sm"
-            ],
-            "default": "default",
-            "required": false,
-            "says": "How big the switch is."
           }
         ]
       }
@@ -12611,12 +12592,8 @@
         "code": "<Switch aria-label=\"Off\" />\n<Switch aria-label=\"On\" defaultChecked />"
       },
       {
-        "label": "Small",
-        "code": "<Switch size=\"sm\" aria-label=\"Small, off\" />\n<Switch size=\"sm\" aria-label=\"Small, on\" defaultChecked />"
-      },
-      {
         "label": "With a label",
-        "code": "<div className=\"flex items-center gap-2\">\n  <Switch id=\"switch-demo-sound\" defaultChecked />\n  <Label htmlFor=\"switch-demo-sound\">Sound</Label>\n</div>\n<div className=\"flex items-center gap-2\">\n  <Switch id=\"switch-demo-quiet\" size=\"sm\" />\n  <Label htmlFor=\"switch-demo-quiet\">Quiet hours</Label>\n</div>"
+        "code": "<div className=\"flex items-center gap-3\">\n  <Switch id=\"switch-demo-sound\" defaultChecked />\n  <Label htmlFor=\"switch-demo-sound\">Sound</Label>\n</div>\n<div className=\"flex items-center gap-3\">\n  <Switch id=\"switch-demo-quiet\" />\n  <Label htmlFor=\"switch-demo-quiet\">Quiet hours</Label>\n</div>"
       },
       {
         "label": "With a label and description",
@@ -12624,7 +12601,7 @@
       },
       {
         "label": "Disabled",
-        "code": "<Switch aria-label=\"Disabled, off\" disabled />\n<Switch aria-label=\"Disabled, on\" disabled defaultChecked />\n<div className=\"flex items-center gap-2\">\n  <Switch id=\"switch-demo-locked\" disabled defaultChecked />\n  <Label htmlFor=\"switch-demo-locked\">Can’t be changed</Label>\n</div>"
+        "code": "<Switch aria-label=\"Disabled, off\" disabled />\n<Switch aria-label=\"Disabled, on\" disabled defaultChecked />\n<div className=\"flex items-center gap-3\">\n  <Switch id=\"switch-demo-locked\" disabled defaultChecked />\n  <Label htmlFor=\"switch-demo-locked\">Can’t be changed</Label>\n</div>"
       },
       {
         "label": "Invalid",
@@ -12632,13 +12609,8 @@
       }
     ],
     "tokens": [
-      "--background",
       "--destructive",
-      "--foreground",
-      "--input",
-      "--ring",
-      "--selected",
-      "--selected-foreground"
+      "--selected"
     ],
     "source": "packages/thread/src/ui/switch.tsx"
   },
