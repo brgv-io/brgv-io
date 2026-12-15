@@ -1,0 +1,51 @@
+/* The switch: a blue pill with a white thumb, as the switch study settled (2026-12-15). The pill is the control
+   height and 1.8 times as long, the thumb 4 px inside it. Off, the pill is the raised grey; it turns blue as the thumb
+   crosses it, so the colour follows the thumb. The thumb follows the finger and lands with a bump that passes the end
+   a little; three echoes, outlines of the thumb, trail it whenever it moves and close up into it as it stops.
+
+   `--switch-at` is where the thumb is: 0 off, 1 on. At rest it comes from the state; while the thumb moves,
+   `ui/switch.tsx` writes it on the pill, and on each echo where that echo is. Under reduced motion the thumb jumps and
+   there are no echoes. */
+[data-slot="switch"] {
+  --switch-height: var(--control-height);
+  --switch-width: calc(var(--switch-height) * 1.8);
+  --switch-gap: 4px;
+  --switch-thumb: calc(var(--switch-height) - 2 * var(--switch-gap));
+  --switch-travel: calc(var(--switch-width) - var(--switch-height));
+  --switch-off: var(--card);
+  --switch-on: var(--selected);
+  --switch-at: 0;
+  width: var(--switch-width);
+  height: var(--switch-height);
+  background: color-mix(in srgb, var(--switch-on) calc(clamp(0, var(--switch-at), 1) * 100%), var(--switch-off));
+}
+[data-slot="switch"][data-state="checked"] {
+  --switch-at: 1;
+}
+[data-slot="switch-thumb"],
+[data-slot="switch-echo"] {
+  position: absolute;
+  top: var(--switch-gap);
+  left: var(--switch-gap);
+  width: var(--switch-thumb);
+  height: var(--switch-thumb);
+  border-radius: 9999px;
+  pointer-events: none;
+  translate: calc(var(--switch-at) * var(--switch-travel)) 0;
+}
+[data-slot="switch"][data-flip] > :is([data-slot="switch-thumb"], [data-slot="switch-echo"]) {
+  translate: calc((1 - var(--switch-at)) * var(--switch-travel)) 0;
+}
+[data-slot="switch-thumb"] {
+  background: var(--foreground);
+}
+/* An echo is the thumb's outline, in the thumb's colour, never a faded thumb. */
+[data-slot="switch-echo"] {
+  box-shadow: inset 0 0 0 1.5px var(--foreground);
+  opacity: 0;
+}
+
+/* While brgv's cursor is drawn, its ring takes the place of the pill's own when pointed at. */
+[data-slot="cursor"][data-cursor-on] [data-slot="switch"]:hover:not(:focus-visible):not([aria-invalid="true"]) {
+  outline-color: transparent;
+}
