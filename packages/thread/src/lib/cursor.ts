@@ -189,6 +189,8 @@ export function startCursor(scope: HTMLElement, first: CursorLook = {}) {
 
   function sort(at: Element | null) {
     if (!at || !scope.contains(at)) return void ((kind = 'out'), (target = undefined))
+    // A Cursor inside this one (an app's page around a cursor's own sheet) draws its part, and this one leaves it.
+    if (at.closest(`[data-slot="cursor"]`) !== scope) return void ((kind = 'out'), (target = undefined))
     const field = at.closest(FIELD)
     if (field && scope.contains(field)) return void ((kind = 'field'), (target = undefined))
     const press = at.closest<HTMLElement>(PRESSABLE)

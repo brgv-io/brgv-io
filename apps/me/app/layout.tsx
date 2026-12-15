@@ -2,8 +2,10 @@ import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono, Tenor_Sans, Yatra_One } from 'next/font/google'
 import type { ReactNode } from 'react'
 import { colourOf } from '@brgv/thread'
+import { Cursor } from '@brgv/thread/ui/cursor'
 import { person } from '@/content/cv'
 import '@brgv/thread/tokens.css'
+import '@brgv/thread/cursor.css'
 import './globals.css'
 
 const display = Yatra_One({ weight: '400', subsets: ['latin'], variable: '--font-yatra-one' })
@@ -25,7 +27,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={[display.variable, title.variable, text.variable, label.variable].join(' ')}>
-      <body>{children}</body>
+      {/* brgv's cursor over every page, the whole window its scope. */}
+      <Cursor asChild>
+        <body>{children}</body>
+      </Cursor>
     </html>
   )
 }
