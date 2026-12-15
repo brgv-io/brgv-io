@@ -35,7 +35,7 @@ the card's button or Enter opens that package (`components/Home.tsx`).
 ## Pages beside the items
 
 - `/logo-lab`: the logo lab, reached from logo's `lab` item.
-- `/study/logo` and `/study/echo`: studies, reached only by their address.
+- `/study/logo`: a study, reached only by its address.
 
 ## Setting up
 

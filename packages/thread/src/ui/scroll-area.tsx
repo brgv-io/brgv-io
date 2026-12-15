@@ -3,8 +3,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { ScrollArea as ScrollAreaPrimitive } from "radix-ui"
-import { calm, ms } from "@brgv/thread/lib/arrive"
-import { feel, follow, slowAt, strength } from "@brgv/thread/lib/echo"
+import { calm, chaser, feel, ms, narrowed, showing, slowAt, veil, type Side } from "@brgv/thread/lib/echo"
 
 /** How a scroll area's bar looks. Each one left out is taken from the scroll area around it, or else the design
  * system's own, the first value given. */
@@ -16,11 +15,8 @@ type Look = {
   blend?: "along" | "fixed"
   /** A soft glow of the outline, as the logo has. On if left out. */
   glow?: boolean
-  /** How many echoes trail the thumb while it moves; 0 for none. 5 if left out. */
-  echoes?: number
-  /** Whether each echo further back is thinner and softer, as the menu's are; otherwise all have the thumb's line. On
-   * if left out. */
-  taper?: boolean
+  /** Whether the thumb smears while it moves, in the same blend. On if left out. */
+  smear?: boolean
   /** The bar's thickness, in px. 12 if left out. */
   thickness?: number
   /** The thumb's outline, in px. 2 if left out. */
@@ -53,8 +49,7 @@ function ScrollArea({
   thumb,
   blend,
   glow,
-  echoes,
-  taper,
+  smear,
   thickness,
   line,
   viewport,
@@ -64,7 +59,7 @@ function ScrollArea({
     /** Props for the box that scrolls, such as a `ref` to read or set where it is scrolled to, or a role and label. */
     viewport?: React.ComponentProps<typeof ScrollAreaPrimitive.Viewport> & { [data: `data-${string}`]: unknown }
   }) {
-  const look = useLook({ thumb, blend, glow, echoes, taper, thickness, line })
+  const look = useLook({ thumb, blend, glow, smear, thickness, line })
   return (
     <LookContext.Provider value={look}>
       <ScrollAreaPrimitive.Root
@@ -88,11 +83,8 @@ function ScrollArea({
   )
 }
 
-// An echo this close to the thumb, in px, has merged into it.
+// A smear this short, in px, has drawn in.
 const MERGED = 0.25
-
-// How many echoes trail the thumb when its look does not say.
-const ECHOES = 5
 
 // The shortest a thumb of a bar on a box of its own (`ScrollBarOn`) is drawn, in px.
 const SHORTEST = 18
@@ -158,20 +150,19 @@ const timeOn = (el: HTMLElement, name: string, or: number) => {
 const lastAt = new WeakMap<HTMLElement, number>()
 const lastWay = new WeakMap<HTMLElement, number>()
 
-/** Moves a bar's echoes while what it scrolls moves (see `ScrollBar`): `track` is the bar, `shape` its thumb, and
- * `find` gives, from the bar, the box that scrolls.
+/** Draws a bar's smear while what it scrolls moves (see `ScrollBar`): `track` is the bar, `shape` its thumb, and
+ * `find` gives, from the bar, the box that scrolls. The smear is the one everything in thread has (`lib/echo.ts`): a
+ * streak of the blend between where the thumb was a moment ago and where it is, on the side it comes from.
  *
  * It also opens and closes the thumb, the way the box is scrolled, by trimming it from one end (`--cut-start`,
  * `--cut-end`). When the bar shows (`data-state`), the thumb springs out from its front edge, the way the scroll goes,
  * its tail growing back, fast at first and slowing as it reaches its length. When it hides, it closes up the same way, as a stretched spring
- * snaps shut: its back edge, slow at first and quicker as it goes, runs on to its front edge, its echoes trailing that
- * edge and closing up after it. */
-function useEchoes(
+ * snaps shut: its back edge, slow at first and quicker as it goes, runs on to its front edge, its smear trailing that
+ * edge and drawing in after it. */
+function useSmear(
   track: HTMLElement | null,
   shape: HTMLElement | null,
   orientation: "vertical" | "horizontal",
-  count: number,
-  tapered: React.RefObject<boolean>,
   find: (track: HTMLElement) => HTMLElement | null | undefined
 ) {
   // Before the bar is first painted, so a thumb that opens is never seen whole first.
@@ -179,8 +170,10 @@ function useEchoes(
     const viewport = track && find(track)
     if (!track || !shape || !viewport) return
     const upright = orientation === "vertical"
-    const sheets = [...track.querySelectorAll<HTMLElement>(':scope > [data-slot="scroll-area-echo"]')]
-    const step = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--echo-step")) || 7
+    const sheet = track.querySelector<HTMLElement>(':scope > [data-slot="scroll-area-echo"]')
+    const cover = sheet?.querySelector<HTMLElement>(':scope > [data-fill="veil"]')
+    // The side the smear was last drawn on.
+    let side: Side | null = null
 
     /** Where the thumb is along the bar, and across it, in the bar's own px from its edge, also when it is drawn
      * larger or smaller (zoomed or scaled) than it is laid out. */
@@ -202,11 +195,12 @@ function useEchoes(
 
     let frame = 0
     let last = 0
-    // Where the thumb was when it last stood still, and its echoes, worked out afresh each time it starts to move.
+    // Where the thumb was when it last stood still, and the far end of its smear, started afresh each time it starts
+    // to move.
     let rested = 0
     let before = NaN
-    let follower = follow({ count: 0, rope: 1, settle: 1 })
-    const fresh = () => follow({ count: sheets.length, rope: step * feel.stretch, settle: ms("--time-settle") })
+    const fresh = () => chaser(ms("--time-chase"))
+    let follower = fresh()
 
     // The way the box was last scrolled, kept from the scroll that put the bar on the screen.
     const was = lastAt.get(viewport)
@@ -263,30 +257,39 @@ function useEchoes(
       // The edge that moves: while it opens or closes from its end, its far edge.
       const lead = edge < 0 ? start + size : start
       shape.style.setProperty("--at", `${start}px`)
-      const gaps = follower.step(lead, dt)
-      gaps.forEach((gap, i) => {
-        const sheet = sheets[i]
-        const depth = (i + 1) / gaps.length
-        const trail = lead - gap
-        // While it opens or closes, each echo reaches from where the moving edge was to the edge that stays.
-        const [at, length] = edge > 0 ? [trail, start + size - trail] : edge < 0 ? [start, trail - start] : [trail, size]
-        // Each fades as it closes up on the one before.
-        const clear = Math.min(1, Math.abs(gap - (gaps[i - 1] ?? 0)) / (step / 2))
+      // Positive when the edge has come from the bar's start.
+      const gap = follower.step(lead, dt)
+      const long = Math.abs(gap)
+      // The smear lies where the thumb has left: behind the whole thumb as it scrolls, or behind the edge that runs
+      // in as it closes. An edge that runs out, as it opens, moves over the thumb's own face and leaves none.
+      const leaves = edge === 0 || edge > 0 === gap > 0
+      if (sheet && cover && leaves && long > MERGED) {
+        const round = thick / 2
+        // From the far end to just under the round end of the thumb that it trails.
+        const near = gap > 0 ? (edge === 0 ? start : lead) : edge === 0 ? start + size : lead
+        const [at, length] = gap > 0 ? [near - long, long + round] : [near - round, long + round]
+        const from: Side = upright ? (gap > 0 ? "top" : "bottom") : gap > 0 ? "left" : "right"
+        if (side !== from) {
+          side = from
+          const toward = ({ top: "bottom", bottom: "top", left: "right", right: "left" } as const)[from]
+          // A thumb that is only outlined smears at the share of the strength an outlined thing does.
+          const peak = feel.peak * (track.dataset.thumb === "filled" ? 1 : feel.quiet)
+          cover.style.background = veil("var(--scroll-ground)", toward, peak, round)
+          sheet.style.clipPath = narrowed(toward)
+        }
         Object.assign(sheet.style, {
-          width: `${upright ? thick : Math.max(0, length)}px`,
-          height: `${upright ? Math.max(0, length) : thick}px`,
+          width: `${upright ? thick : length}px`,
+          height: `${upright ? length : thick}px`,
           transform: upright ? `translate(${over}px, ${at}px)` : `translate(${at}px, ${over}px)`,
-          opacity: String(strength(i, gaps.length) * clear * clear * (3 - 2 * clear)),
-          filter: tapered.current && feel.blur ? `blur(${feel.blur * depth}px)` : "",
+          opacity: String(showing(long)),
         })
         sheet.style.setProperty("--at", `${at}px`)
-        sheet.style.setProperty("--thin", String(tapered.current ? 1 - feel.taper * depth : 1))
-      })
+      } else if (sheet) sheet.style.opacity = "0"
       const tweening = tween !== null && tween.done < tween.time
       if (tween && !tweening) {
         tween = null
         shut = !shown
-        // Open: from here its echoes trail it whole again, as it scrolls.
+        // Open: from here its smear trails it whole again, as it scrolls.
         if (shown) {
           untrim()
           edge = 0
@@ -295,14 +298,14 @@ function useEchoes(
           before = NaN
         }
       }
-      const moving = tweening || lead !== before || gaps.some(gap => Math.abs(gap) > MERGED)
+      const moving = tweening || lead !== before || long > MERGED
       before = lead
       if (moving || tween) frame = requestAnimationFrame(draw)
       else {
         frame = last = 0
         rested = place()[0]
         if (shown) edge = 0
-        for (const sheet of sheets) sheet.style.opacity = "0"
+        if (sheet) sheet.style.opacity = "0"
       }
     }
     const run = () => {
@@ -333,7 +336,7 @@ function useEchoes(
 
     const moved = () => {
       seen()
-      if (calm() || !sheets.length) return measure()
+      if (calm() || !sheet) return measure()
       lay()
       if (frame) return
       follower = fresh()
@@ -385,8 +388,16 @@ function useEchoes(
       watch.disconnect()
       cancelAnimationFrame(frame)
     }
-  }, [track, shape, orientation, count, find, tapered])
+  }, [track, shape, orientation, find])
 }
+
+/** The bar's smear (`scroll-area.css`): a window over the blend, veiled so that it fades to its far end. */
+const SMEAR = (
+  <span data-slot="scroll-area-echo" aria-hidden="true">
+    <span data-fill="blend" />
+    <span data-fill="veil" />
+  </span>
+)
 
 /** What a ring of the bar is drawn with (`scroll-area.css`): the blend, and the ground over its middle. */
 const FILLS = (
@@ -413,9 +424,9 @@ const viewportOf = (track: HTMLElement) =>
   track.closest('[data-slot="scroll-area"]')?.querySelector<HTMLElement>(':scope > [data-radix-scroll-area-viewport]')
 
 /** The bar a scroll area scrolls by, its thumb drawn as the main logo draws its letters (`scroll-area.css`): an
- * outline in the logo's blend of the four colours, hatched inside, with a soft glow. While the thumb moves its echoes
- * trail on the side it comes from, outlines in the same blend, and close up into it once it stops (`lib/echo.ts`,
- * `follow`). Under reduced motion it has no echoes. Its look (`Look`) is its scroll area's unless it is given its own. */
+ * outline in the logo's blend of the four colours, hatched inside, with a soft glow. While the thumb moves it smears
+ * on the side it comes from, a streak of the same blend that draws in a moment after it stops (`lib/echo.ts`,
+ * `chaser`). Under reduced motion it has no smear. Its look (`Look`) is its scroll area's unless it is given its own. */
 function ScrollBar({
   className,
   orientation = "vertical",
@@ -424,20 +435,16 @@ function ScrollBar({
   thumb,
   blend,
   glow,
-  echoes,
-  taper,
+  smear,
   thickness,
   line,
   ...props
 }: React.ComponentProps<typeof ScrollAreaPrimitive.ScrollAreaScrollbar> & Look) {
-  const look = useLook({ thumb, blend, glow, echoes, taper, thickness, line })
-  // The echoes read it as they move, so a change shows on the next move without starting again.
-  const tapered = React.useRef(true)
-  tapered.current = look.taper ?? true
+  const look = useLook({ thumb, blend, glow, smear, thickness, line })
   // Kept as state: the thumb is put on the screen only once there is something to scroll.
   const [track, setTrack] = React.useState<HTMLDivElement | null>(null)
   const [shape, setShape] = React.useState<HTMLSpanElement | null>(null)
-  const count = look.echoes ?? ECHOES
+  const smears = look.smear !== false
   const upright = orientation === "vertical"
   // Radix drags by the room it keeps for the thumb; the bar drags by the thumb as drawn, which may be shorter.
   const { onPointerDown, ...rest } = props
@@ -456,7 +463,7 @@ function ScrollBar({
     [ref]
   )
 
-  useEchoes(track, shape, orientation, count, tapered, viewportOf)
+  useSmear(track, shape, orientation, viewportOf)
 
   return (
     <ScrollAreaPrimitive.ScrollAreaScrollbar
@@ -479,11 +486,7 @@ function ScrollBar({
       {...rest}
       onPointerDown={press}
     >
-      {Array.from({ length: count }, (_, i) => (
-        <span key={i} data-slot="scroll-area-echo" aria-hidden="true" style={{ zIndex: count - i }}>
-          {FILLS}
-        </span>
-      ))}
+      {smears && SMEAR}
       <ScrollAreaPrimitive.ScrollAreaThumb data-slot="scroll-area-thumb" className="relative flex-1">
         <Shape ref={setShape} />
       </ScrollAreaPrimitive.ScrollAreaThumb>
@@ -506,8 +509,7 @@ function ScrollBarOn({
   thumb,
   blend,
   glow,
-  echoes,
-  taper,
+  smear,
   thickness,
   line,
   ...props
@@ -517,18 +519,16 @@ function ScrollBarOn({
     scroller: React.RefObject<HTMLElement | null>
     orientation?: "vertical" | "horizontal"
   }) {
-  const look = useLook({ thumb, blend, glow, echoes, taper, thickness, line })
-  const tapered = React.useRef(true)
-  tapered.current = look.taper ?? true
+  const look = useLook({ thumb, blend, glow, smear, thickness, line })
   const [track, setTrack] = React.useState<HTMLDivElement | null>(null)
   const [carrier, setCarrier] = React.useState<HTMLDivElement | null>(null)
   const [shape, setShape] = React.useState<HTMLSpanElement | null>(null)
   const [shown, setShown] = React.useState(false)
   const [room, setRoom] = React.useState(false)
-  const count = look.echoes ?? ECHOES
+  const smears = look.smear !== false
   const upright = orientation === "vertical"
   const find = React.useCallback(() => scroller.current, [scroller])
-  useEchoes(track, room ? shape : null, orientation, count, tapered, find)
+  useSmear(track, room ? shape : null, orientation, find)
 
   React.useEffect(() => {
     const box = scroller.current
@@ -615,11 +615,7 @@ function ScrollBarOn({
       )}
       {...props}
     >
-      {Array.from({ length: count }, (_, i) => (
-        <span key={i} data-slot="scroll-area-echo" aria-hidden="true" style={{ zIndex: count - i }}>
-          {FILLS}
-        </span>
-      ))}
+      {smears && SMEAR}
       <div ref={setCarrier} data-slot="scroll-area-thumb" hidden={!room} className={cn("relative", upright ? "w-full" : "h-full")}>
         <Shape ref={setShape} />
       </div>

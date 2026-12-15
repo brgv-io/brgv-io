@@ -3,6 +3,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Direction, Slider as SliderPrimitive } from "radix-ui"
+import { calm, chaser, dress, feel, gradient, ms, showing, slowAt, type Side } from "@brgv/thread/lib/echo"
 import { span, stops } from "../lib/slider.ts"
 
 type SliderProps = React.ComponentProps<typeof SliderPrimitive.Root> & {
@@ -11,6 +12,89 @@ type SliderProps = React.ComponentProps<typeof SliderPrimitive.Root> & {
   label?: string
   /** How the value is written inside the pill and read out; left out, the number as it is. */
   format?: (value: number) => string
+}
+
+/** A smear shorter than this, in px, has drawn in. */
+const DRAWN_IN = 0.3
+/** The fill is watched for this many frames after it was last seen to move, then left alone. */
+const PATIENCE = 8
+const ENDS = ["to", "from"] as const
+
+/** The fill's smear, as the echo study settled it (2026-12-15, `lib/echo.ts`): the fill is a shape that grows, so it
+ * smears on its own face. An end that moves out over the grey goes soft while it moves, the grey showing through it,
+ * and sharpens as it stops; an end that pulls back leaves a streak of the fill on the grey it uncovers. Either draws
+ * in a moment after the end stops. `from` and `to` are where the fill starts and ends; the smear follows where it is
+ * drawn, so it trails a fill that glides between steps too. Under reduced motion there is none. */
+function useSmear(root: React.RefObject<HTMLSpanElement | null>, from: number, to: number, across: boolean, flip: boolean) {
+  const kept = React.useRef({ from, to, frame: 0 })
+  React.useLayoutEffect(() => {
+    const el = root.current
+    const was = { from: kept.current.from, to: kept.current.to }
+    kept.current.from = from
+    kept.current.to = to
+    if (!el || kept.current.frame || (was.from === from && was.to === to) || calm()) return
+    const size = across ? el.offsetHeight : el.offsetWidth
+    const run = (across ? el.offsetWidth : el.offsetHeight) - size
+    const slow = slowAt(el)
+    const chase = ms("--time-chase")
+    // The side higher values lie on, and the other.
+    const up: Side = across ? (flip ? "left" : "right") : "top"
+    const down: Side = across ? (flip ? "right" : "left") : "bottom"
+    const ground = getComputedStyle(el).backgroundColor
+    const long = across ? "width" : "height"
+    const ends = ENDS.map(end => {
+      const soft = el.querySelector<HTMLElement>(`[data-slot="slider-soft"][data-end="${end}"]`)
+      const tail = el.querySelector<HTMLElement>(`[data-slot="slider-smear"][data-end="${end}"] > span`)
+      const out = end === "to" ? up : down
+      // The soft end lies on the fill, against its edge, the grey strongest at the edge.
+      if (soft) Object.assign(soft.style, { left: "", right: "", top: "", bottom: "", [out]: "0", [across ? "top" : "left"]: "0", [across ? "height" : "width"]: "100%", background: gradient(ground, out, feel.peak) })
+      const far = chaser(chase)
+      far.rest(was[end] * run)
+      return { end, soft, tail, out, far, lead: was[end] * run, drawn: null as ReturnType<typeof dress> | null, colour: "" }
+    })
+    const range = el.querySelector<HTMLElement>('[data-slot="slider-range"]')
+    let then = 0
+    let still = 0
+    const look = (now: number) => {
+      const box = getComputedStyle(el)
+      // The fill's colour as it is now: it turns blue while it is held, and its streak turns with it.
+      const colour = range ? getComputedStyle(range).backgroundColor : "var(--slider-fill)"
+      const dt = (then ? Math.min(Math.max(now - then, 0), 64) : 1000 / 60) / slow
+      then = now
+      let showsAny = false
+      for (const e of ends) {
+        const lead = (parseFloat(box.getPropertyValue(`--slider-${e.end}`)) || 0) * run
+        if (Math.abs(lead - e.lead) > 0.01) still = 0
+        e.lead = lead
+        // Positive when the end has come from lower values.
+        const gap = e.far.step(lead, dt)
+        const length = Math.abs(gap)
+        const on = length > DRAWN_IN
+        const grows = e.end === "to" ? gap > 0 : gap < 0
+        if (on) showsAny = true
+        if (e.soft) {
+          e.soft.style[long] = `${on && grows ? length : 0}px`
+          e.soft.style.opacity = on && grows ? String(showing(length)) : "0"
+        }
+        if (!e.tail) continue
+        if (on && !grows) {
+          if (!e.drawn || e.colour !== colour) e.drawn = dress(e.tail, e.out, { width: size, height: size, corner: size / 2 }, { colour: (e.colour = colour), peak: feel.peak, taper: feel.taper })
+          e.tail.style[e.drawn.size] = e.drawn.length(length)
+          e.tail.style.opacity = String(showing(length))
+        } else e.tail.style.opacity = "0"
+      }
+      still++
+      kept.current.frame = showsAny || still < PATIENCE ? requestAnimationFrame(look) : 0
+    }
+    kept.current.frame = requestAnimationFrame(look)
+  }, [from, to])
+  React.useEffect(
+    () => () => {
+      cancelAnimationFrame(kept.current.frame)
+      kept.current.frame = 0
+    },
+    []
+  )
 }
 
 /** A white pill that fills as it is dragged, as the slider study settled (2026-12-13): see `slider.css`. */
@@ -29,6 +113,7 @@ function Slider({
   onValueChange,
   onPointerDown,
   style,
+  ref,
   "aria-label": ariaLabel,
   "aria-valuetext": valueText,
   ...props
@@ -43,6 +128,8 @@ function Slider({
   const steps = stops(min, max, step)
   const name = ariaLabel ?? label
   const written = values.map(v => format(v)).join(" – ")
+  const root = React.useRef<HTMLSpanElement | null>(null)
+  useSmear(root, from, to, across, flip)
 
   React.useEffect(() => {
     if (!dragging) return
@@ -71,6 +158,11 @@ function Slider({
   const named = Boolean(label) && across
   const pill = (
     <SliderPrimitive.Root
+      ref={el => {
+        root.current = el
+        if (typeof ref === "function") return ref(el)
+        if (ref) ref.current = el
+      }}
       data-slot="slider"
       data-dragging={dragging || undefined}
       data-steps={steps || undefined}
@@ -124,7 +216,16 @@ function Slider({
             ))}
           </span>
         )}
-        <SliderPrimitive.Range data-slot="slider-range" className="absolute rounded-full data-horizontal:inset-y-0 data-vertical:inset-x-0" />
+        {ENDS.map(end => (
+          <span key={end} aria-hidden="true" data-slot="slider-smear" data-end={end}>
+            <span />
+          </span>
+        ))}
+        <SliderPrimitive.Range data-slot="slider-range" className="absolute overflow-hidden rounded-full data-horizontal:inset-y-0 data-vertical:inset-x-0">
+          {ENDS.map(end => (
+            <span key={end} aria-hidden="true" data-slot="slider-soft" data-end={end} />
+          ))}
+        </SliderPrimitive.Range>
       </SliderPrimitive.Track>
       {named && words(false)}
       {named && words(true)}

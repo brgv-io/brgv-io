@@ -2,7 +2,7 @@
    ends round where the thumb stands; it turns blue while dragged, with the focus ring around the whole pill. Its name
    sits above in label type (round 3); the value sits inside, riding the fill's end: one copy on the grey, and one in
    the fill's ink cut to the fill, so it reads on either. With few steps, dots mark each one and the fill glides to the
-   step it snaps to. */
+   step it snaps to. Its moving end smears (below). */
 @property --slider-from { syntax: "<number>"; inherits: true; initial-value: 0; }
 @property --slider-to { syntax: "<number>"; inherits: true; initial-value: 0; }
 
@@ -38,6 +38,28 @@
   clip-path: inset(0 calc(var(--slider-from) * (100% - var(--slider-size))) 0 calc((1 - var(--slider-to)) * (100% - var(--slider-size))) round calc(var(--slider-size) / 2));
 }
 
+/* The smear (the echo study, 2026-12-15; `useSmear` in `ui/slider.tsx`, `lib/echo.ts`). The fill is a shape that
+   grows, so it smears on its own face: an end moving out over the grey goes soft while it moves (`slider-soft`, the
+   grey laid over the fill's end), and an end pulling back leaves a streak of the fill on the grey (`slider-smear`, a
+   room that stands where that end's round cap does, under the fill). */
+[data-slot="slider-soft"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+[data-slot="slider-smear"] {
+  position: absolute;
+  width: var(--slider-size);
+  height: var(--slider-size);
+  pointer-events: none;
+}
+[data-slot="slider"][data-orientation="horizontal"] [data-slot="slider-smear"] { top: 0; left: calc(var(--slider-to) * 100%); }
+[data-slot="slider"][data-orientation="horizontal"] [data-slot="slider-smear"][data-end="from"] { left: calc(var(--slider-from) * 100%); }
+[data-slot="slider"][data-orientation="horizontal"][data-flip] [data-slot="slider-smear"] { left: auto; right: calc(var(--slider-to) * 100%); }
+[data-slot="slider"][data-orientation="horizontal"][data-flip] [data-slot="slider-smear"][data-end="from"] { left: auto; right: calc(var(--slider-from) * 100%); }
+[data-slot="slider"][data-orientation="vertical"] [data-slot="slider-smear"] { left: 0; bottom: calc(var(--slider-to) * 100%); }
+[data-slot="slider"][data-orientation="vertical"] [data-slot="slider-smear"][data-end="from"] { bottom: calc(var(--slider-from) * 100%); }
+
 /* Few steps: the fill glides to the step it snaps to. */
 [data-slot="slider"][data-steps] [data-slot="slider-range"] {
   transition: left 140ms cubic-bezier(.22,1,.36,1), right 140ms cubic-bezier(.22,1,.36,1), top 140ms cubic-bezier(.22,1,.36,1), bottom 140ms cubic-bezier(.22,1,.36,1), background-color 160ms;
@@ -48,4 +70,5 @@
 [data-slot="slider-range"] { transition: background-color 160ms; }
 @media (prefers-reduced-motion: reduce) {
   [data-slot="slider"], [data-slot="slider"] [data-slot="slider-range"] { transition: none !important; }
+  [data-slot="slider-soft"], [data-slot="slider-smear"] { display: none; }
 }

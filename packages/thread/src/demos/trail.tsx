@@ -7,7 +7,7 @@ import type { ChoicesOf } from '../components.ts'
 import { COLOURS } from './echoes.tsx'
 import { Row, Specimen } from './specimen.tsx'
 
-/** The echoes as chosen: each choice is a prop of `Trail`. */
+/** The smear as chosen: each choice is a prop of `Trail`. */
 type Echoes = Omit<ChoicesOf<'trail'>, 'colour'> & { colour?: string }
 
 // Where the marker can be sent: how far along its track, from 0 to 1.

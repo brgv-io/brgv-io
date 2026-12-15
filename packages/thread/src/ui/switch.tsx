@@ -3,13 +3,13 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Direction, Switch as SwitchPrimitive } from "radix-ui"
-import { calm } from "@brgv/thread/lib/arrive"
-import { ECHO, MOVED, dragged, landsOn, settle, shows, was } from "@brgv/thread/lib/switch"
+import { calm, chaser, dress, feel, ms, paint, showing, slowAt, type Chaser, type Side } from "@brgv/thread/lib/echo"
+import { MOVED, dragged, landsOn, settle } from "@brgv/thread/lib/switch"
 
 type SwitchProps = React.ComponentProps<typeof SwitchPrimitive.Root>
 
 /** What the switch keeps between frames, outside React: where the thumb is and how fast it goes, where it is going,
- * the press that holds it, and where it was a moment ago, for the echoes. */
+ * the press that holds it, and the far end of its smear. */
 type Motion = {
   at: number
   speed: number
@@ -17,19 +17,23 @@ type Motion = {
   held: { id: number; x: number; from: number; moved: boolean } | null
   /** A drag was just let go of: the click that ends it is not a tap. */
   dropped: boolean
-  seen: [number, number][]
-  moved: number
   last: number
   frame: number
   travel: number
+  /** How many times slower it plays, in a frame that slows what it shows. */
+  slow: number
+  /** The far end of the smear, in px along the pill, and the side the smear was last drawn on. */
+  chase: Chaser | null
+  from: Side | null
+  drawn: ReturnType<typeof dress> | null
 }
 
-/** How long the echoes take to close up into a thumb that has stopped, in ms. */
-const CLOSE = ECHO.apart * (ECHO.count + 1)
+/** A smear shorter than this, in px, has drawn in. */
+const DRAWN_IN = 0.3
 
 /** A blue pill with a white thumb, tapped or dragged across, as the switch study settled (2026-12-15): see
- * `switch.css`. The thumb follows the finger, lands with a bump and trails three echoes whenever it moves; the pill
- * turns blue as the thumb crosses it. */
+ * `switch.css`. The thumb follows the finger, lands with a bump and smears whenever it moves (the echo study,
+ * 2026-12-15); the pill turns blue as the thumb crosses it. */
 function Switch({
   ref,
   className,
@@ -48,45 +52,49 @@ function Switch({
   const on = checked ?? own
   const flip = Direction.useDirection(dir === "rtl" || dir === "ltr" ? dir : undefined) === "rtl"
   const root = React.useRef<HTMLButtonElement | null>(null)
-  const echoes = React.useRef<(HTMLSpanElement | null)[]>([])
-  const motion = React.useRef<Motion>({ at: on ? 1 : 0, speed: 0, goal: on ? 1 : 0, held: null, dropped: false, seen: [], moved: 0, last: 0, frame: 0, travel: 0 })
+  const tail = React.useRef<HTMLSpanElement | null>(null)
+  const motion = React.useRef<Motion>({ at: on ? 1 : 0, speed: 0, goal: on ? 1 : 0, held: null, dropped: false, last: 0, frame: 0, travel: 0, slow: 1, chase: null, from: null, drawn: null })
 
   const set = (next: boolean) => {
     if (checked === undefined) setOwn(next)
     onCheckedChange?.(next)
   }
 
-  /** Steps the spring a frame, draws the thumb, the pill's colour and the echoes, and asks for the next frame until the
-   * thumb is still and its echoes have closed up into it. */
+  /** Steps the spring a frame, draws the thumb, the pill's colour and the smear, and asks for the next frame until the
+   * thumb is still and its smear has drawn in. */
   const tick = (now: number) => {
     const m = motion.current
     const el = root.current
     m.frame = 0
     if (!el) return
-    const dt = Math.min(0.05, (now - (m.last || now)) / 1000)
+    const dt = Math.min(0.05, (now - (m.last || now)) / 1000) / m.slow
     m.last = now
     const still = calm()
     if (!m.held?.moved) [m.at, m.speed] = still ? [m.goal, 0] : settle(m.at, m.speed, m.goal, dt)
-    if (m.seen.length === 0 || m.seen[m.seen.length - 1][1] !== m.at) m.moved = now
-    m.seen.push([now, m.at])
-    while (m.seen.length > 1 && now - m.seen[1][0] > CLOSE) m.seen.shift()
-
     el.style.setProperty("--switch-at", String(m.at))
-    echoes.current.forEach((echo, i) => {
-      if (!echo) return
-      const then = was(m.seen, now - (i + 1) * ECHO.apart) ?? m.at
-      echo.style.setProperty("--switch-at", String(then))
-      echo.style.opacity = still ? "0" : String(shows((then - m.at) * m.travel, i, ECHO.count))
-    })
 
-    const resting = (m.held !== null || (m.at === m.goal && m.speed === 0)) && now - m.moved > CLOSE
+    // The smear: from where its far end has got to, up to the thumb, on the side the thumb comes from.
+    const streak = tail.current
+    const gap = still || !m.chase ? 0 : m.chase.step((flip ? 1 - m.at : m.at) * m.travel, dt * 1000)
+    if (streak && Math.abs(gap) > DRAWN_IN) {
+      const from: Side = gap > 0 ? "left" : "right"
+      if (m.from !== from || !m.drawn) {
+        const thumb = streak.parentElement!
+        const size = thumb.offsetHeight
+        m.drawn = dress(streak, from, { width: size, height: size, corner: size / 2 }, { ...paint(getComputedStyle(thumb.nextElementSibling ?? thumb)), taper: feel.taper })
+        m.from = from
+      }
+      streak.style[m.drawn.size] = m.drawn.length(Math.abs(gap))
+      streak.style.opacity = String(showing(gap))
+    } else if (streak) streak.style.opacity = "0"
+
+    const resting = (m.held !== null || (m.at === m.goal && m.speed === 0)) && Math.abs(gap) <= DRAWN_IN
     if (!resting) {
       m.frame = requestAnimationFrame(tick)
       return
     }
     m.last = 0
-    m.seen = []
-    echoes.current.forEach(echo => echo && (echo.style.opacity = "0"))
+    m.chase = null
     // At rest the pill's own state places the thumb (`switch.css`), as it did before it first moved.
     if (!m.held) el.style.removeProperty("--switch-at")
   }
@@ -96,8 +104,13 @@ function Switch({
     const el = root.current
     if (el) m.travel = el.offsetWidth - el.offsetHeight
     if (m.frame) return
-    // The echoes start from where the thumb stood.
-    if (m.seen.length === 0) m.seen.push([performance.now(), m.at])
+    // The smear starts from where the thumb stands.
+    if (!m.chase && el) {
+      m.slow = slowAt(el)
+      m.chase = chaser(ms("--time-chase"))
+      m.chase.rest((flip ? 1 - m.at : m.at) * m.travel)
+      m.from = null
+    }
     m.frame = requestAnimationFrame(tick)
   }
 
@@ -192,9 +205,9 @@ function Switch({
       )}
       {...props}
     >
-      {Array.from({ length: ECHO.count }, (_, i) => (
-        <span key={i} aria-hidden="true" data-slot="switch-echo" ref={el => { echoes.current[i] = el }} />
-      ))}
+      <span aria-hidden="true" data-slot="switch-smear">
+        <span ref={tail} />
+      </span>
       <SwitchPrimitive.Thumb data-slot="switch-thumb" />
     </SwitchPrimitive.Root>
   )

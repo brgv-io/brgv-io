@@ -37,9 +37,9 @@ function upon(layer: HTMLElement, when: When, go: () => void) {
   return () => watcher.disconnect()
 }
 
-// The brand's arrival (lib/arrive.ts) around anything: it travels in from the side it comes from, trailing echoes
-// that merge into it. It plays once, when it appears. Its times, its easing and its echoes are the brand's unless it
-// is given its own.
+// The brand's arrival (lib/arrive.ts) around anything: it travels in from the side it comes from and smears as it
+// goes. It plays once, when it appears. Its times, its easing and its smear are the brand's unless it is given its
+// own.
 function Arrive({
   from = "bottom",
   distance,
@@ -48,12 +48,9 @@ function Arrive({
   delay,
   fade,
   contours,
-  settle,
-  echoes,
-  spacing,
+  length,
+  strength,
   taper,
-  blur,
-  line,
   colour,
   when = "shown",
   asChild = false,
@@ -89,12 +86,9 @@ function Arrive({
       delay,
       fade,
       contours,
-      settle,
-      echoes,
-      spacing,
+      length,
+      strength,
       taper,
-      blur,
-      line,
       colour,
     }
     if (join) return join(el, { ...arrival, fade: fade ?? true })
