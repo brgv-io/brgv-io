@@ -1,0 +1,54 @@
+/* The select, as the select study settled it (2026-12-15): the button, a grey line on the raised grey, grows into the
+   list and folds back into it. The list keeps the button's value on top, rows below with a blue dot on the one chosen,
+   and a blue ring 3 px off while it is open. As it grows or folds, its moving edge leaves a blue smear behind it, a
+   motion blur (`lib/select.ts`). Its times are here: opening, closing, and how long the smear takes to draw in. */
+[data-slot="select-content"] {
+  --select-open: 280ms;
+  --select-close: 196ms;
+  --select-chase: 100ms;
+  /* Until it starts to grow, only the band over the button shows: the list is the button. */
+  clip-path: inset(0 0 calc(100% - var(--radix-select-trigger-height)) 0 round var(--control-radius));
+}
+[data-slot="select-content"][data-side="top"] {
+  clip-path: inset(calc(100% - var(--radix-select-trigger-height)) 0 0 0 round var(--control-radius));
+}
+[data-slot="select-content"][data-unfolded] {
+  clip-path: inset(-6px round calc(var(--control-radius) + 6px));
+}
+/* Closing, the list stays on the screen while it folds back in. */
+[data-slot="select-content"][data-state="closed"] {
+  animation: select-hold calc(var(--select-close) * var(--select-slow, 1)) linear both;
+  pointer-events: none;
+}
+@keyframes select-hold {
+  to { visibility: visible; }
+}
+
+/* The smear: brightest at the edge, fading to nothing at its far end. */
+[data-slot="select-smear"] {
+  --toward: to bottom;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  height: 100px;
+  transform-origin: 0 0;
+  transform: scaleY(0);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  background: linear-gradient(var(--toward), transparent, color-mix(in srgb, var(--selected) 40%, transparent) 50%, var(--selected));
+}
+[data-slot="select-smear"][data-toward="top"] { --toward: to top; }
+/* Closing, it lies where the list was, kept to the list's shape. */
+[data-slot="select-wake"] {
+  position: fixed;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="select-content"] { clip-path: none !important; animation: none !important; }
+  [data-slot="select-smear"], [data-slot="select-wake"] { display: none; }
+}

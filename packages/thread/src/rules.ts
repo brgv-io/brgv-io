@@ -34,6 +34,7 @@ export const RULES = {
       'A drawer keeps its own slide, which follows the finger.',
       'Under reduced motion nothing travels or trails.',
       'A sheet\'s echoes trail off the screen, so a sheet reads as a plain slide.',
+      'A select\'s button grows into its list and folds back, its moving edge trailing a blue blur instead of echoes (the select study).',
     ],
     tokens: ['--time-arrive', '--time-stagger', '--time-settle', '--time-quick', '--ease-out', '--travel', '--muted-foreground'],
     guard: 'packages/thread/test/motion.test.mjs',

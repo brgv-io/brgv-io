@@ -54,7 +54,7 @@ export const COMPONENTS = {
   switch: { name: 'Switch', group: 'Inputs', says: 'On or off, taking effect at once.' },
   slider: { name: 'Slider', group: 'Inputs', says: 'A white pill that fills as it is dragged, its name above and its value riding the fill; two thumbs for a range.' },
   controls: { name: 'Controls', group: 'Inputs', says: 'A row for each thing that can be changed in an item, drawn from its controls: sliders, lists and colours.' },
-  select: { name: 'Select', group: 'Inputs', says: 'One of a list, opened from a button.' },
+  select: { name: 'Select', group: 'Inputs', says: 'One of a list: the button grows into the list, trailing a blue blur, and a blue dot marks the one chosen.' },
   'native-select': { name: 'Native select', group: 'Inputs', says: 'One of a list, opened as the device’s own list.' },
   combobox: { name: 'Combobox', group: 'Inputs', says: 'One or several of a list, found by typing.' },
   calendar: { name: 'Calendar', group: 'Inputs', says: 'A month of days to pick one, several or a range.' },

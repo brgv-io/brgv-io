@@ -16,6 +16,7 @@
     "./card.css": "./src/card.css",
     "./cursor.css": "./src/cursor.css",
     "./slider.css": "./src/slider.css",
+    "./select.css": "./src/select.css",
     "./ui/*": "./src/ui/*.tsx",
     "./demos": "./src/demos/index.ts",
     "./lib/highlighter": "./src/lib/highlighter.tsx",
