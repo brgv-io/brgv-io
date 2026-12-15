@@ -91,51 +91,59 @@ function Rows({ fields, values, limits, onChange }: { fields: Field[] } & Requir
 const isColours = (field: Field) => field.type !== 'number' && field.options.every(option => Object.hasOwn(colours, option))
 const colourName = (role: unknown) => String(role ?? '').replace(/^tile-/, '').replace(/^./, c => c.toUpperCase())
 
-/** One field as a compact row: its name, a button that shows what it does, and its value when it is a number or a
- * colour, on one line; under them its slider, between the least and most it can be set to now, or its swatches. A list
- * sits on the name's line. What it does shows in a tooltip on hovering or focusing the info button beside the name, and is
- * read with the control by a screen reader. */
+/** One field as a compact row, its name in label type. A number is the white pill slider, its name above and its value
+ * inside; when the item's rules hold it nearer than its whole range, a line under it says how far it can go now. A list
+ * sits on its name's line; a colour has its name and value on one line and its swatches under them. What a control does
+ * shows in a tooltip on hovering or focusing the info button at the end of its name's line, and is read with the
+ * control by a screen reader. */
 function FieldControl({ field, value, limits, onChange }: { field: Field; value: unknown; limits?: Limits; onChange: (value: number | string) => void }) {
   const id = `control-${field.path}`
-  const says = [field.says && `${id}-says`, limits && !limits.allowed && `${id}-limits`].filter(Boolean).join(' ') || undefined
-  const range = field.type === 'number' ? (limits ?? { min: field.min, max: field.max, allowed: true }) : undefined
-  const shown = field.type === 'number' ? String(value) : isColours(field) ? colourName(value as string) : undefined
+  const held = field.type === 'number' && limits !== undefined && (!limits.allowed || limits.min !== field.min || limits.max !== field.max)
+  const says = [field.says && `${id}-says`, held && `${id}-limits`].filter(Boolean).join(' ') || undefined
+  const info = field.says && (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button variant="ghost" size="icon-xs" aria-label={`What ${field.title} does`} aria-describedby={`${id}-says`} className="shrink-0 text-muted-foreground hover:text-foreground">
+          <Info aria-hidden="true" />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="top" className="type-caption">{field.says}</TooltipContent>
+    </Tooltip>
+  )
   return (
-    <div data-control={field.path} className="flex min-w-0 flex-col gap-2 border-b py-3">
-      <div className="flex min-h-7 items-center gap-1">
-        <Label htmlFor={id} className="min-w-0 truncate type-caption font-medium">{field.title}</Label>
-        {field.says && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon-xs" aria-label={`What ${field.title} does`} aria-describedby={`${id}-says`} className="shrink-0 text-muted-foreground hover:text-foreground">
-                <Info aria-hidden="true" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="top" className="type-caption">{field.says}</TooltipContent>
-          </Tooltip>
-        )}
-        <span className="flex-1" />
-        {shown !== undefined && <output htmlFor={id} className="shrink-0 type-mono text-foreground">{shown}</output>}
-        {field.type !== 'number' && !isColours(field) && (
-          <Select value={value as string} onValueChange={onChange}>
-            <SelectTrigger id={id} aria-describedby={says} className="max-w-[60%] min-w-0">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {field.options.map(option => <SelectItem key={option} value={option}>{option}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        )}
-      </div>
-      {field.says && <p id={`${id}-says`} hidden>{field.says}</p>}
-      {field.type === 'number' && range && (
-        <div className="flex items-center gap-3">
-          <span aria-hidden="true" className="w-8 shrink-0 type-mono text-muted-foreground">{range.min}</span>
-          <Slider id={id} aria-label={field.title} aria-describedby={says} min={field.min} max={field.max} step={field.step} value={[value as number]} onValueChange={([n]) => onChange(n)} />
-          <span aria-hidden="true" data-limits={`${range.min} ${range.max}`} className="w-8 shrink-0 text-right type-mono text-muted-foreground">{range.max}</span>
+    <div data-control={field.path} className="relative flex min-w-0 flex-col gap-2 border-b py-3">
+      {field.type === 'number' ? (
+        <>
+          {/* At the end of the pill's name line, centred on it: the 16px line starts under the row's 12px padding, so a
+            24px button starts 8px down. */}
+          {info && <span className="absolute end-0 top-2 flex">{info}</span>}
+          <Slider id={id} label={field.title} aria-describedby={says} className={info ? '[&>span]:pe-7' : undefined}
+            min={field.min} max={field.max} step={field.step} value={[value as number]} onValueChange={([n]) => onChange(n)} />
+        </>
+      ) : (
+        <div className="flex min-h-7 items-center gap-1">
+          <Label htmlFor={id} className="min-w-0 truncate text-muted-foreground [font:var(--type-label)] tracking-(--label-tracking) uppercase">{field.title}</Label>
+          {info}
+          <span className="flex-1" />
+          {isColours(field) && <output htmlFor={id} className="shrink-0 type-mono text-foreground">{colourName(value as string)}</output>}
+          {!isColours(field) && (
+            <Select value={value as string} onValueChange={onChange}>
+              <SelectTrigger id={id} aria-describedby={says} className="max-w-[60%] min-w-0">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {field.options.map(option => <SelectItem key={option} value={option}>{option}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          )}
         </div>
       )}
-      {range && !range.allowed && <p id={`${id}-limits`} className="type-caption text-foreground">Not allowed now: it can go from {range.min} to {range.max}.</p>}
+      {field.says && <p id={`${id}-says`} hidden>{field.says}</p>}
+      {held && limits && (
+        <p id={`${id}-limits`} className={limits.allowed ? 'type-caption text-muted-foreground' : 'type-caption text-foreground'}>
+          {limits.allowed ? `It can go from ${limits.min} to ${limits.max} now.` : `Not allowed now: it can go from ${limits.min} to ${limits.max}.`}
+        </p>
+      )}
       {field.type !== 'number' && isColours(field) && (
         <RadioGroup id={id} aria-label={field.title} aria-describedby={says} value={value as string} onValueChange={onChange} className="flex flex-wrap gap-2">
           {field.options.map(option => (
