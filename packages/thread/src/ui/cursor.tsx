@@ -25,6 +25,7 @@ function Cursor({
   ring,
   gap,
   line,
+  shape,
   arrives,
   dotOnRing,
   press,
@@ -34,7 +35,7 @@ function Cursor({
   const Comp = asChild ? Slot.Root : "div"
   const scope = React.useRef<HTMLDivElement>(null)
   const cursor = React.useRef<ReturnType<typeof startCursor>>(null)
-  const look: CursorLook = { dot, colour, overWhite, echoes, trail, drawn, length, taper, fade, echoColour, caret, caps, selection, ring, gap, line, arrives, dotOnRing, press }
+  const look: CursorLook = { dot, colour, overWhite, echoes, trail, drawn, length, taper, fade, echoColour, caret, caps, selection, ring, gap, line, shape, arrives, dotOnRing, press }
   // Only what was given: a prop left out keeps the settled value.
   const given = Object.fromEntries(Object.entries(look).filter(([, value]) => value !== undefined)) as CursorLook
   const key = JSON.stringify(given)
