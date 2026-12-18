@@ -1,4 +1,4 @@
-/* brgv.io's server, as the world commands call it: the menu in @brgv/api, over HTTP, under the caller's name (W-031).
+/* brgv.io's server, as the world and element commands call it: the menu in @brgv/api, over HTTP, under the caller's name (W-031).
    The server is BRGV_SERVER, else the Mac mini's own; the caller is BRGV_CALLER, else Claude Code. Node only. */
 import { CALLER_HEADER, Label, OWNER, routeOf, type AnswerOf, type ArgsOf, type Fn } from '@brgv/api'
 

@@ -2,8 +2,9 @@
    and what it needs. `brgv capabilities --json` prints it as the garden's declaration (D-028), and swatch draws it
    (`./package.ts`). Nothing here reads a file, so it runs in a browser as well as in Node. */
 import { z } from 'zod'
+import { ELEMENT_NAME_MOST, ELEMENT_SAYS_MOST, ElementLook, ElementValues, SavedId, elementIdFrom } from '@brgv/api/elements'
 import { ROUND_NAME_MOST, RoundId } from '@brgv/api/rounds'
-import { SOME_WORDS, WorldId } from '@brgv/world'
+import { ELEMENT_ID, SOME_WORDS, WorldId } from '@brgv/world'
 import cli from '../package.json' with { type: 'json' }
 
 /** The packages the command works on, by short name. Only thread has components and demos so far. */
@@ -35,6 +36,8 @@ export const RECORD_PATH = /^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$/
 export const DRAFTS = '.brgv/worlds'
 /** Where the world commands save stills, from the repository's top. */
 export const STILLS = '.brgv/stills'
+/** Where an element in progress has its file, from the repository's top: in the folder git ignores. */
+export const ELEMENTS = '.brgv/elements'
 /** The branch `world ship` opens a version's pull request from. */
 export const shipBranch = (world: string, version: number | string) => `ship/${world}-v${version}`
 /** The views `world still` draws: from the top, or one element at one of its stages. */
@@ -305,6 +308,66 @@ export const FUNCTIONS = [
     needs: { memoryMb: 2048, diskMb: 400, seconds: 180, checkout: true },
     writes: ['packages/world/shipped/<world>/v<N>.json', 'packages/world/shipped/<world>/v<N>.png'],
     calls: ['versions_list', 'worlds_show', 'rounds_show', 'world_still', 'versions_shipping'],
+  }),
+  fn({
+    name: 'element_register',
+    command: ['element', 'register'],
+    group: 'World',
+    description: `Registers an element to build for the kit on brgv.io's server, with its name and one line on what it is, under the caller's name (BRGV_CALLER, or Claude Code). It shows at once as a card on the Elements tab of the World Lab, marked in progress (W-036). Its id is made from the name, such as test-block from "Test block", and never changes. It writes the element's starter file, ${ELEMENTS}/<id>.ts in the checkout, which git ignores, and never over one that is there. The file says the element's controls and how it is drawn: change it, then brgv element push <id> sends it, and the element's page draws it. A name whose id an element has already is refused, unless it was registered with the same name and line.`,
+    args: z.strictObject({
+      name: z.string({ error: 'must be words.' }).trim().min(1, { error: 'must not be empty.' }).max(ELEMENT_NAME_MOST, { error: `must be at most ${ELEMENT_NAME_MOST} characters.` }).regex(SOME_WORDS, { error: 'must not be empty.' })
+        .refine(given => elementIdFrom(given) !== '', { error: "must hold a letter or a digit, to make the element's id from." })
+        .meta({ description: 'What the element is called, such as "Test block". Its id is made from it.' }),
+      says: z.string({ error: 'must be words.' }).trim().min(1, { error: 'must not be empty.' }).max(ELEMENT_SAYS_MOST, { error: `must be at most ${ELEMENT_SAYS_MOST} characters.` }).regex(/^[^\r\n]+$/, { error: 'must be one line.' })
+        .meta({ description: 'One line on what the element is, as its card shows it.' }),
+    }),
+    words: ['name', 'says'],
+    safeToRepeat: true,
+    repeat: 'The same name and line again register nothing, and a starter file that is there is left as it is.',
+    level: 'allowed',
+    needs: { memoryMb: 256, diskMb: 1, seconds: 30, checkout: true },
+    writes: [`${ELEMENTS}/<id>.ts`],
+    calls: ['elements_register'],
+  }),
+  fn({
+    name: 'element_push',
+    command: ['element', 'push'],
+    group: 'World',
+    description: `Sends an element in progress its code and controls, from ${ELEMENTS}/<element>.ts, to brgv.io's server, in place of what was sent before (W-036). Whoever has the element's page open in the World Lab sees it drawn again within a second or two, with its controls beside it. The file exports controls, each a range ({ title, says, value, min, max, step }) or a pick ({ title, says, options }), and draw(scene, values, colourOf), which builds the element with scene.three from the controls' values and returns { object, dispose }. Its types are taken out and it is sent as one JavaScript module, so it may import types only. Before it is sent it is held to TypeScript's check, with loom's and three.js's own types: a three.js name that is not there, or an argument of the wrong kind, is answered with its line. A file that fails the check, does not load, has no draw, or has controls out of shape is refused, and nothing is sent. The code is not run here beyond loading it: brgv element still <element> has the server draw it, and answers with the picture or with what failed.`,
+    args: z.strictObject({
+      element: z.string({ error: "must be an element's id." }).regex(ELEMENT_ID, { error: "must be an element's id: lower case words and dashes, such as test-block." })
+        .meta({ description: "The element, by its id, as brgv element register answered it, such as test-block." }),
+    }),
+    words: ['element'],
+    safeToRepeat: true,
+    repeat: 'The same file again changes nothing on the server.',
+    level: 'allowed',
+    needs: { memoryMb: 512, diskMb: 0, seconds: 30, checkout: true },
+    writes: [],
+    calls: ['elements_push'],
+  }),
+  fn({
+    name: 'element_still',
+    command: ['element', 'still'],
+    group: 'World',
+    description: `Has brgv.io's server draw an element in progress, from the latest code sent for it, with its one renderer on the Mac mini's GPU (W-029, W-036): the way an agent sees what it built. The element is drawn alone, as its page in the World Lab first shows it, from the front left and above, with each control at the value it starts at, or at the values given, and in the family the page starts in, or in the look given (W-039). With --saved it is drawn as one of its saved versions: a set of control values and a look Bhargav saved under a name on its page. It saves the picture as a PNG in ${STILLS} and answers where, with the build that was drawn, the value every control was drawn at, the family it was drawn in, what the renderer measured (triangles, how long draw took, how long a frame takes), and the errors and warnings said while it drew, three.js's among them: code can draw and still be wrong, so read them, and look at the picture. Code that cannot be loaded or drawn is refused with what went wrong. It draws what was sent, not the file: brgv element push <element> first.`,
+    args: z.strictObject({
+      element: z.string({ error: "must be an element's id." }).regex(ELEMENT_ID, { error: "must be an element's id: lower case words and dashes, such as test-block." })
+        .meta({ description: "The element, by its id, as brgv element register answered it, such as test-block." }),
+      values: ElementValues.optional().meta({ description: 'Values to draw it at, by control name, such as { "height": 2 }: a number for a range, one of its options for a pick. A control left out is at the value it starts at. Given as JSON, after --json; by hand, every control is at the value it starts at.' }),
+      look: ElementLook.optional().meta({ description: 'The family to draw it in, such as { "family": "soft" }, with values for the family\'s own controls, such as { "family": "storybook", "values": { "grain": 0.2 } }. Left out, it is drawn in the family its page starts in. Given as JSON, after --json. A family there is not is refused, with the ones there are.' }),
+      saved: SavedId.optional().meta({ description: 'One of the element\'s saved versions to draw it as, by its id, such as wide-floor: a name Bhargav saved a set of control values and a look under, on the element\'s page. Values and a look given with it are used in place of its own. By hand, --saved.' }),
+    }),
+    words: ['element'],
+    flags: {
+      '--saved': { arg: 'saved', says: 'One of its saved versions to draw it as, by its id.' },
+    },
+    safeToRepeat: true,
+    repeat: 'It only draws: the same build at the same values, in the same look, gives the same picture, saved under the same name.',
+    level: 'allowed',
+    needs: { memoryMb: 256, diskMb: 20, seconds: 90, checkout: true },
+    writes: [`${STILLS}/element-<element>-build-<build>-<picture>.png`],
+    calls: ['elements_still'],
   }),
 ] as const
 

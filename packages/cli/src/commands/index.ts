@@ -3,6 +3,7 @@ import type { Garden } from '../garden.ts'
 import { check } from './check.ts'
 import { choices } from './choices.ts'
 import { demoWrite } from './demo.ts'
+import { push, register, still } from './element.ts'
 import { list, show } from './item.ts'
 import { ship } from './ship.ts'
 import { open, roundSave, set, worldStill } from './world.ts'
@@ -24,4 +25,7 @@ export const HANDLERS: Record<FunctionName, Handler> = {
   world_still: worldStill,
   world_round_save: roundSave,
   world_ship: ship,
+  element_register: register,
+  element_push: push,
+  element_still: still,
 }

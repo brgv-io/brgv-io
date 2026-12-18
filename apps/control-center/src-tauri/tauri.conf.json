@@ -4,16 +4,16 @@
   "version": "0.1.0",
   "identifier": "io.brgv.controlcenter",
   "build": {
-    "beforeDevCommand": "pnpm --filter lab dev",
+    "beforeDevCommand": "pnpm --filter control-center screens",
     "devUrl": "http://localhost:3200",
-    "beforeBuildCommand": "pnpm --filter lab build",
-    "frontendDist": "../../lab/dist"
+    "beforeBuildCommand": "pnpm --filter control-center screens:build",
+    "frontendDist": "../dist"
   },
   "app": {
     "windows": [
       {
         "label": "main",
-        "title": "World Building Lab",
+        "title": "brgv control center",
         "width": 1280,
         "height": 800,
         "backgroundColor": "#000000"
@@ -22,7 +22,7 @@
     "security": {
       "csp": {
         "default-src": "'self'",
-        "script-src": "'self'",
+        "script-src": "'self' blob:",
         "style-src": "'self' 'unsafe-inline'",
         "img-src": "'self' data: blob:",
         "font-src": "'self'",
@@ -34,7 +34,7 @@
       },
       "devCsp": {
         "default-src": "'self'",
-        "script-src": "'self' 'unsafe-inline'",
+        "script-src": "'self' 'unsafe-inline' blob:",
         "style-src": "'self' 'unsafe-inline'",
         "img-src": "'self' data: blob:",
         "font-src": "'self'",

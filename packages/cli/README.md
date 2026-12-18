@@ -17,7 +17,7 @@ What swatch lists, at `/cli/<item id>`: a section for each kind of item (what ea
 | `command` › Read | Commands that read the garden and change nothing. |
 | `command` › Write | Commands that change one file of thread, or one line of it. |
 | `command` › Check | Commands that judge a package, pass or fail. |
-| `command` › World | Commands that work on a world: a draft in the checkout, drawn and saved on brgv.io's server. |
+| `command` › World | Commands that work on a world, or on an element for one: a draft in the checkout, drawn and saved on brgv.io's server. |
 
 <!-- /sections -->
 
@@ -27,7 +27,8 @@ The garden's door, for a person and for Hyperbase's gate (D-049). An agent may o
 garden declares (D-005), and this is where it declares it. M0 does one job with it: giving a thread component its
 variations as controls (D-045, D-048), and checking the work. The World Building Lab adds a second: an agent's way into
 a world, through brgv.io's server (W-026, W-031; "World commands" below), and shipping a world version to brgv.io as a
-pull request ("Shipping a world" below).
+pull request ("Shipping a world" below). And a third: building an element for the kit while Bhargav watches it in the
+lab (W-036; "Element commands" below).
 
 Run it from the repository's top. Node 22 runs it as it is: no build step.
 
@@ -48,6 +49,9 @@ pnpm brgv world still dunes --view top            # the server draws it on the M
 pnpm brgv world still dunes --view element dunes --stage crests
 pnpm brgv world round save dunes                  # send it as a round, under the agent's own name
 pnpm brgv world ship dunes 1                      # open the pull request that ships dunes v1 to brgv.io
+pnpm brgv element register "Step" "A block one tile wide that things can stand on."   # its card shows in the lab
+pnpm brgv element push step                       # send its file; its page in the lab draws it again
+pnpm brgv element still step                      # the server draws what was sent; the PNG is saved here
 ```
 
 `pnpm -s brgv …` leaves out pnpm's own first lines, for piping. The gate runs `pnpm exec brgv …`, which prints none.
@@ -87,6 +91,8 @@ Hyperbase's.
 | `world still <world> [--view top \| --view element <element> --stage <stage>]` | Has the server draw the draft, with its renderer on the Mac mini's GPU, and saves the PNG, with the renderer's numbers | `.brgv/stills/<world>-<view>-<picture>.png` | yes: it only draws, and the server draws the same once |
 | `world round save <world> [<name>]` | Sends the draft as a round, under the agent's name, with an id it chose and kept first; then saves the round's still | `.brgv/worlds/<world>.json`, `.brgv/stills/…` | yes: a retry sends the same round |
 | `world ship <world> <version>` | Opens the pull request that ships a world version Bhargav made to brgv.io, once `check world` passes with it, and tells the server it is shipping. It never merges | `packages/world/shipped/<world>/v<N>.json` and `.png`, on a branch of its own, never in the checkout it is run from | yes: it finds what an earlier run did by its branch |
+| `element register <name> <says>` | Registers an element to build for the kit on brgv.io's server, in progress, under the agent's name, and writes its starter file. Never over a file that is there | `.brgv/elements/<id>.ts` | yes: the same name and line again register nothing |
+| `element push <element>` | Sends the element's file to the server as its code and controls, in place of what was sent before. A file that does not load, has no `draw`, imports anything but types, or has controls out of shape is refused | nothing | yes: the same file again changes nothing |
 
 Every function is at level **allowed** (D-035), but `world ship`, which is **ask first** (D-013): its pull request puts
 the world on the public repository before Bhargav merges it. What each needs (memory, disk, time, a checkout) is in the declaration,
@@ -122,6 +128,57 @@ Who and where come from the environment:
 |---|---|---|
 | `BRGV_CALLER` | The agent's own name, sent with every call. It may not be Bhargav | `Claude Code` |
 | `BRGV_SERVER` | brgv.io's server | `http://localhost:3300`, the Mac mini's |
+
+## Element commands
+
+An agent builds an element for the kit in the open: Bhargav sees it on the Elements tab of the World Lab from the
+moment it is registered, and its page draws it again each time the agent sends it (W-036).
+
+1. **Register it.** `pnpm brgv element register "<Name>" "<one line>"`. The server keeps it as an element in
+   progress, and its card shows in the lab within a few seconds. The answer gives its id (`step` from "Step"), its
+   file and its page.
+2. **Draw it.** The file is `.brgv/elements/<id>.ts`, in the folder git ignores. It exports
+   `draw(scene, values, colourOf)`, which builds the element with `scene.three` (three.js) and returns
+   `{ object, dispose }`. Units are metres, z is up, a tile is 1 by 1, and the element stands on z = 0.
+   `pnpm brgv element push <id>` sends it, and the page draws it. Before it is sent, the file is held to TypeScript's
+   check: a three.js name that is not there, or an argument of the wrong kind, is answered with its line, and nothing
+   is sent.
+3. **Give it controls.** The file exports `controls`, each by the name its value comes under in `values`: a range
+   (`{ title, says, value, min, max, step }`) or a pick (`{ title, says, options }`, the first the one it starts at; a
+   list of thread's colour roles is shown as colours). Push again: the controls show beside the frame, in the order
+   the file gives them.
+4. **Look at it.** `pnpm brgv element still <id>` has the server draw what was sent, on the Mac mini's GPU, and saves
+   the picture in `.brgv/stills/`. Open the PNG. The answer also gives the build that was drawn, the value each
+   control was drawn at, the element's triangles, how long `draw` took and how long a frame takes, and the errors and
+   warnings said while it drew, three.js's among them. Code that cannot be loaded or drawn is refused with what went wrong. To
+   see it at other values, give them as JSON:
+   `pnpm brgv element still --json '{"element":"step","values":{"height":2}}'`. It is drawn in the family its page starts
+   in, Grainy storybook; to see it in another, give its look:
+   `pnpm brgv element still --json '{"element":"step","look":{"family":"soft"}}'`.
+   Bhargav can save a set of control values and a look under a name on the element's page; to see one of those saved
+   versions, give its id: `pnpm brgv element still step --saved wide-floor`.
+5. **Repeat** until it is right. Every push replaces the last; the server keeps only the latest.
+
+**The file gives the shape, and each part's colour; the family gives the look** (W-039). Every element's page has the
+family controls by itself, above the element's own: Grainy storybook (`storybook`, with `grain` and `edge`), Soft and
+glowing (`soft`), Soaked in colour (`soaked`), Glowing lines (`lines`) and Points of light (`points`). A family paints
+each mesh over, from the mesh's own colour (its material's, its vertices' or its instances'). What a mesh gives off
+(`emissive`) and how far it can be seen through are kept, except in Points of light, which draws no surface; a
+material's roughness and a light in the file do not show. Soaked, Lines and Points bring their own colours. Give each part that should read as its own thing its own mesh.
+
+The file is sent as one JavaScript module: its types are taken out, and it may import types only
+(`import type { Drawn, Scene3D, ColourOf } from '@brgv/loom'`). `element push` loads it once, to read its controls and
+see that it has a `draw`, and refuses it otherwise, so nothing broken in those ways is sent. It then holds the file to
+TypeScript's check, with the settings every package shares and the checkout's own loom, whose `Scene3D` brings
+three.js's types: `scene.three.BoxGeometri` is refused with its line and what TypeScript suggests. Where the types
+are wrong about three.js, `// @ts-expect-error` and why, on the line above, lets the line through. It does not draw it:
+`element still` does, on the server, and the element's page does, which says what failed and keeps the last picture
+that worked. The still is drawn by the server's own drawing page, with the code the element's page draws with, from
+the front left and above, as the page first shows it. That page holds nothing and may fetch from no one. A still is
+not kept on the server.
+
+Nothing here makes an element in progress a made one, checks it against the kit's rules, or lets a world place it.
+The settings are the world commands' (`BRGV_CALLER`, `BRGV_SERVER`).
 
 ## Shipping a world
 
@@ -286,10 +343,10 @@ its file and line, its reason, the rules it passes, and whether the branch adds 
 | `src/design.ts` | D-056's design rules and the escape mark: what thread holds code to, and the sentence for each failure |
 | `src/changed.ts` | The lines a branch changes since main, from git |
 | `src/text.ts` | An answer as a person reads it |
-| `src/commands/*.ts` | What reads and writes the checkout; `world.ts` the world commands, and their drafts; `ship.ts` shipping a world |
+| `src/commands/*.ts` | What reads and writes the checkout; `world.ts` the world commands, and their drafts; `ship.ts` shipping a world; `element.ts` the element commands |
 | `src/shipped.ts` | The shipped folder as `check world` reads it, and the element versions that can be pruned |
 | `src/pictures.ts` | The picture check: each shipped still drawn again on the Mac's GPU, and compared |
-| `src/server.ts` | brgv.io's server, as the world commands call it: the menu in `@brgv/api`, under the caller's name |
+| `src/server.ts` | brgv.io's server, as the world and element commands call it: the menu in `@brgv/api`, under the caller's name |
 | `src/package.ts` | The command as swatch shows it (D-050) |
 | `src/roles.ts` | Each package's role, read from its package.json, and the role that holds a file (Node only) |
 | `src/app/app.ts` | The app: input, layers, drawing and its loop |
@@ -322,7 +379,8 @@ no role, or a README that does not open with its package.json description and sa
 `pnpm --filter @brgv/cli test`. The commands that write run on a copy of thread in a temporary folder (`BRGV_ROOT`), so
 the real one is never touched. The world commands run on an empty folder, against a stand-in for brgv.io's server that
 answers as the menu says (`test/world.test.mjs`): opening, setting, drawing, saving, a retry after a lost answer, and
-each refusal. `world ship` runs on a checkout in a temporary folder whose origin is a bare repository beside it, with
+each refusal. The element commands run the same way (`test/element.test.mjs`): registering, the starter file, a
+repeat, sending a file with its types taken out, TypeScript's check, a still and its saved picture, and each refusal. `world ship` runs on a checkout in a temporary folder whose origin is a bare repository beside it, with
 stand-ins for `gh` and the server, so nothing reaches GitHub (`test/ship.test.mjs`): the pull request and what it
 changes, a second run, a server not told, a check that fails, a pull request gh could not open, merged, closed, and
 each refusal. `test/shipped.test.mjs` holds the shipped folder's check, pruning and the comparison of two pictures. `test/app.test.mjs` holds the app's parts to what they promise: the wheel's motion, the

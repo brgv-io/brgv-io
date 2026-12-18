@@ -139,6 +139,35 @@ export function textOf(answer: Answer, name?: string): string {
         `brgv.io's server says it is shipping. Bhargav merges it; then run brgv world ship ${a.world} ${a.version} again to mark it shipped.`,
       ].join('\n')
     }
+    case 'element_register': {
+      const element = a.element as { id: string; name: string; says: string }
+      return [
+        `Registered ${element.name} (${element.id}) on brgv.io's server, in progress: "${element.says}"`,
+        a.changed ? `Wrote its starter file, ${a.file}.` : `${a.file} is there already, and was left as it is.`,
+        `Its page in the control center: ${a.page}. Change the file, then brgv element push ${element.id} sends it, and the page draws it.`,
+      ].join('\n')
+    }
+    case 'element_push': {
+      const element = a.element as { id: string; name: string; build: number }
+      const controls = a.controls as readonly string[]
+      return [
+        `Sent ${a.file} for ${element.name}: ${Number(a.bytes).toLocaleString('en')} bytes of code, ${controls.length ? `with the controls ${controls.join(', ')}` : 'with no controls'}. It is at build ${element.build}.`,
+        `Its page in the control center draws it again: ${a.page}. To see it yourself: brgv element still ${element.id}.`,
+      ].join('\n')
+    }
+    case 'element_still': {
+      const element = a.element as { id: string; name: string; build: number }
+      const values = Object.entries(a.values as Record<string, number | string>)
+      const look = a.look as { family: string; values: Record<string, number> }
+      const set = Object.entries(look.values).map(([name, value]) => `${name} ${value}`)
+      const said = a.said as readonly string[]
+      return [
+        `Drew ${element.name} (${element.id})${a.saved ? `, as its saved version ${a.saved}` : ''}, build ${element.build}${values.length ? `, at ${values.map(([name, value]) => `${name} ${value}`).join(', ')}` : ''}: ${a.file}`,
+        `  In the family ${look.family}${set.length ? `, at ${set.join(', ')}` : ''}.`,
+        `  ${numbersText(a.numbers)}`,
+        ...(said.length ? ['  Said while it drew:', ...said.map(line => `    ${line}`)] : ['  No errors or warnings while it drew.']),
+      ].join('\n')
+    }
     case 'check': {
       const checks = a.checks as readonly Check[]
       const failed = checks.filter(c => !c.ok).length

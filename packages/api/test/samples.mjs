@@ -13,6 +13,13 @@ export const WORLD = { id: 'dunes', brief: BRIEF, step: 'terrain', madeAt: WHEN,
 export const SUMMARY = { id: ROUND, world: 'dunes', name: 'Dunes · Blobs', step: 'terrain', savedBy: 'Claude Code', savedAt: WHEN, from: EARLIER, uses: [{ element: 'dunes', version: 1 }], still: null, check: null }
 export const VERSION = { world: 'dunes', number: 1, round: ROUND, madeAt: WHEN, shipping: 'not shipped', pullRequest: null }
 const LINK = 'https://github.com/brgv-io/brgv-io/pull/12'
+export const ELEMENT = { id: 'test-block', name: 'Test block', says: 'A block to try the pipeline with.', registeredBy: 'Claude Code', registeredAt: WHEN, build: 0, changedAt: WHEN }
+export const SAVED = { id: 'tall-and-white', name: 'Tall and white', values: { height: 3, colour: 'tile-white' }, look: { family: 'soft', values: {} }, savedBy: 'Bhargav', savedAt: WHEN }
+export const CONTROLS = {
+  height: { title: 'Height', says: 'How high the block is, in steps.', value: 1, min: 1, max: 5, step: 1 },
+  colour: { title: 'Colour', says: 'The colour of the block.', options: ['tile-black', 'tile-white'] },
+}
+export const CODE = 'export function draw(scene) {\n  const object = new scene.three.Group()\n  return { object, dispose() {} }\n}\n'
 
 /** For each function: arguments that fit, arguments that do not, and an answer that fits. */
 export const SAMPLES = {
@@ -43,6 +50,26 @@ export const SAMPLES = {
     bad: [{ element: 'dunes' }],
     answer: { ok: true, elements: [{ id: 'dunes', name: 'Dunes', version: 1, pruned: true }, { id: 'dunes', name: 'Dunes', version: 2, pruned: false, says: 'A made-up field of dunes.', places: ['terrain'], needs: [], gives: ['shape'], stages: [{ value: 'blobs', title: 'Blobs', says: 'Lay the blobs out.', controls: ['blobs.count'] }], settings: { type: 'object' }, defaults: { blobs: { count: 3 } } }] },
   },
+  elements_register: { args: { name: 'Test block', says: 'A block to try the pipeline with.' }, bad: [{ name: 'Test block' }, { name: '', says: 'A block.' }, { name: 'Test block', says: 'One line.\nAnother.' }, { id: 'test-block', name: 'Test block', says: 'A block.' }], answer: { ok: true, element: ELEMENT } },
+  elements_list: { args: {}, bad: [{ archived: true }], answer: { ok: true, elements: [ELEMENT, { ...ELEMENT, id: 'step', name: 'Step', registeredBy: 'Kino', build: 4 }] } },
+  elements_push: {
+    args: { element: 'test-block', code: CODE, controls: CONTROLS },
+    bad: [{ element: 'test-block', code: CODE }, { element: 'Test block', code: CODE, controls: {} }, { element: 'test-block', code: '', controls: {} }, { element: 'test-block', code: CODE, controls: { Height: CONTROLS.height } }, { element: 'test-block', code: CODE, controls: { height: { title: 'Height' } } }],
+    answer: { ok: true, element: { ...ELEMENT, build: 1 } },
+  },
+  elements_show: { args: { element: 'test-block' }, bad: [{}, { element: 'Test block' }], answer: { ok: true, element: { ...ELEMENT, build: 1 }, code: CODE, controls: CONTROLS } },
+  elements_still: {
+    args: { element: 'test-block', values: { height: 3 }, look: { family: 'storybook', values: { grain: 0.2 } } },
+    bad: [{}, { element: 'test-block', look: {} }, { element: 'test-block', look: { family: 'Soft' } }, { element: 'test-block', look: { family: 'soft', grain: 1 } }, { element: 'test-block', look: { family: 'storybook', values: { grain: 'all' } } }, { element: 'Test block' }, { element: 'test-block', values: { Height: 3 } }, { element: 'test-block', values: { height: true } }, { element: 'test-block', view: 'top' }],
+    answer: { ok: true, element: { ...ELEMENT, build: 1 }, values: { height: 3, colour: 'tile-black' }, look: { family: 'storybook', values: { grain: 0.2, edge: 0.5 } }, picture: BYTES, numbers: { triangles: 12, buildMs: 0.4, frameMs: 0.31 }, said: ['warning: THREE.Material: a made-up warning.'] },
+  },
+  elements_save: {
+    args: { element: 'test-block', name: 'Tall and white', values: { height: 3, colour: 'tile-white' }, look: { family: 'soft' } },
+    bad: [{ element: 'test-block' }, { element: 'test-block', name: '' }, { element: 'test-block', name: 'Two\nlines' }, { element: 'Test block', name: 'Tall' }, { element: 'test-block', name: 'Tall', values: { Height: 3 } }, { element: 'test-block', name: 'Tall', look: { family: 'Soft' } }, { element: 'test-block', name: 'Tall', id: 'tall' }],
+    answer: { ok: true, saved: SAVED },
+  },
+  elements_saved: { args: { element: 'tile' }, bad: [{}, { element: 'Tile' }, { element: 'tile', archived: true }], answer: { ok: true, saved: [SAVED, { ...SAVED, id: 'plain', name: 'Plain', values: {}, look: { family: 'storybook', values: { grain: 0.6, edge: 0.5 } } }] } },
+  elements_unsave: { args: { element: 'test-block', saved: 'tall-and-white' }, bad: [{ element: 'test-block' }, { element: 'test-block', saved: 'Tall and white' }], answer: { ok: true, saved: [] } },
   world_still: {
     args: { source: { kind: 'round', world: 'dunes', round: ROUND }, view: { kind: 'top' } },
     bad: [{ source: { kind: 'record' }, view: { kind: 'top' } }, { source: { kind: 'record', record: RECORD }, view: { kind: 'element', at: 0 } }, { source: { kind: 'draft' }, view: { kind: 'top' } }, { source: { kind: 'round', world: 'dunes', round: ROUND } }],

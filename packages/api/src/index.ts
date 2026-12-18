@@ -4,6 +4,7 @@
 import { z } from 'zod'
 import api from '../package.json' with { type: 'json' }
 import { CALLER_HEADER, OWNER, routeOf, type Fn } from './function.ts'
+import * as elements from './elements.ts'
 import * as library from './library.ts'
 import * as pictures from './pictures.ts'
 import * as references from './references.ts'
@@ -22,6 +23,7 @@ export const FUNCTIONS = [
   ...rounds.functions,
   ...versions.functions,
   ...library.functions,
+  ...elements.functions,
   ...stills.functions,
   ...pictures.functions,
   ...status.functions,

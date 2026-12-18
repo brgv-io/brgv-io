@@ -30,6 +30,7 @@ import { NewerRound } from '../rounds/NewerRound.tsx'
 import { RoundsSheet } from '../rounds/RoundsSheet.tsx'
 import { BriefColumn } from './Brief.tsx'
 import { ElementColumn, FIRST_VIEW, pickedIn, type ElementView } from './Element.tsx'
+import { HomeCrumb } from './HomeCrumb.tsx'
 import { labelIn, TerrainColumn } from './Terrain.tsx'
 import { useDraft, type DraftOf } from './useDraft.ts'
 
@@ -150,6 +151,7 @@ function Opened({ world, offline, route }: { world: World; offline?: string; rou
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Breadcrumb>
           <BreadcrumbList>
+            <HomeCrumb />
             <BreadcrumbItem>
               <BreadcrumbLink href={hashOf({ page: 'gallery' })}>World lab</BreadcrumbLink>
             </BreadcrumbItem>

@@ -5,6 +5,8 @@ export { MAX_TILT, THREE_QUARTER, describe, metres, threeQuarterView, unknownSha
 export { CLEARANCE, CLOSE_TOLERANCE, CORNER, MAX_BEND_CHANGE, MAX_LEAN, MAX_LEAN_CHANGE, problems, roughness, type Checked, type Limits } from './checks.ts'
 export { ACTIVE, activeTargets, easeToward, intensity, presence, tilesApart, type Active } from './active.ts'
 export { cssOnto, sheetCorners, type Pixel } from './lay.ts'
+export { PAINT_LIGHT, dress, type Dressed } from './dress.ts'
+export { FAMILIES, familyLook, familyOf, type Family, type FamilyId, type FamilyLook, type FamilyRange } from './families.ts'
 export { LIGHT, light } from './light.ts'
 export { LOOK, litContrast, litLuminance, lookOf, type Finish, type Look } from './look.ts'
 export { makeElement, makeMany, type Drawn } from './make.ts'

@@ -19,6 +19,7 @@ import { Textarea } from '@brgv/thread/ui/textarea'
 import { ACCEPT, filesOf, pictureOf } from '../pictures.ts'
 import { go, hashOf } from '../route.ts'
 import { call, isUnreachable, PICTURE_WAIT } from '../server/index.ts'
+import { HomeCrumb } from './HomeCrumb.tsx'
 
 const STEP_LIST = STEPS.map(step => ({ ...step, controls: [] }))
 const LATER = STEPS.slice(1).map(step => step.value)
@@ -86,6 +87,7 @@ export function NewWorld() {
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8 sm:px-8 sm:py-12">
       <Breadcrumb>
         <BreadcrumbList>
+          <HomeCrumb />
           <BreadcrumbItem>
             <BreadcrumbLink href={hashOf({ page: 'gallery' })}>World lab</BreadcrumbLink>
           </BreadcrumbItem>
@@ -169,7 +171,7 @@ export function NewWorld() {
             </Alert>
           </CardContent>
         )}
-        <CardFooter className="justify-end gap-3 border-t py-4">
+        <CardFooter className="justify-end gap-3">
           <Button variant="outline" onClick={() => go({ page: 'gallery' })}>Cancel</Button>
           {made ? (
             <Button onClick={() => go({ page: 'world', world: made, step: 'brief' })}>

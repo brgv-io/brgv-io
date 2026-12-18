@@ -3,7 +3,9 @@
    server asks it for pictures. It holds nothing: no database, no password, no pictures. It listens only on the Mac's
    loopback, answers only calls addressed to the loopback by name and that say who is calling, and opens only a
    drawing page on the loopback, which draws inside Chromium's own sandbox. It draws one picture at a time. It keeps
-   the page open between pictures, and opens it afresh when the server names another build of it.
+   the page open between pictures, and opens it afresh when the server names another build of it. A picture is of a
+   world's record, or of an element in progress: an agent's code, which the page runs, and which may fetch from no one
+   there.
 
    From the repository's top, by hand (in a Rex tab):   node apps/server/renderer/main.ts
    At login, once Bhargav says so: the launchd file beside this one (README: "The still renderer").
@@ -15,7 +17,7 @@ import { z } from 'zod'
 import { CALLER_HEADER, Label, Refusal } from '@brgv/api'
 import { Numbers } from '@brgv/api/stills'
 import { sentencesOf } from '@brgv/world'
-import { CALL_MOST, DrawCall, RENDERER_HOSTS, RENDERER_PORT, STILL_SIZE, buildOf, type Drew } from '../src/renderer.ts'
+import { CALL_MOST, DrawCall, RENDERER_HOSTS, RENDERER_PORT, STILL_SIZE, Said, buildOf, type Drew } from '../src/renderer.ts'
 import { openBrowser, type Browser } from './browser.ts'
 
 const port = Number(process.env.BRGV_RENDERER_PORT || RENDERER_PORT)
@@ -27,7 +29,7 @@ const DRAW_SECONDS = 60
 const WAITING_MOST = 20
 
 /** What the drawing page answers (`apps/lab/draw/draw.ts`). */
-const PageAnswer = z.union([z.strictObject({ ok: z.literal(true), numbers: Numbers, backend: z.enum(['webgpu', 'webgl']) }), Refusal])
+const PageAnswer = z.union([z.strictObject({ ok: z.literal(true), numbers: Numbers, backend: z.enum(['webgpu', 'webgl']), said: Said.optional() }), Refusal])
 
 /** Why the renderer cannot draw now, whatever the record: its shell or its drawing page is not ready. The shell is
  * opened afresh for the next picture, and the call is answered 503, so the server asks again later. */
@@ -85,7 +87,7 @@ async function buildIn(b: Browser): Promise<string> {
 
 async function draw(b: Browser, call: DrawCall): Promise<Drew> {
   const evaluated = await b.send<{ result: { value?: unknown }; exceptionDetails?: { text: string; exception?: { description?: string } } }>('Runtime.evaluate', {
-    expression: `window.brgvDraw(${JSON.stringify({ record: call.record, view: call.view })})`,
+    expression: `window.brgvDraw(${JSON.stringify('element' in call ? { element: { code: call.element.code, values: call.element.values, look: call.element.look } } : { record: call.record, view: call.view })})`,
     awaitPromise: true,
     returnByValue: true,
   })
@@ -100,13 +102,15 @@ async function draw(b: Browser, call: DrawCall): Promise<Drew> {
     return drawn.data
   }
   const { data } = await b.send<{ data: string }>('Page.captureScreenshot', { format: 'png' })
-  return { ok: true, picture: { type: 'image/png', data }, numbers: drawn.data.numbers, backend: drawn.data.backend }
+  return { ok: true, picture: { type: 'image/png', data }, numbers: drawn.data.numbers, backend: drawn.data.backend, ...(drawn.data.said ? { said: drawn.data.said } : {}) }
 }
 
-/** One picture, in its turn, with the status to answer it with: 200 drawn; 422 this record could not be drawn; 503
- * nothing can be drawn now. A picture that fails or takes too long leaves the shell to be opened afresh. */
+/** One picture, in its turn, with the status to answer it with: 200 drawn; 422 this record, or this element, could not
+ * be drawn; 503 nothing can be drawn now. A picture that fails or takes too long leaves the shell to be opened
+ * afresh. */
 function inTurn(call: DrawCall, label: string): Promise<readonly [number, Drew]> {
-  const what = `${call.record.world}, ${call.view.kind === 'top' ? 'from the top' : `element ${call.view.at} at ${call.view.stage}`}, for ${JSON.stringify(label)}`
+  const seen = 'element' in call ? `the element in progress ${call.element.id}` : `${call.record.world}, ${call.view.kind === 'top' ? 'from the top' : `element ${call.view.at} at ${call.view.stage}`}`
+  const what = `${seen}, for ${JSON.stringify(label)}`
   waiting++
   const done = queue.then(async (): Promise<readonly [number, Drew]> => {
     waiting--
@@ -130,7 +134,7 @@ function inTurn(call: DrawCall, label: string): Promise<readonly [number, Drew]>
       if (browser) tell(browser)
       await browser?.close()
       browser = undefined
-      // Until the page is ready, what fails is the shell or the page, not this record.
+      // Until the page is ready, what fails is the shell or the page, not this record or element.
       if (!readied || error instanceof NotReady) return [503, { ok: false, problems: [ended(`The still renderer cannot draw now: ${why}`), 'It opens its drawing page afresh for the next picture.'] }]
       return [422, { ok: false, problems: [ended(`The still renderer could not draw it: ${why}`)] }]
     } finally {

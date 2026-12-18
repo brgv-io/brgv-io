@@ -59,6 +59,14 @@ import { FUNCTIONS, menu, callerProblems, parseArgs } from '@brgv/api'
 | `versions_list` | A world's versions, each with the round it came from and where it stands on its way to git | owner, agent | nothing | yes: it only reads |
 | `versions_shipping` | Says where a version's pull request stands: shipping, shipped, or not shipped | owner, agent | versions | yes: the same state and link again change nothing |
 | `library_list` | The element versions this server knows, with their stages and settings | owner, agent | nothing | yes: it only reads |
+| `elements_register` | Registers an element to build, with its name and one line; it starts in progress | owner, agent | elements | yes: the same name and line again answer with the element as it is |
+| `elements_list` | The elements in progress, the one registered first first | owner, agent | nothing | yes: it only reads |
+| `elements_push` | Sends an element in progress its code and controls, whole; only the latest is kept | owner, agent | elements | yes: the same code and controls again change nothing |
+| `elements_show` | One element in progress, with the latest code and controls sent for it | owner, agent | nothing | yes: it only reads |
+| `elements_still` | Draws an element in progress from its latest code, at its controls' values or given ones, in the family it starts in or a given look, or as one of its saved versions, and answers with the picture, its numbers and the errors and warnings said while it drew | owner, agent | nothing | yes: it only reads, and keeps nothing |
+| `elements_save` | Saves an element, of the kit or in progress, at one set of control values and in one look, under a name: a saved version | owner | elements | yes: the same name again saves over the saved version with that name |
+| `elements_saved` | An element's saved versions, the one saved first first | owner, agent | nothing | yes: it only reads |
+| `elements_unsave` | Puts one of an element's saved versions away; nothing is deleted | owner | elements | yes: one already put away stays put away |
 | `world_still` | Draws a round or a bare record, from the top or one element at one stage, and answers with the picture and its numbers | owner, agent | pictures | yes: the same record and view give the same picture, which is kept |
 | `pictures_show` | One stored picture's bytes, by its name | owner, agent | nothing | yes: it only reads |
 | `status_show` | That the server is up, and how its last backup and restore test went | owner, agent | nothing | yes: it only reads |
@@ -73,7 +81,7 @@ not a proof. A round's "who saved it" is the label, as given.
 
 - **`Bhargav`** is the owner: the lab sends it. The owner may call everything.
 - **Any other label** is an agent's own name, such as `Claude Code`. An agent may read, ask for stills, save a round,
-  and say where a version's pull request stands. Making a world, changing a Brief, archiving, renaming a round and
+  say where a version's pull request stands, and register and build an element in progress. Making a world, changing a Brief, archiving, renaming a round and
   making a version are the owner's.
 
 `callerProblems(fn, label)` gives the sentence for a call that may not be made. The server asks it in one place, its
@@ -123,6 +131,7 @@ digit in it, because no id can be made from it. The server holds that rule itsel
 | `src/rounds.ts` | Rounds: list, show, save, rename |
 | `src/versions.ts` | World versions: make, list, and where one stands on its way to git |
 | `src/library.ts` | The element versions the server knows |
+| `src/elements.ts` | Elements in progress: register, list, send code and controls, show, a still of what the code draws, and the look it is drawn in |
 | `src/stills.ts` | `world_still`: a picture of a world, and its numbers |
 | `src/pictures.ts` | A picture as it travels, and reading a stored one |
 | `src/status.ts` | Whether the server is well |

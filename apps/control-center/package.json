@@ -10,10 +10,32 @@
     "icons": "tauri icon ../../packages/logo/assets/icon-large.svg --output src-tauri/icons",
     "dev": "pnpm icons && tauri dev",
     "build": "pnpm icons && tauri build",
+    "screens": "vite --host localhost --port 3200 --strictPort",
+    "screens:build": "vite build",
+    "typecheck": "tsc --noEmit",
     "check:rust": "cargo check --manifest-path src-tauri/Cargo.toml",
     "tauri": "tauri"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "2.13.0"
+    "@tailwindcss/vite": "4.3.5",
+    "@tauri-apps/cli": "2.13.0",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
+  },
+  "dependencies": {
+    "@brgv/api": "workspace:*",
+    "@brgv/logo": "workspace:*",
+    "@brgv/thread": "workspace:*",
+    "@fontsource/geist": "5.3.1",
+    "@fontsource/geist-mono": "5.3.1",
+    "@fontsource/tenor-sans": "5.3.1",
+    "@fontsource/yatra-one": "5.3.1",
+    "lab": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }
