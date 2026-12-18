@@ -50,7 +50,8 @@ export interface CursorLook {
   gap?: number
   /** How wide the ring's line is, in px. */
   line?: number
-  /** The ring's shape: a pill around everything, or with the corners of what it wraps. */
+  /** The ring's shape: a pill around everything but a card, which keeps its own corners; or with the corners of
+   * whatever it wraps. */
   shape?: 'pill' | 'its own'
   /** How the ring arrives: growing out of the dot, fading in where it stands, or there at once. */
   arrives?: 'from the dot' | 'fading in' | 'at once'
@@ -173,11 +174,16 @@ function surfacesAt(x: number, y: number) {
   return stack
 }
 
+/** What the ring follows the corners of when it is a pill elsewhere: a card, tall enough that a pill would be a
+ * circle cutting across it. */
+export const CARD = '[data-slot="card"],[data-slot="metal-card"]'
+
 /** The ring's corners, in px, for a ring `w` by `h`: a pill, half its height (a circle when it is square), or the
- * corners of what it wraps (`own`, already off its edge by the gap) but never rounder than a pill. */
-export function corner(w: number, h: number, own: number, shape: Required<CursorLook>['shape']) {
+ * corners of what it wraps (`own`, already off its edge by the gap) but never rounder than a pill. A card keeps its
+ * own corners whatever the shape. */
+export function corner(w: number, h: number, own: number, shape: Required<CursorLook>['shape'], card = false) {
   const pill = Math.min(w, h) / 2
-  return shape === 'pill' ? pill : Math.min(own, pill)
+  return shape === 'pill' && !card ? pill : Math.min(own, pill)
 }
 
 /** A step toward a goal that takes the same time whatever the frame rate. */
@@ -415,8 +421,9 @@ export function startCursor(scope: HTMLElement, first: CursorLook = {}) {
       const gap = look.gap - (look.press === 'tightens' ? squeeze * 2 : 0)
       const w = r.width + gap * 2
       const h = r.height + gap * 2
-      const own = look.shape === 'pill' ? 0 : (parseFloat(getComputedStyle(target).borderTopLeftRadius) || 4) * scale + gap
-      goal = { x: r.left - gap, y: r.top - gap, w, h, r: corner(w, h, own, look.shape) }
+      const card = target.matches(CARD)
+      const own = look.shape === 'pill' && !card ? 0 : (parseFloat(getComputedStyle(target).borderTopLeftRadius) || 4) * scale + gap
+      goal = { x: r.left - gap, y: r.top - gap, w, h, r: corner(w, h, own, look.shape, card) }
       if (wrapped !== target) {
         wrapped = target
         if (look.arrives !== 'from the dot') {

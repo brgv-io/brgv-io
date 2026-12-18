@@ -69,3 +69,13 @@ test('the ring is a pill around everything, a circle around an icon', async () =
   const lib = readFileSync(new URL('../src/lib/cursor.ts', import.meta.url), 'utf8')
   assert.doesNotMatch(lib, /data-cursor="box"/, 'nothing is drawn as a box')
 })
+
+test('on a card the ring keeps the card\'s own corners, not a circle', async () => {
+  const { corner, CARD } = await import('../src/lib/cursor.ts')
+  assert.equal(corner(486, 526, 39, 'pill', true), 39, 'a tall world card: its 36 px corners, 3 px out')
+  assert.equal(corner(486, 526, 39, 'pill'), 243, 'the same box as a pill would be a circle')
+  assert.equal(corner(390, 88, 39, 'pill', true), 39, 'a card that is a row in a list')
+  assert.equal(corner(120, 20, 30, 'pill', true), 10, 'never rounder than a pill')
+  assert.match(CARD, /data-slot="card"/)
+  assert.match(CARD, /data-slot="metal-card"/)
+})

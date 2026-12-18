@@ -5323,7 +5323,7 @@
               "its own"
             ],
             "required": false,
-            "says": "The ring's shape: a pill around everything, or with the corners of what it wraps."
+            "says": "The ring's shape: a pill around everything but a card, which keeps its own corners; or with the corners of whatever it wraps."
           },
           {
             "name": "taper",
