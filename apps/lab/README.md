@@ -5,8 +5,8 @@ The World Building Lab's screens, which brgv.io's control center hosts.
 Role: `app`: it is built with the design system, and agents change it freely. What the roles mean: the root README.
 
 The World Building Lab is where Bhargav and agents build brgv's 3D worlds from a library of elements. It is a Vite and
-React app built only from `@brgv/thread`, with no server parts: the control center (`apps/control-center`) loads it in
-its window, Vite's dev server while it is built and the built files in `dist` once the app is packaged.
+React app built only from `@brgv/thread`, with no server parts: the control center (`apps/control-center`) shows its
+screens in its window, under its Home, and the lab still runs by itself as a page of its own.
 
 ## What it has
 
@@ -58,6 +58,41 @@ its window, Vite's dev server while it is built and the built files in `dist` on
   working, saving waits.
 - **The frame's Check line**: frames a second and the triangles drawn, at the frame's bottom left, from the day-one
   check (W-034). Inside the control center its terminal is told the frame rate every 10 s.
+- **Elements in progress** (`#/elements`, `#/elements/<id>`; W-036): the Elements tab of the home shows the kit's
+  elements, then a card for each element an agent is building, marked "In progress". The tab asks the server for them
+  every 3 s while it is in sight (`elements_list`, `src/kit/in-progress.ts`), so a card shows by itself when an agent
+  registers an element (`brgv element register`). Its page shows its name, its one line, its own controls and the
+  frame, and asks every second whether the agent has sent newer code (`brgv element push`). When it has, the page
+  loads the code as a module (`elements_show`) and draws the element again, with the controls the code gives
+  (`src/kit/controls.ts`, drawn by thread's `Controls`). The page keeps one set of values, which the controls show
+  and the frame draws from; a value set stays when the controls change, where it still fits. The camera frames
+  whatever is drawn (`src/frame/bounds.ts`). Code that can't be loaded or drawn is said above the controls, and the
+  last build that drew stays, with its own controls. The code is an agent's, and runs in the page as the lab's own
+  does; the control center's window allows it with `blob:` in its `script-src` (`src-tauri/tauri.conf.json`). A server that does not know elements in progress yet is asked once, and the tab shows the kit alone.
+- **The family controls** (W-039): every element's page, the kit's and one in progress alike, has a Look above the
+  element's own controls: the family it is drawn in (Grainy storybook, Soft and glowing, Soaked in colour, Glowing
+  lines, Points of light) and that family's own values, such as Grain and Rough edge
+  (`src/screens/FamilyControls.tsx`, `src/kit/family.ts`). The families are loom's (`FAMILIES`), and `dress` puts one on
+  an element already drawn, so no element's code knows of them and changing one does not draw the element again. The
+  choice is the page's: it is not kept, and the page starts in the first family each time. Reset puts that back.
+- **Saved versions**: every element's page has a Saved versions section above the Look
+  (`src/screens/SavedVersions.tsx`, `src/kit/saved.ts`, `src/kit/shown.ts`). "Save as…" saves the controls and the
+  look as they are now under a name, on brgv.io's server (`elements_save`), so every device has them and an agent can
+  draw one by name. Picking one sets the controls, the look and the frame together. The one named as shown is the one
+  whose values the page has now, so it is worked out, never kept: moving a control leaves none shown. Remove puts one
+  away. A saved version holds values only, so it follows the element's code; a value the controls no longer take goes
+  back to the control's own.
+
+## Inside the control center
+
+The control center (`apps/control-center`) draws the lab's screens in its own page, under its Home, and tells the lab so
+before it draws it (`src/host.ts`). Then the lab's addresses start at `#/world-lab/` (the Gallery is `#/world-lab/`,
+Dunes' Brief `#/world-lab/world/dunes/brief`), and every page's breadcrumb leads with Home, the way back to the
+control center's Home; the Gallery gets a breadcrumb for it. Run by itself, the lab is the whole page and has neither.
+It exports what the control center needs: the lab (`lab`), the line its card on Home shows (`lab/summary`: how many
+worlds, and when one last changed, or the count the Gallery last saw while the server is away), how it is told where
+it lives (`lab/host`), its client and its words for times (`lab/server`, `lab/when`), and its styles
+(`lab/screens.css`; `src/lab.css` is the lab's own page, which takes them too).
 
 ## Where its answers come from
 
@@ -81,7 +116,13 @@ still renderer opens it in the headless shell on the Mac mini's GPU and takes th
   answers once the picture is on the canvas, with its numbers: `triangles`, `buildMs` (how long the land took to
   build) and `frameMs` (frames drawn back to back, timed until the GPU has done them; the scene as three.js draws it,
   without loom's glow). Calls wait their turn: one drawing at a time.
-- It loads only its own files and calls no one: its content security policy says so.
+- `window.brgvDraw({ element: { code, values, look } })` draws an element in progress alone (W-036), from the code an
+  agent sent and a value for each of its controls, in the family `look` names (W-039): loaded, held, dressed, lit and looked at as the element's page does
+  (`src/kit/code.ts`, `src/frame/bounds.ts`), from the front left and above. It answers with the element's triangles,
+  how long its `draw` took (`buildMs`), `frameMs`, and what was said on the console while it drew, errors and
+  warnings. Code that cannot be loaded or drawn is the answer's problem, and the page stays ready for the next.
+- It loads only its own files and calls no one: its content security policy says so. The one code it runs that is
+  not its own is an element in progress's, handed to it as text, which may fetch from no one there either.
 
 `pnpm --filter lab draw` builds it into `draw/dist`, which git ignores. The server's image builds it too.
 
@@ -92,8 +133,8 @@ them and never fetches one from another site.
 
 ## Running it
 
-`pnpm --filter control-center dev` opens it in the control center's window; `pnpm --filter lab dev` serves it alone at
-http://localhost:3200, in any browser. Both need the server running on this Mac.
+`pnpm --filter control-center dev` opens it in the control center's window, under its Home; `pnpm --filter lab dev`
+serves it alone at http://localhost:3200, in any browser. Both use that port, so only one runs at a time. Both need the server running on this Mac.
 `pnpm --filter lab test` holds the client to the menu's rules, checks the lab's addresses and what the drawing page
 promises, and saves, opens and promotes rounds against a stand-in server; `pnpm --filter lab build` writes `dist`, and
 `pnpm --filter lab draw` the drawing page's `draw/dist`. The root's `pnpm test` doesn't run the lab's tests yet.

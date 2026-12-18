@@ -13,6 +13,7 @@ import { AnswersFilter } from './answers.ts'
 import { ANY_CALLER_METADATA, CallerGuard } from './caller.ts'
 import { CORE, type Core } from './core.ts'
 import { CALL } from './menu.ts'
+import { ElementsModule } from './modules/elements.ts'
 import { LibraryModule } from './modules/library.ts'
 import { PicturesModule } from './modules/pictures.ts'
 import { ReferencesModule } from './modules/references.ts'
@@ -71,7 +72,7 @@ const refuse = (response: Response, status: number, problem: string) => response
 export async function createApp(core: Core, doors: Doors, { quiet = false }: { readonly quiet?: boolean } = {}): Promise<INestApplication> {
   class AppModule {}
   Module({
-    imports: [coreModule(core), WorldsModule, ReferencesModule, RoundsModule, VersionsModule, LibraryModule, StillsModule, PicturesModule, StatusModule],
+    imports: [coreModule(core), WorldsModule, ReferencesModule, RoundsModule, VersionsModule, LibraryModule, ElementsModule, StillsModule, PicturesModule, StatusModule],
     controllers: [MenuController],
   })(AppModule)
 

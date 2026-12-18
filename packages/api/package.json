@@ -14,6 +14,7 @@
     "./rounds": "./src/rounds.ts",
     "./versions": "./src/versions.ts",
     "./library": "./src/library.ts",
+    "./elements": "./src/elements.ts",
     "./stills": "./src/stills.ts",
     "./pictures": "./src/pictures.ts",
     "./status": "./src/status.ts"

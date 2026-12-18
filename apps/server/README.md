@@ -7,12 +7,12 @@ the root README.
 
 ## What it is
 
-The World Building Lab, `brgv world` and, later, MCP all call this server, and only this server touches the database
+The World Building Lab, `brgv world`, `brgv element` and, later, MCP all call this server, and only this server touches the database
 (W-009). It runs on the Mac mini, in its own container beside its own Postgres (W-024). There are no logins yet: the
 network is the lock, and every caller names itself (W-031).
 
 It is a NestJS app (W-027), one Nest module for each file of the menu: `worlds`, `references`, `rounds`, `versions`,
-`library`, `stills`, `pictures` and `status`. Each function's route, its arguments and its answer come from the menu
+`library`, `elements`, `stills`, `pictures` and `status`. Each function's route, its arguments and its answer come from the menu
 itself, so they cannot drift from it: arguments are held to the function's Zod schema by nestjs-zod's validation
 pipe, and answers by its serializer, refusals included.
 
@@ -24,7 +24,7 @@ Stills are drawn beside it, not in it: by the still renderer, a small process on
 On the Mac mini, from the repository's top, with OrbStack and Tailscale running:
 
 ```sh
-pnpm --filter server up       # build, start both containers, and wait until they are healthy
+pnpm --filter server run up   # build, start both containers, and wait until they are healthy (`run`: a bare `up` is pnpm's own update)
 pnpm --filter server down     # stop and remove the containers; the data stays in its volumes
 pnpm --filter server compose logs -f server   # anything else docker compose takes: ps, logs, restart
 ```
@@ -95,7 +95,7 @@ status only sorts it; read the body.
 | 413 | The call is larger than the server takes (one picture at its largest, and a record) |
 | 421 | The call is addressed to a host name that is not the server's |
 | 422 | The record fails `@brgv/world`'s check, or is not the world's own, or a still's view names a place or stage the record lacks |
-| 503 | The database cannot be reached, or `world_still`: the still renderer cannot be reached or cannot draw |
+| 503 | The database cannot be reached, or `world_still` or `elements_still`: the still renderer cannot be reached or cannot draw |
 
 ## The rules it holds
 
@@ -237,6 +237,36 @@ and Sky v1. Reading it loads no drawing code, so the server never loads three.js
 loaded only when it is drawn, which the server never does. Through the drawing's types, the server's typecheck reads
 `@brgv/loom`'s stage, which is written for a browser, so the server's `tsconfig.json` has `DOM` in its `lib`.
 
+## Elements in progress
+
+An agent registers an element it is building for the kit with `elements_register` (its name and one line), then
+sends its code and controls with `elements_push` as it builds (W-036). The lab lists them with `elements_list` and
+reads one with `elements_show`, asking again every second or two, so it draws the element live. The table `elements`
+keeps one row for each: only the latest code sent, and a `build` that goes up by one each time the code or the
+controls change. The controls are kept as `json`, so they keep the order they were sent in, which is the order they
+are shown in. An id the kit already has (`tile`) is refused. Nothing is deleted, and nothing here makes an element in
+progress a made one: a record still names only the library's versions.
+
+The server stores the code as text and never runs it. The lab runs it, in the page, when the element is looked at.
+
+Saved versions: `elements_save` keeps an element at one set of control values, in one look, under a name, such as
+Wide floor; `elements_saved` lists them and `elements_unsave` puts one away (archived, never deleted). They are in
+the table `element_saves`, by the element's id and the id made from the name, so saving under a name again saves over
+it. The element is one in progress or one of the kit's, which the database does not hold. A saved version holds
+values only, held to the element's controls when it is saved; when it is drawn, a value the controls no longer take
+is left out. Saving and putting away are the owner's; agents read the list and draw from it: `elements_still` with
+`saved` draws that saved version, with any values or look given in place of its own.
+
+`elements_still` is how an agent sees what it built: the server hands the latest code, and a value for each control
+(the one it starts at, or a given one the control takes), and the family to draw it in (W-039; the first, or a given
+one, held to what loom says it takes), to the still renderer, which draws the element alone on the
+drawing page and answers with the picture, its numbers and the errors and warnings said on the page's console while
+it drew, three.js's among them. It waits its turn in the
+line a world's stills wait in. The picture is answered and not kept, so the same build is drawn again each time. Code
+the page cannot load or draw is refused 422 in the page's words; a renderer that is away or busy, 503. The code runs
+in the renderer's page, inside Chromium's sandbox: the page holds nothing, and its content security policy lets it
+fetch from no one.
+
 ## Nest without a build step
 
 The repository runs TypeScript on Node with no build step, and Node does not run decorators. Nest's decorators are plain
@@ -258,7 +288,7 @@ emits decorator metadata. So the server runs, in its container and out of it, fr
 | `src/database.ts` | Postgres: queries, transactions, and the database's shape |
 | `src/pictures.ts` | The picture store, and the folder that is it today |
 | `src/rows.ts` | The database's rows as the menu's values |
-| `src/stills.ts` | Stills: drawn one at a time, kept and answered again, a round's drawn after it is saved; and the drawing page served at `/draw/` |
+| `src/stills.ts` | Stills: drawn one at a time, kept and answered again, a round's drawn after it is saved; an element in progress drawn and not kept; and the drawing page served at `/draw/` |
 | `src/renderer.ts` | The still renderer as the server sees it: what it is asked and answers, and how it is called |
 | `renderer/main.ts`, `renderer/browser.ts` | The still renderer, which runs on the Mac beside the container, and the headless shell it drives |
 | `renderer/io.brgv.renderer.plist` | The renderer as a launchd agent, for when Bhargav wants it at login: nothing installs it |

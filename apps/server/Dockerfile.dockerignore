@@ -1,6 +1,6 @@
 # What the server's image is built from: the workspace's package files, so pnpm can install from the lockfile, the
 # source of the server and of the packages it runs, and the lab's drawing page with the TypeScript settings it is built
-# with. Nothing else of the repository goes in.
+# with and the files of the lab it shares with an element's page. Nothing else of the repository goes in.
 *
 !package.json
 !pnpm-lock.yaml
@@ -20,3 +20,5 @@ apps/server/src/**/*.test.*
 !apps/lab/tsconfig.json
 !apps/lab/draw
 apps/lab/draw/dist
+!apps/lab/src/frame/bounds.ts
+!apps/lab/src/kit/code.ts

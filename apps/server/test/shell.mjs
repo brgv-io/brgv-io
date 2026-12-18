@@ -43,6 +43,7 @@ async function answer({ method, params = {} }) {
   if (method === 'Runtime.evaluate') {
     if (params.expression === 'typeof window.brgvDraw') return { result: { type: 'string', value: 'function' } }
     if (params.expression === 'document.documentElement.dataset.state') return { result: { type: 'string', value: state } }
+    note(`asked ${params.expression}`)
     const said = await (await fetch(new URL('answer', page))).json()
     state = said.state
     return { result: { type: 'object', value: said.answer } }

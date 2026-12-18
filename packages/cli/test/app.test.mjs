@@ -94,7 +94,7 @@ test("every argument offers its values: a declared list, thread's components by 
   assert.deepEqual(ids.sort(), thread.items.map(i => i.id).sort(), 'every item once')
   assert.equal(byName.item_choices.choices.edit, 'json')
   assert.equal(byName.demo_write.content.edit, 'text')
-  const garden = Object.entries(byName).filter(([name]) => !name.startsWith('world_'))
+  const garden = Object.entries(byName).filter(([name]) => !name.startsWith('world_') && !name.startsWith('element_'))
   assert.ok(garden.flatMap(([, args]) => Object.values(args)).every(n => !n.later), "the app can fill every argument of the garden's commands")
   assert.deepEqual(byName.world_still.view.children.map(v => v.value), ['top', 'element'])
   assert.deepEqual(Object.values(byName.world_set).filter(n => n.later).map(n => n.arg), ['world', 'path', 'value'], "a world's words are typed, not picked: the app shows them as to come")

@@ -2,8 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- The page only draws: it loads its own files and calls no one. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:" />
+    <!-- The page only draws: it loads its own files and calls no one. The one code it runs that is not its own is an
+         element in progress's, handed to it as text (blob:), which may fetch from no one here either. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:" />
     <title>A world, drawn</title>
     <style>
       html,

@@ -1,5 +1,5 @@
 /* The database: plain Postgres, which only this server touches (W-009). Tables for what is listed and searched
-   (worlds, rounds, versions); each round's record is one JSON document inside it (W-019). Nothing is deleted, only
+   (worlds, rounds, versions, elements in progress); each round's record is one JSON document inside it (W-019). Nothing is deleted, only
    archived (W-017): the database itself refuses a delete, and refuses to change what a round or a version holds. */
 import pg from 'pg'
 
@@ -158,6 +158,56 @@ export const MIGRATIONS: readonly { readonly says: string; readonly sql: string 
         drawn_at timestamptz not null
       );
       create trigger stills_kept before delete or truncate on stills for each statement execute function brgv_nothing_is_deleted();
+    `,
+  },
+  {
+    says: 'Elements in progress: each with its name, its one line, and the latest code and controls sent for it. Nothing is deleted.',
+    sql: `
+      create table elements (
+        id text primary key,
+        seq bigint generated always as identity unique,
+        name text not null,
+        says text not null,
+        registered_by text not null,
+        registered_at timestamptz not null,
+        build integer not null default 0 check (build >= 0),
+        code text not null default '',
+        -- json, not jsonb: the controls keep the order they were sent in, which is the order they are shown in.
+        controls json not null default '{}',
+        pushed_by text,
+        changed_at timestamptz not null,
+        archived_at timestamptz
+      );
+      create trigger elements_kept before delete or truncate on elements for each statement execute function brgv_nothing_is_deleted();
+
+      create function brgv_element_keeps_its_id() returns trigger language plpgsql as $$
+      begin
+        if (new.id, new.seq, new.registered_by, new.registered_at) is distinct from (old.id, old.seq, old.registered_by, old.registered_at) or new.build < old.build then
+          raise exception 'An element keeps its id, who registered it and when, and its build only goes up.';
+        end if;
+        return new;
+      end $$;
+      create trigger elements_id_kept before update on elements for each row execute function brgv_element_keeps_its_id();
+    `,
+  },
+  {
+    says: "Saved versions of elements: an element at one set of control values, in one look, under a name. Nothing is deleted.",
+    sql: `
+      create table element_saves (
+        -- The element's id: one of the kit's, which the database does not hold, or one in progress.
+        element text not null,
+        id text not null,
+        seq bigint generated always as identity unique,
+        name text not null,
+        -- json, not jsonb: the values keep the order of the controls they were saved from.
+        settings json not null,
+        look json not null,
+        saved_by text not null,
+        saved_at timestamptz not null,
+        archived_at timestamptz,
+        primary key (element, id)
+      );
+      create trigger element_saves_kept before delete or truncate on element_saves for each statement execute function brgv_nothing_is_deleted();
     `,
   },
 ]

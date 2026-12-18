@@ -39,8 +39,9 @@ const NEVER = [400, 403, 404, 413, 422]
 /** The refusal of an id that holds a round already. */
 const TAKEN = 409
 
-/** Writes a file of the .brgv folder in one step, making the folder, and its .gitignore, the first time. */
-function keep(garden: Garden, file: string, data: string | Buffer) {
+/** Writes a file of the .brgv folder in one step, making the folder, and its .gitignore, the first time. The
+ * element commands keep their files with it too. */
+export function keep(garden: Garden, file: string, data: string | Buffer) {
   const folder = join(garden.root, '.brgv')
   mkdirSync(dirname(file), { recursive: true })
   const ignore = join(folder, '.gitignore')

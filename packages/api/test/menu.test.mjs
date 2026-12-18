@@ -13,11 +13,12 @@ test('the menu lists this slice\'s functions, module by module, each in the file
     'rounds_list', 'rounds_show', 'rounds_save', 'rounds_rename',
     'versions_make', 'versions_list', 'versions_shipping',
     'library_list',
+    'elements_register', 'elements_list', 'elements_push', 'elements_show', 'elements_still', 'elements_save', 'elements_saved', 'elements_unsave',
     'world_still',
     'pictures_show',
     'status_show',
   ])
-  assert.deepEqual(Object.keys(MODULES), ['worlds', 'references', 'rounds', 'versions', 'library', 'stills', 'pictures', 'status'])
+  assert.deepEqual(Object.keys(MODULES), ['worlds', 'references', 'rounds', 'versions', 'library', 'elements', 'stills', 'pictures', 'status'])
   const pkg = (await import('../package.json', { with: { type: 'json' } })).default
   assert.deepEqual(Object.keys(pkg.exports), ['.', ...Object.keys(MODULES).map(name => `./${name}`)], 'one file per server module, exported as @brgv/api/<module>')
   for (const name of Object.keys(MODULES)) {
@@ -53,6 +54,7 @@ test('every function says whether it is safe to repeat, and why', () => {
     rounds_list: true, rounds_show: true, rounds_save: true, rounds_rename: true,
     versions_make: true, versions_list: true, versions_shipping: true,
     library_list: true,
+    elements_register: true, elements_list: true, elements_push: true, elements_show: true, elements_still: true, elements_save: true, elements_saved: true, elements_unsave: true,
     world_still: true,
     pictures_show: true,
     status_show: true,
@@ -65,7 +67,7 @@ test('every function says whether it is safe to repeat, and why', () => {
 })
 
 test('every function says what it writes: parts of the database, or the picture folder', () => {
-  assert.deepEqual(Object.keys(WRITES), ['worlds', 'rounds', 'versions', 'pictures'])
+  assert.deepEqual(Object.keys(WRITES), ['worlds', 'rounds', 'versions', 'elements', 'pictures'])
   assert.deepEqual(Object.fromEntries(FUNCTIONS.filter(f => f.writes.length).map(f => [f.name, f.writes])), {
     worlds_create: ['worlds'],
     worlds_brief: ['worlds'],
@@ -76,20 +78,24 @@ test('every function says what it writes: parts of the database, or the picture 
     rounds_rename: ['rounds'],
     versions_make: ['versions'],
     versions_shipping: ['versions'],
+    elements_register: ['elements'],
+    elements_push: ['elements'],
+    elements_save: ['elements'],
+    elements_unsave: ['elements'],
     world_still: ['pictures'],
   })
   assert.equal(FUNCTIONS.some(f => /delete|erase/i.test(f.name)), false, 'nothing is ever deleted, only archived (W-017)')
 })
 
-test('every function says who may call it: agents read, ask for stills, save a round and ship; the rest is the owner\'s', () => {
+test('every function says who may call it: agents read, ask for stills, save a round, ship, and register and build an element; the rest is the owner\'s', () => {
   assert.deepEqual(Object.keys(CALLERS), ['owner', 'agent'])
   for (const f of FUNCTIONS) assert.ok(f.callers.includes('owner'), `${f.name}: Bhargav may call everything`)
   const agents = FUNCTIONS.filter(f => f.callers.includes('agent')).map(f => f.name)
-  assert.deepEqual(agents, ['worlds_list', 'worlds_show', 'rounds_list', 'rounds_show', 'rounds_save', 'versions_list', 'versions_shipping', 'library_list', 'world_still', 'pictures_show', 'status_show'])
-  assert.deepEqual(FUNCTIONS.filter(f => !f.callers.includes('agent')).map(f => f.name), ['worlds_create', 'worlds_brief', 'worlds_archive', 'references_add', 'references_remove', 'rounds_rename', 'versions_make'])
+  assert.deepEqual(agents, ['worlds_list', 'worlds_show', 'rounds_list', 'rounds_show', 'rounds_save', 'versions_list', 'versions_shipping', 'library_list', 'elements_register', 'elements_list', 'elements_push', 'elements_show', 'elements_still', 'elements_saved', 'world_still', 'pictures_show', 'status_show'])
+  assert.deepEqual(FUNCTIONS.filter(f => !f.callers.includes('agent')).map(f => f.name), ['worlds_create', 'worlds_brief', 'worlds_archive', 'references_add', 'references_remove', 'rounds_rename', 'versions_make', 'elements_save', 'elements_unsave'])
   for (const name of agents) {
     const f = functionNamed(name)
-    assert.ok(f.writes.length === 0 || ['rounds_save', 'versions_shipping', 'world_still'].includes(name), `${name}: an agent writes only a round, a still, and where a version's pull request stands`)
+    assert.ok(f.writes.length === 0 || ['rounds_save', 'versions_shipping', 'elements_register', 'elements_push', 'world_still'].includes(name), `${name}: an agent writes only a round, a still, where a version's pull request stands, and an element in progress`)
   }
 })
 
@@ -169,4 +175,50 @@ test('a version carries the round it came from, where it stands, and its pull re
   assert.deepEqual(answer.parse({ ok: true, versions: [version] }).versions, [version])
   for (const shipping of ['not shipped', 'shipping', 'shipped']) assert.equal(answer.safeParse({ ok: true, versions: [{ ...version, shipping }] }).success, true, shipping)
   assert.equal(answer.safeParse({ ok: true, versions: [{ ...version, pullRequest: 'https://github.com/someone/else/pull/1' }] }).success, false, "only brgv-io's own pull requests")
+})
+
+test('an element in progress is registered by a name and one line, and built by sending its code and controls whole', () => {
+  const [register, push, show] = [functionNamed('elements_register'), functionNamed('elements_push'), functionNamed('elements_show')]
+  assert.deepEqual(Object.keys(register.args.shape), ['name', 'says'], 'the id is the server\'s to make, from the name')
+  assert.equal(register.args.safeParse({ name: '!!!', says: 'A block.' }).success, false, 'a name must give an id')
+  assert.equal(register.args.safeParse({ name: 'Test block', says: 'One line.\nAnd another.' }).success, false, 'one line')
+  const { args } = SAMPLES.elements_push
+  assert.deepEqual(z.toJSONSchema(push.args).required, ['element', 'code', 'controls'])
+  assert.deepEqual(push.args.parse({ ...args, controls: {} }).controls, {}, 'an element may have no controls')
+  const range = args.controls.height
+  assert.equal(push.args.safeParse({ ...args, controls: { height: { ...range, value: 9 } } }).success, false, 'a range starts inside itself')
+  assert.equal(push.args.safeParse({ ...args, controls: { colour: { title: 'Colour', says: 'Its colour.', options: ['gold', 'gold'] } } }).success, false, 'a pick offers each value once')
+  assert.equal(push.args.safeParse({ ...args, code: 'x'.repeat(64 * 1024 + 1) }).success, false, 'the code has a most')
+  assert.equal(push.args.safeParse({ ...args, registeredBy: 'Bhargav' }).success, false, 'who sent it comes from the caller\'s label')
+  const empty = { ...SAMPLES.elements_show.answer, code: '', controls: {} }
+  assert.deepEqual(show.answer.parse(empty), empty, 'before any code is sent')
+})
+
+test('an element in progress is drawn at the values its controls start at, or at given ones its controls take', async () => {
+  const { valuesOf } = await import('../src/elements.ts')
+  const controls = SAMPLES.elements_push.args.controls
+  assert.deepEqual(valuesOf(controls), { ok: true, values: { height: 1, colour: 'tile-black' } }, 'a pick starts at its first option')
+  assert.deepEqual(valuesOf(controls, { height: 5 }), { ok: true, values: { height: 5, colour: 'tile-black' } })
+  assert.deepEqual(valuesOf({}), { ok: true, values: {} })
+  assert.deepEqual(valuesOf(controls, { height: 9, colour: 'gold', width: 2 }), { ok: false, problems: [
+    'The element has no control "width": its controls are height, colour.',
+    'The control "height" takes a number from 1 to 5, not 9.',
+    'The control "colour" takes one of tile-black, tile-white, not "gold".',
+  ] })
+  assert.deepEqual(valuesOf(controls, { height: 'tall' }).problems, ['The control "height" takes a number from 1 to 5, not "tall".'])
+  assert.deepEqual(valuesOf({}, { height: 1 }).problems, ['The element has no control "height": it has no controls.'])
+  const still = functionNamed('elements_still')
+  assert.deepEqual(z.toJSONSchema(still.args).required, ['element'], 'the values are the controls\' own unless given')
+  assert.deepEqual(still.writes, [], 'a still of an element in progress is not kept')
+})
+
+test('a saved version is a name for values and a look, and its values are held to the controls as they are now', async () => {
+  const { fittingValues, savedIdFrom } = await import('../src/elements.ts')
+  assert.equal(savedIdFrom('  Wide floor, 10 × 30 '), 'wide-floor-10-30')
+  const controls = SAMPLES.elements_push.args.controls
+  assert.deepEqual(fittingValues(controls, { height: 3, colour: 'gold', width: 2 }), { height: 3 }, 'a control that is gone, and a value no longer taken, are left out')
+  assert.deepEqual(fittingValues({}, { height: 3 }), {})
+  const save = functionNamed('elements_save')
+  assert.deepEqual(z.toJSONSchema(save.args).required, ['element', 'name'])
+  assert.deepEqual(save.callers, ['owner'], 'saving is Bhargav\'s: an agent reads the saved versions and draws them')
 })

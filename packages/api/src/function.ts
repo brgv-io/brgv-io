@@ -12,14 +12,16 @@ export const MODULES = {
   rounds: 'Rounds: every saved try at a world.',
   versions: 'World versions: rounds promoted, numbered, and shipped to git.',
   library: 'The element versions the server knows.',
+  elements: 'Elements in progress: registered by an agent, and shown live as it builds them.',
   stills: 'Pictures of a world, drawn for whoever asks.',
   pictures: 'The pictures the server keeps: references and stills.',
   status: 'Whether the server is well.',
 } as const
 export type Module = keyof typeof MODULES
 
-/** Who may call a function. The owner is Bhargav, in the lab; an agent is anyone else, through `brgv world` and,
- * later, MCP. Agents only read, ask for stills, save a round and ship a version Bhargav made (W-031). */
+/** Who may call a function. The owner is Bhargav, in the lab; an agent is anyone else, through `brgv world`,
+ * `brgv element` and, later, MCP. Agents only read, ask for stills, save a round, ship a version Bhargav made (W-031),
+ * and register and build an element in progress (W-036). */
 export const CALLERS = {
   owner: 'Bhargav, in the lab.',
   agent: 'An agent, through brgv world and, later, MCP.',
@@ -42,6 +44,7 @@ export const WRITES = {
   worlds: "The database's worlds: a world, its Brief, and whether it is archived.",
   rounds: "The database's rounds.",
   versions: "The database's world versions.",
+  elements: "The database's elements in progress: an element, the latest code and controls sent for it, and an element's saved versions.",
   pictures: 'The picture folder beside the database.',
 } as const
 export type Write = keyof typeof WRITES

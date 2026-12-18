@@ -1,0 +1,47 @@
+@import "tailwindcss";
+@import "@brgv/thread/tokens.css";
+@import "@brgv/thread/ui.css";
+/* Each lab's own styles, and where Tailwind finds its classes. */
+@import "lab/screens.css";
+
+/* The control center's own code, for Tailwind to find its classes. */
+@source "./";
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body,
+  #center {
+    @apply m-0 h-full;
+  }
+  html {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+}
+
+/* thread's type tokens as classes, as swatch's globals.css makes them, until thread's ui.css carries them. */
+@utility type-display {
+  font: var(--type-display);
+}
+@utility type-title {
+  font: var(--type-title);
+}
+@utility type-heading {
+  font: var(--type-heading);
+}
+@utility type-body {
+  font: var(--type-body);
+}
+@utility type-caption {
+  font: var(--type-caption);
+}
+@utility type-mono {
+  font: var(--type-mono);
+}
+@utility type-label {
+  font: var(--type-label);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+}

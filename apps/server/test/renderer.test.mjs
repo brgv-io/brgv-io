@@ -126,6 +126,28 @@ test('a record its page cannot draw is refused, 422; a page whose 3D could not s
   assert.equal(noted('start').length, starts + 1, 'the page whose 3D could not start left the shell to be opened afresh')
 })
 
+test('an element in progress is drawn from its code and values, with what the page said; code the page cannot draw is refused, 422', async () => {
+  const build = buildOf(page.index)
+  const element = { id: 'test-block', code: 'export function draw() {}\n', values: { height: 2, colour: 'tile-black' }, look: { family: 'storybook', values: { grain: 0.6, edge: 0.5 } } }
+  const call = { page: PAGE(), build, element }
+  Object.assign(page, { answer: { ...DRAWN, said: ['warning: a made-up warning.'] }, state: 'drawn' })
+  assert.deepEqual(await draw(call), { status: 200, body: { ...drawn.body, said: ['warning: a made-up warning.'] } })
+  assert.equal(noted('asked').at(-1), `window.brgvDraw(${JSON.stringify({ element: { code: element.code, values: element.values, look: element.look } })})`, 'the page is handed the code, the values and the look')
+  assert.match(said, /drew the element in progress test-block, for "A test"/)
+
+  const starts = noted('start').length
+  Object.assign(page, { answer: { ok: false, problems: ["The element's draw failed: nothing is not defined"] }, state: 'ready' })
+  assert.deepEqual(await draw(call), { status: 422, body: { ok: false, problems: ["The element's draw failed: nothing is not defined"] } })
+  assert.equal(noted('start').length, starts, 'the page is kept')
+  Object.assign(page, { answer: DRAWN, state: 'drawn' })
+
+  for (const bad of [{ page: PAGE(), build, element, view: { kind: 'top' } }, { page: PAGE(), build, element: { ...element, code: '' } }, { page: PAGE(), build }]) {
+    const refused = await draw(bad)
+    assert.equal(refused.status, 400, JSON.stringify(refused.body))
+  }
+  assert.deepEqual(await draw(callOf(build)), drawn, 'a world is drawn after it as before')
+})
+
 test('a drawing page that cannot be opened is answered 503, and the wait for it to load ends without harm', async () => {
   const refused = await draw(callOf(buildOf(page.index), `http://127.0.0.1:${dead}/draw/`))
   assert.equal(refused.status, 503)

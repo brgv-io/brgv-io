@@ -1,9 +1,9 @@
+/* The lab's own page, when it is run by itself (`pnpm --filter lab dev`). Inside the control center, its stylesheet
+   takes the lab's screens.css in place of this file. */
 @import "tailwindcss";
 @import "@brgv/thread/tokens.css";
 @import "@brgv/thread/ui.css";
-
-/* The lab's own code, for Tailwind to find its classes. */
-@source "./";
+@import "./screens.css";
 
 @layer base {
   * {
@@ -19,8 +19,27 @@
   }
 }
 
-/* The Check line keeps clear of a phone's rounded corners and home indicator. */
-.readout {
-  margin-bottom: env(safe-area-inset-bottom);
-  margin-left: env(safe-area-inset-left);
+/* thread's type tokens as classes, as swatch's globals.css makes them, until thread's ui.css carries them. */
+@utility type-display {
+  font: var(--type-display);
+}
+@utility type-title {
+  font: var(--type-title);
+}
+@utility type-heading {
+  font: var(--type-heading);
+}
+@utility type-body {
+  font: var(--type-body);
+}
+@utility type-caption {
+  font: var(--type-caption);
+}
+@utility type-mono {
+  font: var(--type-mono);
+}
+@utility type-label {
+  font: var(--type-label);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
 }

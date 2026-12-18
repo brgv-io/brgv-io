@@ -18,7 +18,7 @@ export const sections: Sections = {
       Read: 'Commands that read the garden and change nothing.',
       Write: 'Commands that change one file of thread, or one line of it.',
       Check: 'Commands that judge a package, pass or fail.',
-      World: "Commands that work on a world: a draft in the checkout, drawn and saved on brgv.io's server.",
+      World: "Commands that work on a world, or on an element for one: a draft in the checkout, drawn and saved on brgv.io's server.",
     },
   },
 }
@@ -116,6 +116,9 @@ const SOURCE: Readonly<Record<FunctionName, string>> = {
   world_still: 'packages/cli/src/commands/world.ts',
   world_round_save: 'packages/cli/src/commands/world.ts',
   world_ship: 'packages/cli/src/commands/ship.ts',
+  element_register: 'packages/cli/src/commands/element.ts',
+  element_push: 'packages/cli/src/commands/element.ts',
+  element_still: 'packages/cli/src/commands/element.ts',
 }
 
 /** How to run each command, by hand and by the gate, with its arguments as a table of props. */

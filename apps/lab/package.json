@@ -6,6 +6,14 @@
     "role": "app"
   },
   "type": "module",
+  "exports": {
+    ".": "./src/Lab.tsx",
+    "./host": "./src/host.ts",
+    "./summary": "./src/Summary.tsx",
+    "./server": "./src/server/index.ts",
+    "./screens.css": "./src/screens.css",
+    "./when": "./src/when.ts"
+  },
   "scripts": {
     "dev": "vite --host localhost --port 3200 --strictPort",
     "build": "vite build",

@@ -4,7 +4,8 @@
    saved without a still, as an agent's is, gets its top-view still here after it is saved; if the renderer cannot
    be reached, the round keeps waiting for it, and it is drawn once the renderer is back (W-032). A round the renderer
    answers it cannot draw goes to the back of the line, and after a few tries is set aside until the server starts
-   again, so the rounds behind it are drawn. */
+   again, so the rounds behind it are drawn. An element in progress is drawn by the same renderer, in the same line,
+   from the code an agent sent; its picture is answered and not kept. */
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -14,13 +15,21 @@ import { convert, stack, type Library, type WorldRecord } from '@brgv/world'
 import type { Database } from './database.ts'
 import { bytesOf, type Kept, type PictureStore } from './pictures.ts'
 import { Refused, refused, STATUS } from './refusal.ts'
-import { NotNow, STILL_SIZE, buildOf, type Renderer } from './renderer.ts'
+import { NotNow, STILL_SIZE, buildOf, type DrawCall, type ElementToDraw, type Renderer } from './renderer.ts'
 
 /** A still: the picture and what the renderer measured while drawing it. */
 export interface Still {
   readonly picture: Kept
   readonly numbers: Numbers
 }
+
+/** An element in progress, drawn: the picture, its numbers, and what the drawing page said while it drew. */
+export interface ElementStill extends Still {
+  readonly said: readonly string[]
+}
+
+/** What a drawing is of: a record seen one way, or an element in progress. */
+type Of = { readonly record: WorldRecord; readonly view: View } | { readonly element: ElementToDraw }
 
 export interface StillsOptions {
   readonly database: Database
@@ -86,6 +95,15 @@ export class Stills {
     return (await this.#kept(key)) ?? this.#inTurn(() => this.#draw(key, checked, view))
   }
 
+  /** An element in progress, drawn now, in its turn, from its code and a value for each of its controls. The picture
+   * is answered and not kept. Code the page cannot load or draw is refused as the code's own failure. */
+  element(element: ElementToDraw): Promise<ElementStill> {
+    return this.#inTurn(async () => {
+      const { picture, numbers, said } = await this.#ask({ element }, problems => new Refused(STATUS.failsCheck, problems))
+      return { picture, numbers, said }
+    })
+  }
+
   /** A round was saved without a still: its top-view still is drawn after it, in its turn. */
   roundSaved(id: string) {
     if (!this.#o.renderer || this.#aside.has(id)) return
@@ -130,25 +148,32 @@ export class Stills {
   async #draw(key: string, record: WorldRecord, view: View): Promise<Still> {
     const kept = await this.#kept(key)
     if (kept) return kept
+    const drew = await this.#ask({ record, view }, problems => new NotDrawn(STATUS.down, problems))
+    const picture = await this.#o.pictures.keep(drew.picture)
+    await this.#o.database.query(
+      'insert into stills (key, drawing, picture, numbers, drawn_at) values ($1, $2, $3, $4, $5) on conflict (key) do nothing',
+      [key, drew.drawing, picture, JSON.stringify(drew.numbers), this.#o.now()],
+    )
+    return { picture: drew.picture, numbers: drew.numbers }
+  }
+
+  /** Asks the renderer for one picture, and reads it. A refusal is thrown: that nothing can be drawn now, or, as
+   * `notDrawn` makes it, that the renderer answered it cannot draw this. */
+  async #ask(what: Of, notDrawn: (problems: readonly string[]) => Refused): Promise<ElementStill & { readonly drawing: string }> {
     const { renderer, page } = this.#o
     if (!this.drawing) throw refused(STATUS.down, `This server cannot draw stills: its drawing page is not built in ${this.#o.folder} (pnpm --filter lab draw).`)
     if (!renderer) throw refused(STATUS.down, 'This server has no still renderer to draw with.')
     let drew
     try {
-      drew = await renderer.draw({ page, build: this.drawing, record, view })
+      drew = await renderer.draw({ page, build: this.drawing, ...what } as DrawCall)
     } catch (error) {
       if (error instanceof NotNow) throw new Refused(STATUS.down, error.problems)
       throw refused(STATUS.down, `The still renderer cannot be reached at ${renderer.address} (${(error as Error).message}). It runs on the Mac mini beside the server: node apps/server/renderer/main.ts. Asking again once it runs is safe.`)
     }
-    if (!drew.ok) throw new NotDrawn(STATUS.down, drew.problems)
+    if (!drew.ok) throw notDrawn(drew.problems)
     const read = bytesOf(drew.picture, "The renderer's picture")
     if (!read.ok) throw refused(STATUS.down, read.problem)
-    const picture = await this.#o.pictures.keep(read.kept)
-    await this.#o.database.query(
-      'insert into stills (key, drawing, picture, numbers, drawn_at) values ($1, $2, $3, $4, $5) on conflict (key) do nothing',
-      [key, this.drawing, picture, JSON.stringify(drew.numbers), this.#o.now()],
-    )
-    return { picture: read.kept, numbers: drew.numbers }
+    return { picture: read.kept, numbers: drew.numbers, said: drew.said ?? [], drawing: this.drawing }
   }
 
   /** Draws the waiting rounds' stills, one after another. When the renderer is away, every round waits in its place,

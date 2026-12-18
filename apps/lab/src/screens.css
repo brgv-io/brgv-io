@@ -1,0 +1,11 @@
+/* What the lab's screens need wherever they are shown: on the lab's own page (`lab.css`) and inside the control center,
+   whose stylesheet imports this file. */
+
+/* The lab's own code, for Tailwind to find its classes. */
+@source "./";
+
+/* The Check line keeps clear of a phone's rounded corners and home indicator. */
+.readout {
+  margin-bottom: env(safe-area-inset-bottom);
+  margin-left: env(safe-area-inset-left);
+}

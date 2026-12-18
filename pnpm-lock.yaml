@@ -13,10 +13,62 @@ importers:
         version: link:packages/cli
 
   apps/control-center:
+    dependencies:
+      '@brgv/api':
+        specifier: workspace:*
+        version: link:../../packages/api
+      '@brgv/logo':
+        specifier: workspace:*
+        version: link:../../packages/logo
+      '@brgv/thread':
+        specifier: workspace:*
+        version: link:../../packages/thread
+      '@fontsource/geist':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/geist-mono':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/tenor-sans':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/yatra-one':
+        specifier: 5.3.1
+        version: 5.3.1
+      lab:
+        specifier: workspace:*
+        version: link:../lab
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
     devDependencies:
+      '@tailwindcss/vite':
+        specifier: 4.3.5
+        version: 4.3.5(vite@8.4.2(@types/node@22.20.7)(jiti@2.7.0))
       '@tauri-apps/cli':
         specifier: 2.13.0
         version: 2.13.0
+      '@types/react':
+        specifier: 19.3.3
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.3)
+      '@vitejs/plugin-react':
+        specifier: 6.3.1
+        version: 6.3.1(vite@8.4.2(@types/node@22.20.7)(jiti@2.7.0))
+      tailwindcss:
+        specifier: 4.3.5
+        version: 4.3.5
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      vite:
+        specifier: 8.4.2
+        version: 8.4.2(@types/node@22.20.7)(jiti@2.7.0)
 
   apps/lab:
     dependencies:

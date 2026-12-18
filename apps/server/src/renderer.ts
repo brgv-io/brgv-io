@@ -2,10 +2,11 @@
    reach the Mac mini's GPU, so the one renderer is a small process on the Mac itself (`renderer/main.ts`), beside the
    container: it holds nothing, listens only on the Mac's loopback, and opens only a drawing page. The server asks it
    for one picture at a time, over HTTP, with what is said here; inside its container it reaches the Mac's loopback as
-   host.docker.internal. */
+   host.docker.internal. A picture is of a world's record, or of an element in progress, drawn alone from its code. */
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { CALLER_HEADER, Refusal } from '@brgv/api'
+import { CODE_MOST, ElementId, ElementLook, ElementValues, SAID_LINE_MOST, SAID_MOST } from '@brgv/api/elements'
 import { Picture } from '@brgv/api/pictures'
 import { Numbers, View } from '@brgv/api/stills'
 import { WorldRecord } from '@brgv/world'
@@ -41,19 +42,32 @@ export function pageProblems(page: string): string[] {
   return []
 }
 
-/** What the server asks the renderer for: a record, in today's format and already checked, seen one way, on the
- * drawing page at `page`, which is the build `build`. */
-export const DrawCall = z.strictObject({
+/** Where the server asks for a picture to be drawn: on the drawing page at `page`, which is the build `build`. */
+const on = {
   page: z.string().refine(page => pageProblems(page).length === 0, { error: "must be a drawing page on this Mac's loopback, such as http://127.0.0.1:3300/draw/." }),
   build: z.string().regex(/^[a-f0-9]{16}$/, { error: "must be the drawing page's build, as the server names it." }),
-  record: WorldRecord,
-  view: View,
-})
+}
+
+/** An element in progress to draw, alone: its code, one JavaScript module that exports draw, a value for each of
+ * its controls, and the look it is drawn in, already held to what they take. */
+export const ElementToDraw = z.strictObject({ id: ElementId, code: z.string().min(1).max(CODE_MOST), values: ElementValues, look: ElementLook })
+export type ElementToDraw = z.infer<typeof ElementToDraw>
+
+/** What the server asks the renderer for: a record, in today's format and already checked, seen one way; or an
+ * element in progress, drawn alone. */
+export const DrawCall = z.union([
+  z.strictObject({ ...on, record: WorldRecord, view: View }),
+  z.strictObject({ ...on, element: ElementToDraw }),
+], { error: 'must hold the drawing page and its build, with a record and a view, or with an element.' })
 export type DrawCall = z.infer<typeof DrawCall>
 
-/** What the renderer answers: a PNG and its numbers, and which GPU interface drew it; or a refusal. */
+/** What the drawing page said while it drew an element, errors and warnings: at most so many lines, each so long. */
+export const Said = z.array(z.string().max(SAID_LINE_MOST)).max(SAID_MOST)
+
+/** What the renderer answers: a PNG and its numbers, and which GPU interface drew it, with what the page said when it
+ * drew an element; or a refusal. */
 export const Drew = z.union([
-  z.strictObject({ ok: z.literal(true), picture: Picture, numbers: Numbers, backend: z.enum(['webgpu', 'webgl']) }),
+  z.strictObject({ ok: z.literal(true), picture: Picture, numbers: Numbers, backend: z.enum(['webgpu', 'webgl']), said: Said.optional() }),
   Refusal,
 ])
 export type Drew = z.infer<typeof Drew>
@@ -82,7 +96,7 @@ export const httpRenderer = (address: string, { seconds = 90 } = {}): Renderer =
   address,
   async draw(call) {
     const body = JSON.stringify(call)
-    if (Buffer.byteLength(body) > CALL_MOST) return { ok: false, problems: [`The record is larger than the still renderer takes: at most ${CALL_MOST / 1024 / 1024} MB.`] }
+    if (Buffer.byteLength(body) > CALL_MOST) return { ok: false, problems: [`The ${'element' in call ? 'element' : 'record'} is larger than the still renderer takes: at most ${CALL_MOST / 1024 / 1024} MB.`] }
     const response = await fetch(new URL('/draw', address), {
       method: 'POST',
       headers: { 'content-type': 'application/json', [CALLER_HEADER]: "brgv.io's server" },
@@ -91,7 +105,8 @@ export const httpRenderer = (address: string, { seconds = 90 } = {}): Renderer =
     })
     const answer = Drew.safeParse(await response.json())
     if (!answer.success) throw new Error("the renderer's answer is not in the shape the server takes")
-    // 422 is the renderer's refusal of this record. Any other, such as 503 when it is busy, is of every record for now.
+    // 422 is the renderer's refusal of this record, or this element. Any other, such as 503 when it is busy, is of
+    // every one for now.
     if (!answer.data.ok && response.status !== 422) throw new NotNow(answer.data.problems)
     return answer.data
   },
