@@ -2,6 +2,7 @@
    arguments as words and the big one on stdin; the gate gives them all as one JSON object after --json. Both are
    checked against the same schema, the one the declaration shows. */
 import type { z } from 'zod'
+import { sentencesOf } from '@brgv/world'
 import { FUNCTIONS, declaration, lineOf, type Fn, type FunctionName } from './declaration.ts'
 import { HANDLERS, type Answer } from './commands/index.ts'
 import { gardenAt, type Garden } from './garden.ts'
@@ -118,11 +119,16 @@ export function argumentProblems(fn: Fn, args: Record<string, unknown>): string[
   }
   const result = fn.args.safeParse(args)
   if (result.success) return []
-  return result.error.issues.map(issue => {
-    if (issue.code === 'unrecognized_keys') return `${lineOf(fn)} takes no argument ${issue.keys.map(key => `"${[...issue.path, key].join('.')}"`).join(' or ')}.`
-    return `The argument "${issue.path.join('.')}" ${issue.message}`
+  return result.error.issues.flatMap(issue => {
+    if (issue.code === 'unrecognized_keys') return [`${lineOf(fn)} takes no argument ${issue.keys.map(key => `"${[...issue.path, key].join('.')}"`).join(' or ')}.`]
+    if (SAID.test(issue.message)) return [`The argument "${issue.path.join('.')}" ${issue.message}`]
+    // A schema the server's menu shares says its faults in Zod's own words: they are put as the server puts them.
+    return sentencesOf({ issues: [issue] } as z.ZodError, args, { whole: `${lineOf(fn)}'s arguments`, part: path => `The argument "${path}"`, unknown: path => `${lineOf(fn)} takes no argument "${path}".` })
   })
 }
+
+/** A fault a schema says in its own sentence, which reads on after the argument's name. */
+const SAID = /^(must|may|needs|is|has) /
 
 const optional = (f: Fn, arg: string) => (f.args.shape as Record<string, z.ZodType>)[arg]!.safeParse(undefined).success
 const usage = (f: Fn) => [

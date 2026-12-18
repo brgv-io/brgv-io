@@ -19,6 +19,17 @@ export const CONTROLS = {
   height: { title: 'Height', says: 'How high the block is, in steps.', value: 1, min: 1, max: 5, step: 1 },
   colour: { title: 'Colour', says: 'The colour of the block.', options: ['tile-black', 'tile-white'] },
 }
+export const PLAN_DRAFT = {
+  said: 'A path with trees on either side.',
+  floor: { x: 10, y: 6 },
+  elements: [
+    { id: 'path', name: 'Path', says: 'A flat path to walk on, 2 tiles wide.', size: { x: 10, y: 2, steps: 1 } },
+    { id: 'tree', name: 'Tree', says: 'One tree on one tile.', size: { x: 1, y: 1, steps: 5 } },
+  ],
+  places: [{ element: 'path', x: 0, y: 2 }, { element: 'tree', x: 0, y: 1 }, { element: 'tree', x: 8, y: 4 }],
+  assumed: ['The floor is 10 by 6 tiles.', 'The path is straight, 2 tiles wide, down the middle.'],
+}
+export const PLAN = { ...PLAN_DRAFT, world: 'dunes', number: 2, registeredBy: 'Claude Code', registeredAt: WHEN, approvedAt: null }
 export const CODE = 'export function draw(scene) {\n  const object = new scene.three.Group()\n  return { object, dispose() {} }\n}\n'
 
 /** For each function: arguments that fit, arguments that do not, and an answer that fits. */
@@ -70,6 +81,13 @@ export const SAMPLES = {
   },
   elements_saved: { args: { element: 'tile' }, bad: [{}, { element: 'Tile' }, { element: 'tile', archived: true }], answer: { ok: true, saved: [SAVED, { ...SAVED, id: 'plain', name: 'Plain', values: {}, look: { family: 'storybook', values: { grain: 0.6, edge: 0.5 } } }] } },
   elements_unsave: { args: { element: 'test-block', saved: 'tall-and-white' }, bad: [{ element: 'test-block' }, { element: 'test-block', saved: 'Tall and white' }], answer: { ok: true, saved: [] } },
+  plans_register: {
+    args: { world: 'dunes', ...PLAN_DRAFT },
+    bad: [PLAN_DRAFT, { world: 'dunes', ...PLAN_DRAFT, floor: { x: 0, y: 6 } }, { world: 'dunes', ...PLAN_DRAFT, floor: { x: 10.5, y: 6 } }, { world: 'dunes', ...PLAN_DRAFT, said: ' ' }, { world: 'dunes', ...PLAN_DRAFT, places: [{ element: 'tree', x: -1, y: 0 }] }, { world: 'dunes', ...PLAN_DRAFT, assumed: ['One line.\nAnother.'] }, { world: 'dunes', ...PLAN_DRAFT, number: 2 }],
+    answer: { ok: true, plan: PLAN },
+  },
+  plans_show: { args: { world: 'dunes' }, bad: [{}, { world: 'dunes', number: 1 }], answer: { ok: true, plan: null } },
+  plans_approve: { args: { world: 'dunes', plan: 2 }, bad: [{ world: 'dunes' }, { world: 'dunes', plan: 0 }, { world: 'dunes', plan: 'latest' }], answer: { ok: true, plan: { ...PLAN, approvedAt: WHEN } } },
   world_still: {
     args: { source: { kind: 'round', world: 'dunes', round: ROUND }, view: { kind: 'top' } },
     bad: [{ source: { kind: 'record' }, view: { kind: 'top' } }, { source: { kind: 'record', record: RECORD }, view: { kind: 'element', at: 0 } }, { source: { kind: 'draft' }, view: { kind: 'top' } }, { source: { kind: 'round', world: 'dunes', round: ROUND } }],

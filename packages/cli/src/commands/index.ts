@@ -5,6 +5,7 @@ import { choices } from './choices.ts'
 import { demoWrite } from './demo.ts'
 import { push, register, still } from './element.ts'
 import { list, show } from './item.ts'
+import { planRegister, planShow } from './plan.ts'
 import { ship } from './ship.ts'
 import { open, roundSave, set, worldStill } from './world.ts'
 
@@ -28,4 +29,6 @@ export const HANDLERS: Record<FunctionName, Handler> = {
   element_register: register,
   element_push: push,
   element_still: still,
+  world_plan_register: planRegister,
+  world_plan_show: planShow,
 }

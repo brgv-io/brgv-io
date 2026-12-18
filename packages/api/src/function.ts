@@ -13,6 +13,7 @@ export const MODULES = {
   versions: 'World versions: rounds promoted, numbered, and shipped to git.',
   library: 'The element versions the server knows.',
   elements: 'Elements in progress: registered by an agent, and shown live as it builds them.',
+  plans: "A world's plan: registered by an agent from what Bhargav said, and approved by him.",
   stills: 'Pictures of a world, drawn for whoever asks.',
   pictures: 'The pictures the server keeps: references and stills.',
   status: 'Whether the server is well.',
@@ -45,6 +46,7 @@ export const WRITES = {
   rounds: "The database's rounds.",
   versions: "The database's world versions.",
   elements: "The database's elements in progress: an element, the latest code and controls sent for it, and an element's saved versions.",
+  plans: "The database's plans: a world's plans, and whether each is approved.",
   pictures: 'The picture folder beside the database.',
 } as const
 export type Write = keyof typeof WRITES

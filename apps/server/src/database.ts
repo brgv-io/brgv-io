@@ -1,5 +1,5 @@
 /* The database: plain Postgres, which only this server touches (W-009). Tables for what is listed and searched
-   (worlds, rounds, versions, elements in progress); each round's record is one JSON document inside it (W-019). Nothing is deleted, only
+   (worlds, rounds, versions, elements in progress, plans); each round's record is one JSON document inside it (W-019). Nothing is deleted, only
    archived (W-017): the database itself refuses a delete, and refuses to change what a round or a version holds. */
 import pg from 'pg'
 
@@ -208,6 +208,32 @@ export const MIGRATIONS: readonly { readonly says: string; readonly sql: string 
         primary key (element, id)
       );
       create trigger element_saves_kept before delete or truncate on element_saves for each statement execute function brgv_nothing_is_deleted();
+    `,
+  },
+  {
+    says: "Plans: a world's plans, numbered as they are registered, each whole and never changed but for Bhargav's yes. Nothing is deleted.",
+    sql: `
+      create table plans (
+        world text not null references worlds (id),
+        number integer not null check (number >= 1),
+        -- json, not jsonb: the elements, the places and what was assumed keep the order they were sent in.
+        plan json not null,
+        registered_by text not null,
+        registered_at timestamptz not null,
+        approved_at timestamptz,
+        primary key (world, number)
+      );
+      create trigger plans_kept before delete or truncate on plans for each statement execute function brgv_nothing_is_deleted();
+
+      create function brgv_plan_is_kept_whole() returns trigger language plpgsql as $$
+      begin
+        if (new.world, new.number, new.plan::text, new.registered_by, new.registered_at) is distinct from (old.world, old.number, old.plan::text, old.registered_by, old.registered_at)
+          or (old.approved_at is not null and new.approved_at is distinct from old.approved_at) then
+          raise exception 'A plan never changes: it is approved once, and a change is a new plan.';
+        end if;
+        return new;
+      end $$;
+      create trigger plans_kept_whole before update on plans for each row execute function brgv_plan_is_kept_whole();
     `,
   },
 ]

@@ -7,6 +7,7 @@ import { CALLER_HEADER, OWNER, routeOf, type Fn } from './function.ts'
 import * as elements from './elements.ts'
 import * as library from './library.ts'
 import * as pictures from './pictures.ts'
+import * as plans from './plans.ts'
 import * as references from './references.ts'
 import * as rounds from './rounds.ts'
 import * as status from './status.ts'
@@ -24,6 +25,7 @@ export const FUNCTIONS = [
   ...versions.functions,
   ...library.functions,
   ...elements.functions,
+  ...plans.functions,
   ...stills.functions,
   ...pictures.functions,
   ...status.functions,

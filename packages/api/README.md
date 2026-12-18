@@ -67,6 +67,9 @@ import { FUNCTIONS, menu, callerProblems, parseArgs } from '@brgv/api'
 | `elements_save` | Saves an element, of the kit or in progress, at one set of control values and in one look, under a name: a saved version | owner | elements | yes: the same name again saves over the saved version with that name |
 | `elements_saved` | An element's saved versions, the one saved first first | owner, agent | nothing | yes: it only reads |
 | `elements_unsave` | Puts one of an element's saved versions away; nothing is deleted | owner | elements | yes: one already put away stays put away |
+| `plans_register` | Registers a plan for a world: what Bhargav said, the floor in tiles, the elements, where they stand, and what was assumed; it waits for his yes | owner, agent | plans | yes: the same plan again, while it is the world's latest, registers nothing |
+| `plans_show` | A world's plan: the latest registered, waiting for his yes or approved; null before any | owner, agent | nothing | yes: it only reads |
+| `plans_approve` | Approves a world's plan, by its number: his yes, and nothing else | owner | plans | yes: approving an approved plan changes nothing |
 | `world_still` | Draws a round or a bare record, from the top or one element at one stage, and answers with the picture and its numbers | owner, agent | pictures | yes: the same record and view give the same picture, which is kept |
 | `pictures_show` | One stored picture's bytes, by its name | owner, agent | nothing | yes: it only reads |
 | `status_show` | That the server is up, and how its last backup and restore test went | owner, agent | nothing | yes: it only reads |
@@ -132,6 +135,7 @@ digit in it, because no id can be made from it. The server holds that rule itsel
 | `src/versions.ts` | World versions: make, list, and where one stands on its way to git |
 | `src/library.ts` | The element versions the server knows |
 | `src/elements.ts` | Elements in progress: register, list, send code and controls, show, a still of what the code draws, and the look it is drawn in |
+| `src/plans.ts` | A world's plan: register, show, approve; and what is wrong with a plan beyond its shape |
 | `src/stills.ts` | `world_still`: a picture of a world, and its numbers |
 | `src/pictures.ts` | A picture as it travels, and reading a stored one |
 | `src/status.ts` | Whether the server is well |

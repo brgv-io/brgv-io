@@ -16,9 +16,21 @@ screens in its window, under its Home, and the lab still runs by itself as a pag
 - **A new world** (`#/new`): its Brief in a card: name, description and reference pictures. The world is made on the
   server when "Next: Terrain" is pressed; then its pictures go up.
 - **A world's page** (`#/world/<id>/<step>`): thread's Workbench mirrored, the column at the left and the frame at the
-  right. The column leads with the way back, undo and redo, the Rounds and Save round buttons, and the five steps, of
+  right. The column leads with the way back, undo and redo, the Plan, Rounds and Save round buttons, and the five steps, of
   which Brief and Terrain are built and the other three show as next. A dot on Save round means the draft has changes
-  no round holds; a dot on Rounds means a newer round was saved elsewhere.
+  no round holds; a dot on Rounds means a newer round was saved elsewhere; a dot on Plan means a plan waits for his yes.
+- **A world's plan** (`#/world/<id>/plan`, the Plan button on the world's page; W-040 to W-044). Bhargav says what he
+  wants in a world in words, to an agent, and fills nothing in here. The agent registers a plan with the server
+  (`brgv world plan register`), and it shows on this page within a few seconds: the page asks for the world's latest
+  plan every 3 s while it is in sight (`plans_show`, `src/plans/index.ts`), so a plan registered again takes the last
+  one's place by itself. The column (`src/screens/Plan.tsx`) says what the plan is: what he said, with the Brief's
+  pictures as his inspirations; the floor's size, read and never set ("10 × 6 tiles · 10 m × 6 m"); the elements, each
+  with its line, how often it stands, and Have (the kit has it) or To build; and what the agent assumed. The frame
+  draws it live (`src/frame/PlanView.tsx`): the floor, every tile of it, and each element where the plan stands it.
+  One the kit has is drawn as it is; one not built yet is a plain block of its size, see-through, with a dashed
+  outline. "Approve plan" is his yes to that plan (`plans_approve`, by the plan's number, so a plan registered since
+  is never approved unseen). What the lists and the frame are made from is in `src/plans/plan.ts`. Not yet: what he
+  sees while agents build, and the earlier plans of a world.
 - **The Brief**: name and description in the column, saved straight to the server a moment after each change, on their
   own (W-014): never in rounds and never undone. The column says when it was saved. If another device saved the Brief
   in between, the change is refused and the newer Brief is shown in its place. The pictures are managed on the board in
@@ -135,6 +147,6 @@ them and never fetches one from another site.
 
 `pnpm --filter control-center dev` opens it in the control center's window, under its Home; `pnpm --filter lab dev`
 serves it alone at http://localhost:3200, in any browser. Both use that port, so only one runs at a time. Both need the server running on this Mac.
-`pnpm --filter lab test` holds the client to the menu's rules, checks the lab's addresses and what the drawing page
-promises, and saves, opens and promotes rounds against a stand-in server; `pnpm --filter lab build` writes `dist`, and
+`pnpm --filter lab test` holds the client to the menu's rules, checks the lab's addresses, what a plan's page lists
+and where its frame stands things, and what the drawing page promises, and saves, opens and promotes rounds against a stand-in server; `pnpm --filter lab build` writes `dist`, and
 `pnpm --filter lab draw` the drawing page's `draw/dist`. The root's `pnpm test` doesn't run the lab's tests yet.

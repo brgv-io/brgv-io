@@ -1,6 +1,7 @@
 /* One element, live in the frame: the element alone, drawn on a stage opened once. What draws it is given: loom's
    `makeElement` for one of the kit's, or an element in progress's own code. It is dressed in the family given (W-039),
-   which is put on and taken off without drawing the element again. When drawing fails, the frame keeps the
+   which is put on and taken off without drawing the element again. With no family given it is shown as drawn, which
+   is how a world's plan is shown (`PlanView`). When drawing fails, the frame keeps the
    last picture that worked and says why. How it is looked at is the frame's: the camera frames whatever is drawn,
    dragging turns it round the element and tilts it over or under, the arrow keys do the same, and Home or a double
    click goes back to the view from the front left, above. */
@@ -27,8 +28,8 @@ type Props = {
   label: string
   /** Draws the element into the stage's scene. A new function draws it again. None draws nothing. */
   draw: ((scene: Scene3D) => Drawn) | null
-  /** The family it is dressed in, with the family's own values. */
-  look: FamilyLook
+  /** The family it is dressed in, with the family's own values. None shows it as it was drawn. */
+  look?: FamilyLook
   /** Told after each drawing: null when it worked, or why it did not. The last picture that worked stays. */
   onDrawn?: (problem: string | null) => void
 }
@@ -94,7 +95,7 @@ export function ElementView({ label, draw, look: worn, onDrawn }: Props) {
 
   useEffect(() => {
     if (!stage) return
-    const put = (next: { drawn: Drawn; bounds: Bounds; dressed: Dressed } | null) => {
+    const put = (next: { drawn: Drawn; bounds: Bounds; dressed: Dressed | null } | null) => {
       const was = shown.current
       shown.current = next
       dressed.current?.undress()
@@ -112,7 +113,7 @@ export function ElementView({ label, draw, look: worn, onDrawn }: Props) {
       drawn = held(draw(stage))
       // Measured before it is dressed: a family adds to the picture, never to the element's size.
       const bounds = boundsOf(stage, drawn)
-      put({ drawn, bounds, dressed: dress(stage, drawn.object, wearing.current, colourOf) })
+      put({ drawn, bounds, dressed: wearing.current ? dress(stage, drawn.object, wearing.current, colourOf) : null })
     } catch (error) {
       console.error(error)
       return told.current?.(error instanceof Error ? error.message : String(error))
@@ -121,10 +122,10 @@ export function ElementView({ label, draw, look: worn, onDrawn }: Props) {
   }, [stage, draw])
 
   // Another family is put on in place of the last; the family's own values are set on the one worn.
-  const family = useRef(worn.family)
+  const family = useRef(worn?.family)
   useEffect(() => {
     const is = shown.current
-    if (!stage || !is) return void (family.current = worn.family)
+    if (!stage || !is || !worn) return void (family.current = worn?.family)
     if (family.current !== worn.family) {
       dressed.current?.undress()
       dressed.current = dress(stage, is.drawn.object, worn, colourOf)

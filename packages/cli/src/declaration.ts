@@ -3,6 +3,7 @@
    (`./package.ts`). Nothing here reads a file, so it runs in a browser as well as in Node. */
 import { z } from 'zod'
 import { ELEMENT_NAME_MOST, ELEMENT_SAYS_MOST, ElementLook, ElementValues, SavedId, elementIdFrom } from '@brgv/api/elements'
+import { FLOOR_MOST, PlanDraft } from '@brgv/api/plans'
 import { ROUND_NAME_MOST, RoundId } from '@brgv/api/rounds'
 import { ELEMENT_ID, SOME_WORDS, WorldId } from '@brgv/world'
 import cli from '../package.json' with { type: 'json' }
@@ -368,6 +369,38 @@ export const FUNCTIONS = [
     needs: { memoryMb: 256, diskMb: 20, seconds: 90, checkout: true },
     writes: [`${STILLS}/element-<element>-build-<build>-<picture>.png`],
     calls: ['elements_still'],
+  }),
+  fn({
+    name: 'world_plan_register',
+    command: ['world', 'plan', 'register'],
+    group: 'World',
+    description: `Registers a plan for a world on brgv.io's server, under the caller's name (BRGV_CALLER, or Claude Code), as element register registers an element (W-044). Bhargav says what he wants in the world in words; the plan is what an agent makes of them: what he said, the floor the world is built on (X tiles by Y tiles of 1 m, at most ${FLOOR_MOST} a side, W-040), the elements the world needs, each with an id, a name, one line and a size (its footprint in whole tiles, its height in steps of 0.2 m), where each one stands on the floor (the tile its nearest corner is on, counted from 0, one entry each time it stands), and what was assumed that he did not say, a sentence each. An element the kit does not have yet is fine: the plan draws it as a plain block of its size. The plan shows at once on the world's page in the World Lab, waiting for his yes; only he approves it, there. It becomes the world's next plan: a plan never changes, so to change one, register it again, changed. A plan whose elements share an id, whose place names no element of it, or that stands an element past the floor's edge is refused, and nothing is sent. The world must be there already: Bhargav makes worlds, in the lab.`,
+    args: z.strictObject({
+      world: world(),
+      plan: PlanDraft.meta({ description: 'The plan: { said, floor: { x, y }, elements: [{ id, name, says, size: { x, y, steps } }], places: [{ element, x, y }], assumed: [] }. By hand it is given on stdin, as JSON.' }),
+    }),
+    words: ['world'],
+    stdin: { arg: 'plan', as: 'json' },
+    safeToRepeat: true,
+    repeat: "The same plan again, while it is the world's latest, registers nothing.",
+    level: 'allowed',
+    needs: { memoryMb: 256, diskMb: 0, seconds: 30, checkout: true },
+    writes: [],
+    calls: ['plans_show', 'plans_register'],
+  }),
+  fn({
+    name: 'world_plan_show',
+    command: ['world', 'plan', 'show'],
+    group: 'World',
+    description: "Reads a world's plan from brgv.io's server: the latest one registered, whole, with where it stands: none registered yet, waiting for Bhargav's yes, or approved, and when. It also lists the plan's elements the kit does not have yet, which are the ones to build. This is how an agent learns that its plan was approved: ask again later while it waits. Only an approved plan is built from; a plan registered after it waits for his yes in its turn.",
+    args: z.strictObject({ world: world() }),
+    words: ['world'],
+    safeToRepeat: true,
+    repeat: 'It only reads.',
+    level: 'allowed',
+    needs: { memoryMb: 256, diskMb: 0, seconds: 30, checkout: true },
+    writes: [],
+    calls: ['plans_show'],
   }),
 ] as const
 

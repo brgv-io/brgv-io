@@ -15,6 +15,7 @@
     "./versions": "./src/versions.ts",
     "./library": "./src/library.ts",
     "./elements": "./src/elements.ts",
+    "./plans": "./src/plans.ts",
     "./stills": "./src/stills.ts",
     "./pictures": "./src/pictures.ts",
     "./status": "./src/status.ts"
