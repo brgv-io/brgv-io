@@ -52,6 +52,8 @@ pnpm brgv world ship dunes 1                      # open the pull request that s
 pnpm brgv element register "Step" "A block one tile wide that things can stand on."   # its card shows in the lab
 pnpm brgv element push step                       # send its file; its page in the lab draws it again
 pnpm brgv element still step                      # the server draws what was sent; the PNG is saved here
+pnpm brgv world plan register avenue < plan.json  # the plan shows on the world's page, for Bhargav's yes
+pnpm brgv world plan show avenue                  # the world's plan, and whether he approved it
 ```
 
 `pnpm -s brgv …` leaves out pnpm's own first lines, for piping. The gate runs `pnpm exec brgv …`, which prints none.
@@ -93,6 +95,8 @@ Hyperbase's.
 | `world ship <world> <version>` | Opens the pull request that ships a world version Bhargav made to brgv.io, once `check world` passes with it, and tells the server it is shipping. It never merges | `packages/world/shipped/<world>/v<N>.json` and `.png`, on a branch of its own, never in the checkout it is run from | yes: it finds what an earlier run did by its branch |
 | `element register <name> <says>` | Registers an element to build for the kit on brgv.io's server, in progress, under the agent's name, and writes its starter file. Never over a file that is there | `.brgv/elements/<id>.ts` | yes: the same name and line again register nothing |
 | `element push <element>` | Sends the element's file to the server as its code and controls, in place of what was sent before. A file that does not load, has no `draw`, imports anything but types, or has controls out of shape is refused | nothing | yes: the same file again changes nothing |
+| `world plan register <world>` | Registers the plan given on stdin for the world on brgv.io's server, under the agent's name: what Bhargav said, the floor in tiles, the elements, where they stand, what was assumed. It shows on the world's page, waiting for his yes | nothing | yes: the same plan again, while it is the world's latest, registers nothing |
+| `world plan show <world>` | The world's plan, whole, with where it stands (none, waiting, approved) and the elements still to build | nothing | yes: it only reads |
 
 Every function is at level **allowed** (D-035), but `world ship`, which is **ask first** (D-013): its pull request puts
 the world on the public repository before Bhargav merges it. What each needs (memory, disk, time, a checkout) is in the declaration,
@@ -179,6 +183,34 @@ not kept on the server.
 
 Nothing here makes an element in progress a made one, checks it against the kit's rules, or lets a world place it.
 The settings are the world commands' (`BRGV_CALLER`, `BRGV_SERVER`).
+
+## Plan commands
+
+A world starts from a plan (W-040 to W-044). Bhargav says what he wants in the world in words, to an agent: what is
+in it, what it might look like, perhaps pictures. He does not fill in a form. The agent writes the plan, registers it,
+and only then does it show on the world's page in the World Lab, where he approves it.
+
+1. **Write the plan**, as JSON:
+   - `said`: what he said, in his words.
+   - `floor`: `{ "x": 10, "y": 6 }`. Every world is built on a floor of X by Y tiles, each 1 m by 1 m (W-040).
+   - `elements`: what the world needs, each `{ id, name, says, size: { x, y, steps } }`: its footprint in whole tiles
+     and its height in steps of 0.2 m. An element need not exist: the plan draws one the kit does not have as a plain
+     block of its size, and marks it to build.
+   - `places`: where each stands, `{ element, x, y }`: the tile its nearest corner is on, counted from 0. One entry
+     each time it stands, so ten trees are ten places.
+   - `assumed`: what was decided that he did not say, a sentence each ("The path is 2 tiles wide."). He reads these to
+     catch a wrong guess.
+2. **Register it.** `pnpm brgv world plan register <world> < plan.json`. The answer gives the plan's number, the
+   elements to build and its page. A plan with two elements of one id, a place that names no element, or an element
+   past the floor's edge is refused, and nothing is sent.
+3. **Wait for his yes.** `pnpm brgv world plan show <world>` says where it stands: `waiting` or `approved`. Only he
+   approves, on the world's page. His yes approves that plan of how the world looks and nothing else (W-043); how the
+   agents then build it is theirs to plan.
+4. **To change it**, he says so in words, and the agent registers the plan again, changed. That is the world's next
+   plan, waiting for his yes in its turn; the earlier ones are kept, and a plan never changes.
+
+The world must be there already: making a world is Bhargav's, in the lab. Nothing here starts building once a plan is
+approved, and nothing tells the agent but asking. The settings are the world commands' (`BRGV_CALLER`, `BRGV_SERVER`).
 
 ## Shipping a world
 
@@ -343,7 +375,7 @@ its file and line, its reason, the rules it passes, and whether the branch adds 
 | `src/design.ts` | D-056's design rules and the escape mark: what thread holds code to, and the sentence for each failure |
 | `src/changed.ts` | The lines a branch changes since main, from git |
 | `src/text.ts` | An answer as a person reads it |
-| `src/commands/*.ts` | What reads and writes the checkout; `world.ts` the world commands, and their drafts; `ship.ts` shipping a world; `element.ts` the element commands |
+| `src/commands/*.ts` | What reads and writes the checkout; `world.ts` the world commands, and their drafts; `ship.ts` shipping a world; `element.ts` the element commands; `plan.ts` the plan commands |
 | `src/shipped.ts` | The shipped folder as `check world` reads it, and the element versions that can be pruned |
 | `src/pictures.ts` | The picture check: each shipped still drawn again on the Mac's GPU, and compared |
 | `src/server.ts` | brgv.io's server, as the world and element commands call it: the menu in `@brgv/api`, under the caller's name |
@@ -380,7 +412,7 @@ no role, or a README that does not open with its package.json description and sa
 the real one is never touched. The world commands run on an empty folder, against a stand-in for brgv.io's server that
 answers as the menu says (`test/world.test.mjs`): opening, setting, drawing, saving, a retry after a lost answer, and
 each refusal. The element commands run the same way (`test/element.test.mjs`): registering, the starter file, a
-repeat, sending a file with its types taken out, TypeScript's check, a still and its saved picture, and each refusal. `world ship` runs on a checkout in a temporary folder whose origin is a bare repository beside it, with
+repeat, sending a file with its types taken out, TypeScript's check, a still and its saved picture, and each refusal. The plan commands too (`test/plan.test.mjs`): registering from stdin and from the gate, a repeat, the next plan, his yes read back, and each refusal. `world ship` runs on a checkout in a temporary folder whose origin is a bare repository beside it, with
 stand-ins for `gh` and the server, so nothing reaches GitHub (`test/ship.test.mjs`): the pull request and what it
 changes, a second run, a server not told, a check that fails, a pull request gh could not open, merged, closed, and
 each refusal. `test/shipped.test.mjs` holds the shipped folder's check, pruning and the comparison of two pictures. `test/app.test.mjs` holds the app's parts to what they promise: the wheel's motion, the

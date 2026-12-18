@@ -26,6 +26,14 @@ test('inside the control center, the same pages follow its base for the lab, and
   assert.deepEqual(routeOf('#/', base), { page: 'gallery' })
 })
 
+test("a world's plan has its own address, on the world's page", () => {
+  assert.equal(hashOf({ page: 'world', world: 'avenue', plan: true }), '#/world/avenue/plan')
+  assert.equal(hashOf({ page: 'world', world: 'avenue', plan: true }, '#/world-lab/'), '#/world-lab/world/avenue/plan')
+  assert.deepEqual(routeOf('#/world/avenue/plan'), { page: 'world', world: 'avenue', plan: true })
+  assert.deepEqual(routeOf('#/world-lab/world/avenue/plan', '#/world-lab/'), { page: 'world', world: 'avenue', plan: true })
+  assert.deepEqual(routeOf('#/world/plan'), { page: 'world', world: 'plan' }, 'a world may be called plan')
+})
+
 test('the gallery of elements and an element each have an address', () => {
   assert.equal(hashOf({ page: 'elements' }), '#/elements')
   assert.equal(hashOf({ page: 'element', element: 'tile' }), '#/elements/tile')

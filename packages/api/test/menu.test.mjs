@@ -14,11 +14,12 @@ test('the menu lists this slice\'s functions, module by module, each in the file
     'versions_make', 'versions_list', 'versions_shipping',
     'library_list',
     'elements_register', 'elements_list', 'elements_push', 'elements_show', 'elements_still', 'elements_save', 'elements_saved', 'elements_unsave',
+    'plans_register', 'plans_show', 'plans_approve',
     'world_still',
     'pictures_show',
     'status_show',
   ])
-  assert.deepEqual(Object.keys(MODULES), ['worlds', 'references', 'rounds', 'versions', 'library', 'elements', 'stills', 'pictures', 'status'])
+  assert.deepEqual(Object.keys(MODULES), ['worlds', 'references', 'rounds', 'versions', 'library', 'elements', 'plans', 'stills', 'pictures', 'status'])
   const pkg = (await import('../package.json', { with: { type: 'json' } })).default
   assert.deepEqual(Object.keys(pkg.exports), ['.', ...Object.keys(MODULES).map(name => `./${name}`)], 'one file per server module, exported as @brgv/api/<module>')
   for (const name of Object.keys(MODULES)) {
@@ -55,6 +56,7 @@ test('every function says whether it is safe to repeat, and why', () => {
     versions_make: true, versions_list: true, versions_shipping: true,
     library_list: true,
     elements_register: true, elements_list: true, elements_push: true, elements_show: true, elements_still: true, elements_save: true, elements_saved: true, elements_unsave: true,
+    plans_register: true, plans_show: true, plans_approve: true,
     world_still: true,
     pictures_show: true,
     status_show: true,
@@ -67,7 +69,7 @@ test('every function says whether it is safe to repeat, and why', () => {
 })
 
 test('every function says what it writes: parts of the database, or the picture folder', () => {
-  assert.deepEqual(Object.keys(WRITES), ['worlds', 'rounds', 'versions', 'elements', 'pictures'])
+  assert.deepEqual(Object.keys(WRITES), ['worlds', 'rounds', 'versions', 'elements', 'plans', 'pictures'])
   assert.deepEqual(Object.fromEntries(FUNCTIONS.filter(f => f.writes.length).map(f => [f.name, f.writes])), {
     worlds_create: ['worlds'],
     worlds_brief: ['worlds'],
@@ -82,20 +84,22 @@ test('every function says what it writes: parts of the database, or the picture 
     elements_push: ['elements'],
     elements_save: ['elements'],
     elements_unsave: ['elements'],
+    plans_register: ['plans'],
+    plans_approve: ['plans'],
     world_still: ['pictures'],
   })
   assert.equal(FUNCTIONS.some(f => /delete|erase/i.test(f.name)), false, 'nothing is ever deleted, only archived (W-017)')
 })
 
-test('every function says who may call it: agents read, ask for stills, save a round, ship, and register and build an element; the rest is the owner\'s', () => {
+test('every function says who may call it: agents read, ask for stills, save a round, ship, register and build an element, and register a plan; the rest is the owner\'s', () => {
   assert.deepEqual(Object.keys(CALLERS), ['owner', 'agent'])
   for (const f of FUNCTIONS) assert.ok(f.callers.includes('owner'), `${f.name}: Bhargav may call everything`)
   const agents = FUNCTIONS.filter(f => f.callers.includes('agent')).map(f => f.name)
-  assert.deepEqual(agents, ['worlds_list', 'worlds_show', 'rounds_list', 'rounds_show', 'rounds_save', 'versions_list', 'versions_shipping', 'library_list', 'elements_register', 'elements_list', 'elements_push', 'elements_show', 'elements_still', 'elements_saved', 'world_still', 'pictures_show', 'status_show'])
-  assert.deepEqual(FUNCTIONS.filter(f => !f.callers.includes('agent')).map(f => f.name), ['worlds_create', 'worlds_brief', 'worlds_archive', 'references_add', 'references_remove', 'rounds_rename', 'versions_make', 'elements_save', 'elements_unsave'])
+  assert.deepEqual(agents, ['worlds_list', 'worlds_show', 'rounds_list', 'rounds_show', 'rounds_save', 'versions_list', 'versions_shipping', 'library_list', 'elements_register', 'elements_list', 'elements_push', 'elements_show', 'elements_still', 'elements_saved', 'plans_register', 'plans_show', 'world_still', 'pictures_show', 'status_show'])
+  assert.deepEqual(FUNCTIONS.filter(f => !f.callers.includes('agent')).map(f => f.name), ['worlds_create', 'worlds_brief', 'worlds_archive', 'references_add', 'references_remove', 'rounds_rename', 'versions_make', 'elements_save', 'elements_unsave', 'plans_approve'])
   for (const name of agents) {
     const f = functionNamed(name)
-    assert.ok(f.writes.length === 0 || ['rounds_save', 'versions_shipping', 'elements_register', 'elements_push', 'world_still'].includes(name), `${name}: an agent writes only a round, a still, where a version's pull request stands, and an element in progress`)
+    assert.ok(f.writes.length === 0 || ['rounds_save', 'versions_shipping', 'elements_register', 'elements_push', 'plans_register', 'world_still'].includes(name), `${name}: an agent writes only a round, a still, where a version's pull request stands, an element in progress, and a plan for Bhargav to approve`)
   }
 })
 

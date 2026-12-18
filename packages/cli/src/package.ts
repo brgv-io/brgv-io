@@ -119,6 +119,8 @@ const SOURCE: Readonly<Record<FunctionName, string>> = {
   element_register: 'packages/cli/src/commands/element.ts',
   element_push: 'packages/cli/src/commands/element.ts',
   element_still: 'packages/cli/src/commands/element.ts',
+  world_plan_register: 'packages/cli/src/commands/plan.ts',
+  world_plan_show: 'packages/cli/src/commands/plan.ts',
 }
 
 /** How to run each command, by hand and by the gate, with its arguments as a table of props. */

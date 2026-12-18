@@ -28,6 +28,8 @@ export const ElementId = z.string()
 
 const name = z.string().trim().min(1).max(ELEMENT_NAME_MOST).regex(SOME_WORDS, { error: 'must not be empty.' }).meta({ description: 'What the element is called, such as Test block.' })
 const says = z.string().trim().min(1).max(ELEMENT_SAYS_MOST).regex(/^[^\r\n]+$/, { error: 'must be one line.' }).meta({ description: 'One line on what the element is.' })
+/** An element's name and its one line, as a plan names an element too (`./plans.ts`). */
+export { name as ElementName, says as ElementSays }
 const title = z.string().trim().min(1).max(40).meta({ description: 'What the control is shown by, such as Height.' })
 const controlSays = z.string().trim().min(1).max(200).meta({ description: 'What the control does, in one or two sentences.' })
 

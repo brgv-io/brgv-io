@@ -1,9 +1,9 @@
 /* A world's page: the Workbench mirrored, its column at the left and the frame at the right. The column leads with the
-   title row (the way back, undo and redo, Rounds and Save round) and the world's five steps, of which Brief and
+   title row (the way back, undo and redo, Plan, Rounds and Save round) and the world's five steps, of which Brief and
    Terrain are built; then what went wrong, if anything did (a newer round, the server out of reach), and the step's own
    column. The frame shows the Brief's board, or Terrain drawn. */
 import { useCallback, useEffect, useState } from 'react'
-import { History, Redo2, Undo2 } from 'lucide-react'
+import { Grid3x3, History, Redo2, Undo2 } from 'lucide-react'
 import { add, remove } from '@brgv/api/references'
 import { World, show, type SavedBrief } from '@brgv/api/worlds'
 import { STEPS, type StepName } from '@brgv/world'
@@ -21,6 +21,7 @@ import { Frame } from '../frame/Frame.tsx'
 import { WorldView } from '../frame/WorldView.tsx'
 import { versionOf } from '../library/index.ts'
 import { pictureOf } from '../pictures.ts'
+import { usePlan } from '../plans/index.ts'
 import { go, hashOf, type Route } from '../route.ts'
 import { call, isUnreachable, PICTURE_WAIT } from '../server/index.ts'
 import { timeOf } from '../when.ts'
@@ -108,6 +109,9 @@ function Opened({ world, offline, route }: { world: World; offline?: string; rou
   const [brief, setBrief] = useState<SavedBrief>(world.brief)
   const draft = useDraft(world.id)
   const { rounds, state: roundsState, newer } = useRounds(world.id)
+  // A plan an agent registered waits for his yes on the plan's own page (W-043): the dot says one is waiting.
+  const { planned } = usePlan(world.id)
+  const waiting = planned.state === 'shown' && planned.plan !== null && planned.plan.approvedAt === null
   const [sheet, setSheet] = useState(false)
   const [triangles, setTriangles] = useState<number | null>(null)
   const [views, setViews] = useState<Record<number, ElementView>>({})
@@ -164,6 +168,11 @@ function Opened({ world, offline, route }: { world: World; offline?: string; rou
         <div className="flex flex-wrap items-center gap-1">
           <Button variant="ghost" size="icon-sm" aria-label="Undo" disabled={!draft.canUndo} onClick={draft.undo}><Undo2 /></Button>
           <Button variant="ghost" size="icon-sm" aria-label="Redo" disabled={!draft.canRedo} onClick={draft.redo}><Redo2 /></Button>
+          <Button variant="outline" size="sm" aria-label={waiting ? 'Plan, with a plan waiting for your yes' : 'Plan'} onClick={() => go({ page: 'world', world: world.id, plan: true })}>
+            <Grid3x3 data-icon="inline-start" />
+            Plan
+            <Dot shown={waiting} />
+          </Button>
           <Button variant="outline" size="sm" aria-label={newer ? 'Rounds, with a newer round' : 'Rounds'} onClick={() => setSheet(true)}>
             <History data-icon="inline-start" />
             Rounds
@@ -268,7 +277,7 @@ function Opened({ world, offline, route }: { world: World; offline?: string; rou
 }
 
 /** ⌘Z and ⇧⌘Z undo and redo the draft, except while typing, where they undo the typing. */
-/** The dot on Rounds (a newer round) and on Save round (changes no round holds). Its room is kept when it is hidden,
+/** The dot on Plan (a plan waiting for his yes), on Rounds (a newer round) and on Save round (changes no round holds). Its room is kept when it is hidden,
  * so the title row doesn't move as it comes and goes. */
 function Dot({ shown }: { shown: boolean }) {
   return <span aria-hidden className={shown ? 'size-1.5 rounded-full bg-current' : 'invisible size-1.5'} />

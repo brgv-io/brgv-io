@@ -22,7 +22,7 @@ export interface Build {
 
 /** Runs `ask` now, every `every` ms while the lab is in sight, and when it comes back into sight, until `ask` says
  * it is done (true). One asking at a time. */
-function asking(ask: () => Promise<boolean | void>, every: number): () => void {
+export function asking(ask: () => Promise<boolean | void>, every: number): () => void {
   let busy = false
   let done = false
   const tick = async () => {

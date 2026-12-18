@@ -12,7 +12,7 @@ The World Building Lab, `brgv world`, `brgv element` and, later, MCP all call th
 network is the lock, and every caller names itself (W-031).
 
 It is a NestJS app (W-027), one Nest module for each file of the menu: `worlds`, `references`, `rounds`, `versions`,
-`library`, `elements`, `stills`, `pictures` and `status`. Each function's route, its arguments and its answer come from the menu
+`library`, `elements`, `plans`, `stills`, `pictures` and `status`. Each function's route, its arguments and its answer come from the menu
 itself, so they cannot drift from it: arguments are held to the function's Zod schema by nestjs-zod's validation
 pipe, and answers by its serializer, refusals included.
 
@@ -266,6 +266,25 @@ line a world's stills wait in. The picture is answered and not kept, so the same
 the page cannot load or draw is refused 422 in the page's words; a renderer that is away or busy, 503. The code runs
 in the renderer's page, inside Chromium's sandbox: the page holds nothing, and its content security policy lets it
 fetch from no one.
+
+## Plans
+
+Bhargav says what he wants in a world in words, to an agent; the agent writes a plan and registers it with
+`plans_register`, as it registers an element (W-041, W-044). A plan is what he said, the floor the world is built on
+(X tiles by Y tiles, W-040), the elements the world needs with one line and a size each, where each stands on the
+floor, and what the agent assumed. The lab reads the world's latest plan with `plans_show`, asking again every few
+seconds, and draws it on the world's page; `plans_approve` is his yes, the owner's alone, and it approves that plan
+and nothing else (W-043).
+
+The table `plans` keeps every plan, by its world and a number that goes up by one with each registering. A plan
+never changes: to change it, the agent registers the next, which waits for his yes in its turn. The database itself
+refuses a delete, and refuses a change to a plan but its one approval. The same plan sent again while it is the
+latest registers nothing. `plans_approve` names the plan by its number, so a yes given to an older plan than the
+latest is refused 409 and says so. What is wrong with a plan beyond its shape (an id twice, a place that names no
+element of the plan, an element past the floor's edge) is `planProblems` in `@brgv/api/plans`, refused 422.
+
+Not yet: nothing tells an agent that its plan was approved but asking `plans_show`, and nothing here starts the
+building that follows a yes.
 
 ## Nest without a build step
 
