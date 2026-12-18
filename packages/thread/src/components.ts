@@ -193,7 +193,7 @@ export const COMPONENTS = {
       ring: pick('Ring colour', 'Blue, the colour of focus; or white, the colour of a button’s own hover.', 'blue', 'white'),
       gap: range('Ring gap (px)', 'How far off the edge of what it wraps the ring stands.', 3, 0, 10, 0.5),
       line: range('Ring line (px)', 'How wide the ring’s line is.', 1.5, 0.5, 4, 0.5),
-      shape: pick('Ring shape', 'A pill around everything, a circle around an icon; or with the corners of what it wraps.', 'pill', 'its own'),
+      shape: pick('Ring shape', 'A pill around everything, a circle around an icon, and a card in its own corners; or with the corners of whatever it wraps.', 'pill', 'its own'),
       arrives: pick('Ring arrives', 'Growing out of the dot, fading in where it stands, or there at once.', 'from the dot', 'fading in', 'at once'),
       dotOnRing: pick('Dot on a ring', 'Whether the dot hides or stays while the ring wraps something.', 'hides', 'stays'),
       press: pick('On press', 'What pressing does to the ring.', 'tightens', 'fills', 'nothing'),
