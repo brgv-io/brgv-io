@@ -44,7 +44,7 @@ export default function ArriveDemo({ ease, fade, colour, gap, ...choices }: Choi
             <Card size="sm">
               <CardHeader>
                 <CardTitle>It travels into place</CardTitle>
-                <CardDescription>Its echoes trail on the side it comes from and merge as it stops.</CardDescription>
+                <CardDescription>It smears on the side it comes from, and the smear draws in as it stops.</CardDescription>
               </CardHeader>
             </Card>
           </Arrive>

@@ -1,5 +1,6 @@
 /** The switch's motion, apart from React so it can be tested. As the switch study settled (2026-12-15): the thumb
- * follows the finger, lands with a bump that passes the end a little, and three echoes trail it whenever it moves.
+ * follows the finger and lands with a bump that passes the end a little. Whenever it moves it smears, as everything
+ * in thread does (`lib/echo.ts`, the echo study, 2026-12-15).
  * Where the thumb is, is a fraction of the way across: 0 off, 1 on, and a little past either end while it bumps. */
 
 /** The spring the thumb lands on, per second: how hard it pulls toward where it is going, and how much it holds back.
@@ -11,12 +12,6 @@ export const MOVED = 4
 
 /** How far past either end a finger can take the thumb, as a fraction of the way across. */
 export const SLACK = 0.05
-
-/** The echoes: how many trail the thumb, and how far back each one is from the one before, in ms. */
-export const ECHO = { count: 3, apart: 32 }
-
-/** How far, in px, an echo stands from the thumb before it shows in full; nearer, it fades into it. */
-export const MERGE = 8
 
 /** One step of the spring: where the thumb is and how fast it goes, `dt` seconds on. Close enough and slow enough, it
  * is where it is going, and still. */
@@ -37,16 +32,4 @@ export function dragged(from: number, dx: number, travel: number): number {
 /** Whether a switch let go of with its thumb at `at` lands on: past halfway, however fast it was flicked. */
 export function landsOn(at: number): boolean {
   return at > 0.5
-}
-
-/** How strongly echo `i` (0 the nearest) of `count` shows, standing `distance` px from the thumb. */
-export function shows(distance: number, i: number, count: number): number {
-  return Math.min(1, Math.max(0, Math.abs(distance) / MERGE)) * (1 - i / (count + 1))
-}
-
-/** Where the thumb was at `time`, from what was seen of it, oldest first: the last place seen no later than `time`, or
- * the oldest if it was not seen that long ago. */
-export function was(seen: readonly (readonly [time: number, at: number])[], time: number): number | undefined {
-  for (let i = seen.length - 1; i >= 0; i--) if (seen[i][0] <= time) return seen[i][1]
-  return seen[0]?.[1]
 }

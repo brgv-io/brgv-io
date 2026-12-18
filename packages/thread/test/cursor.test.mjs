@@ -56,3 +56,16 @@ test('over white the dot turns black: a stack of surfaces reads light only where
   assert.equal(light([white, black]), true, 'only the topmost solid surface counts')
   assert.equal(light([[0.24, 0.44, 1, 1]]), false, 'blue, as a dragged slider, keeps the white dot')
 })
+
+test('the ring is a pill around everything, a circle around an icon', async () => {
+  const { corner, CURSOR } = await import('../src/lib/cursor.ts')
+  assert.equal(CURSOR.shape, 'pill')
+  assert.equal(corner(120, 46, 23, 'pill'), 23, 'a button')
+  assert.equal(corner(46, 46, 23, 'pill'), 23, 'an icon button: a circle')
+  assert.equal(corner(400, 70, 15, 'pill'), 35, 'a row whose own corners are smaller')
+  assert.equal(corner(93, 27, 7, 'pill'), 13.5, 'a link in a line')
+  assert.equal(corner(400, 70, 15, 'its own'), 15, "'its own' keeps the corners of what it wraps")
+  assert.equal(corner(120, 20, 30, 'its own'), 10, 'never rounder than a pill')
+  const lib = readFileSync(new URL('../src/lib/cursor.ts', import.meta.url), 'utf8')
+  assert.doesNotMatch(lib, /data-cursor="box"/, 'nothing is drawn as a box')
+})

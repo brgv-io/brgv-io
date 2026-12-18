@@ -3,7 +3,7 @@ import { arrive, calm, ms } from '@brgv/thread/lib/arrive'
 /** The wheel menu's arrival (`ui/wheel-menu.tsx`), on the brand's arrival (`lib/arrive.ts`). Every layer comes in
  * from the left: the bar from off the screen when the menu first shows, and each level, as it opens, out from under
  * the layer before it, fading in as it leaves it, a stagger after the level before. The menu has no ground, so a
- * layer has no outline of its own: its lens is what trails echoes. */
+ * layer has no shape of its own: its lens is what smears. */
 
 const CONTOURS = '.lens'
 
@@ -35,7 +35,7 @@ const reaching = new WeakMap<HTMLElement, number>()
 
 /** The row of levels keeps a strip under the bar (`--echo-reach`) clipped, so a level slid aside on a narrow screen
  * does not show under the bar. While the first level comes out from under the bar, the strip is opened
- * (`data-reaching`), so that its echoes, trailing behind it, show. */
+ * (`data-reaching`), so that its smear, trailing behind it, shows. */
 function reachUnder(row: HTMLElement | null, played: Animation[]) {
   if (!row || !played.length) return
   reaching.set(row, (reaching.get(row) ?? 0) + 1)
@@ -48,14 +48,14 @@ function reachUnder(row: HTMLElement | null, played: Animation[]) {
 }
 
 /** Brings every layer on screen in: the menu's own buttons (`data-handle`) and the bar from off the screen, then each
- * level a stagger after the one before. The buttons are not a layer: they come in trailing nothing. A button that
+ * level a stagger after the one before. The buttons are not a layer: they come in with no smear. A button that
  * stands in a level comes in with it. */
 export function arriveAll(nav: HTMLElement) {
   if (calm()) return
   const bar = barOf(nav)
   const shown = bar && !bar.parentElement!.hasAttribute('data-bare')
   bring(nav, levelsOf(nav), shown ? 1 : 0)
-  for (const own of nav.querySelectorAll<HTMLElement>(':scope > [data-handle]')) arrive(own, { from: 'left', distance: 'edge', echoes: 0 })
+  for (const own of nav.querySelectorAll<HTMLElement>(':scope > [data-handle]')) arrive(own, { from: 'left', distance: 'edge', strength: 0 })
   if (shown) arrive(bar, { from: 'left', distance: 'edge', contours: CONTOURS })
 }
 

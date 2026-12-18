@@ -28,15 +28,15 @@ export const RULES = {
   },
   arrival: {
     name: 'Arrival',
-    says: 'A layer that takes over part of the screen travels in from the side it comes from, trailing three echoes of its outline that merge into it.',
-    why: 'This is the brand\'s Echo feel (documentation/08-motion.md). Echoes mark motion, so nothing wears one at rest. An echo is the colour of what it echoes: the wheel menu\'s lens is blue, so its echoes are; a layer with no line of its own, like a dialog, trails the quiet grey. The brand keeps one moment per page, so only a layer gets an arrival: a dialog rises by --travel, a sheet comes from past its own edge, the wheel menu comes from the left. Quick answers to a press only fade, in --time-quick, with no zoom and no travel. Use useArrive, or arrive, from lib/arrive.ts.',
+    says: 'A layer that takes over part of the screen travels in from the side it comes from and smears as it goes: a streak in its own colour that draws in as it stops.',
+    why: 'This is the brand\'s Echo feel (documentation/08-motion.md). Echoes mark motion, so nothing wears one at rest. The echo is one smear, the same for every component (lib/echo.ts, the echo study of 2026-12-15). It is the colour of what it echoes: the wheel menu\'s lens is blue, so its smear is; a dialog smears in its edge\'s colour, as anything only outlined does. The brand keeps one moment per page, so only a layer gets an arrival: a dialog rises by --travel, a sheet comes from past its own edge, the wheel menu comes from the left. Quick answers to a press only fade, in --time-quick, with no zoom and no travel. Use useArrive, or arrive, from lib/arrive.ts.',
     exceptions: [
       'A drawer keeps its own slide, which follows the finger.',
       'Under reduced motion nothing travels or trails.',
-      'A sheet\'s echoes trail off the screen, so a sheet reads as a plain slide.',
-      'A select\'s button grows into its list and folds back, its moving edge trailing a blue blur instead of echoes (the select study).',
+      'A sheet\'s smear trails off the screen, so a sheet reads as a plain slide.',
+      'A select\'s button grows into its list and folds back: a shape that grows smears on its own face, behind its moving edge (the select study).',
     ],
-    tokens: ['--time-arrive', '--time-stagger', '--time-settle', '--time-quick', '--ease-out', '--travel', '--muted-foreground'],
+    tokens: ['--time-arrive', '--time-stagger', '--time-chase', '--time-quick', '--ease-out', '--travel', '--muted-foreground'],
     guard: 'packages/thread/test/motion.test.mjs',
   },
   'one-muted': {

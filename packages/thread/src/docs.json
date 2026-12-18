@@ -601,22 +601,16 @@
             "says": "Draws your child element instead of its own, keeping its look and behaviour."
           },
           {
-            "name": "blur",
-            "type": "number",
-            "required": false,
-            "says": "How far out of focus the last echo is, in px. 1 if left out."
-          },
-          {
             "name": "colour",
             "type": "string",
             "required": false,
-            "says": "The echoes’ colour, as CSS. Its own border’s if left out, or the quiet grey if it has none."
+            "says": "The smear’s colour, as CSS. Its own fill’s if left out, or its edge’s if it is only outlined."
           },
           {
             "name": "contours",
             "type": "string",
             "required": false,
-            "says": "A selector for the shapes inside it that get the echoes, instead of the whole of it."
+            "says": "A selector for the shapes inside it that smear, instead of the whole of it."
           },
           {
             "name": "delay",
@@ -637,12 +631,6 @@
             "says": "How it travels: a CSS easing, or the name of one of the brand’s, such as \"--ease-in-out\". The brand’s ease out if left out."
           },
           {
-            "name": "echoes",
-            "type": "number",
-            "required": false,
-            "says": "How many echoes trail it; 0 for none. Three if left out."
-          },
-          {
             "name": "fade",
             "type": "boolean",
             "required": false,
@@ -659,31 +647,25 @@
             ],
             "default": "bottom",
             "required": false,
-            "says": "The side it comes from, which is the side its echoes trail on."
+            "says": "The side it comes from, which is the side its smear trails on."
           },
           {
-            "name": "line",
+            "name": "length",
             "type": "number",
             "required": false,
-            "says": "How wide the echoes’ outlines are, in px. As wide as its own border if left out, or 2 if it has none."
+            "says": "How long the far end of its smear takes to catch it up, in ms: the longer, the further it trails. The brand’s chase time if left out."
           },
           {
-            "name": "settle",
+            "name": "strength",
             "type": "number",
             "required": false,
-            "says": "When its last echo has merged into it, in ms from its start; never before it has arrived. The brand’s settle time if left out."
-          },
-          {
-            "name": "spacing",
-            "type": "number",
-            "required": false,
-            "says": "How far apart the echoes trail while it travels, in echo steps. 1.6 if left out."
+            "says": "How strongly its smear shows against it, 0 to 1; 0 for none. 0.55 if left out."
           },
           {
             "name": "taper",
             "type": "number",
             "required": false,
-            "says": "How much thinner the last echo is than the first: 0 the same, 1 down to nothing. 0.5 if left out."
+            "says": "How much narrower the far end of its smear is than the thing: 0 the same, 1 down to a point. 0 if left out."
           },
           {
             "name": "time",
@@ -738,7 +720,7 @@
     "examples": [
       {
         "label": "When it appears",
-        "code": "function Replay({ children }: { children: ReactNode }) {\n  const [plays, setPlays] = useState(0)\n  return (\n    <div className=\"flex w-full flex-col items-start gap-4\">\n      <Button variant=\"outline\" onClick={() => setPlays(plays + 1)}>\n        Play again\n      </Button>\n      <div key={plays} className=\"flex w-full flex-col gap-3\">\n        {children}\n      </div>\n    </div>\n  )\n}\n\n<Replay>\n  <Arrive {...arrival} asChild>\n    <Card size=\"sm\">\n      <CardHeader>\n        <CardTitle>It travels into place</CardTitle>\n        <CardDescription>Its echoes trail on the side it comes from and merge as it stops.</CardDescription>\n      </CardHeader>\n    </Card>\n  </Arrive>\n</Replay>"
+        "code": "function Replay({ children }: { children: ReactNode }) {\n  const [plays, setPlays] = useState(0)\n  return (\n    <div className=\"flex w-full flex-col items-start gap-4\">\n      <Button variant=\"outline\" onClick={() => setPlays(plays + 1)}>\n        Play again\n      </Button>\n      <div key={plays} className=\"flex w-full flex-col gap-3\">\n        {children}\n      </div>\n    </div>\n  )\n}\n\n<Replay>\n  <Arrive {...arrival} asChild>\n    <Card size=\"sm\">\n      <CardHeader>\n        <CardTitle>It travels into place</CardTitle>\n        <CardDescription>It smears on the side it comes from, and the smear draws in as it stops.</CardDescription>\n      </CardHeader>\n    </Card>\n  </Arrive>\n</Replay>"
       },
       {
         "label": "One after another",
@@ -2249,24 +2231,18 @@
         ],
         "props": [
           {
+            "name": "arrive",
+            "type": "boolean",
+            "default": "false",
+            "required": false,
+            "says": "On first sight it travels in from the left, smearing in the colour of its use."
+          },
+          {
             "name": "asChild",
             "type": "boolean",
             "default": "false",
             "required": false,
             "says": "Draws your child element instead of its own, keeping its look and behaviour."
-          },
-          {
-            "name": "converge",
-            "type": "boolean",
-            "required": false,
-            "says": "On first sight, outlines close in from down and to the right to become its edge, and its words rise in."
-          },
-          {
-            "name": "echo",
-            "type": "boolean",
-            "default": "false",
-            "required": false,
-            "says": "Outlines trail it when it is pressed, or when it opens as a Collapsible, in the colour of its use."
           },
           {
             "name": "layout",
@@ -2284,7 +2260,7 @@
             "type": "boolean",
             "default": "false",
             "required": false,
-            "says": "Chosen: a blue edge, and blue echoes."
+            "says": "Chosen: a blue edge, and a blue smear."
           },
           {
             "name": "size",
@@ -2309,7 +2285,7 @@
             "type": "boolean",
             "default": "false",
             "required": false,
-            "says": "Three outlines behind it, down and to the right, for a card that stands for a group; they fan out on hover."
+            "says": "Three outlines behind it at rest, down and to the right, for the one card on a screen that stands for a group; they fan out on hover. No card has them unless it is given this."
           },
           {
             "name": "surface",
@@ -2333,7 +2309,7 @@
               "violet"
             ],
             "required": false,
-            "says": "An edge in one of the four letter colours; its label and mark take it too, and its echoes."
+            "says": "An edge in one of the four letter colours; its label and mark take it too, and its smear."
           }
         ]
       },
@@ -2525,7 +2501,7 @@
       },
       {
         "label": "Arriving, one after another",
-        "code": "function Terrain({ tone = 'var(--green)' }: { tone?: string }) {\n  const lines = Array.from({ length: 9 }, (_, k) => {\n    let d = ''\n    for (let x = 0; x <= 320; x += 8) {\n      const y = 30 + k * 10 + Math.sin(x / 38 + k * 0.7) * 14 * (1 - k / 12) + Math.sin(x / 13 + k) * 3\n      d += `${x ? 'L' : 'M'}${x} ${y.toFixed(1)}`\n    }\n    return <path key={k} d={d} fill=\"none\" stroke={k < 3 ? tone : 'var(--line)'} strokeOpacity={1 - k / 11} strokeWidth={1} vectorEffect=\"non-scaling-stroke\" />\n  })\n  return (\n    <svg viewBox=\"0 0 320 120\" preserveAspectRatio=\"none\" aria-hidden=\"true\">\n      {lines}\n    </svg>\n  )\n}\n\n<Stagger when=\"seen\">\n  {[\n    ['Terrain', '3'],\n    ['Sky', '5'],\n    ['Sea', '2'],\n  ].map(([name, count]) => (\n    <Arrive key={name} from=\"left\" distance={48} colour=\"var(--muted-foreground)\" asChild>\n      <Card {...look} layout=\"row\">\n        <span>{name}</span>\n        <CardLabel>{count}</CardLabel>\n      </Card>\n    </Arrive>\n  ))}\n</Stagger>"
+        "code": "function Terrain({ tone = 'var(--green)' }: { tone?: string }) {\n  const lines = Array.from({ length: 9 }, (_, k) => {\n    let d = ''\n    for (let x = 0; x <= 320; x += 8) {\n      const y = 30 + k * 10 + Math.sin(x / 38 + k * 0.7) * 14 * (1 - k / 12) + Math.sin(x / 13 + k) * 3\n      d += `${x ? 'L' : 'M'}${x} ${y.toFixed(1)}`\n    }\n    return <path key={k} d={d} fill=\"none\" stroke={k < 3 ? tone : 'var(--line)'} strokeOpacity={1 - k / 11} strokeWidth={1} vectorEffect=\"non-scaling-stroke\" />\n  })\n  return (\n    <svg viewBox=\"0 0 320 120\" preserveAspectRatio=\"none\" aria-hidden=\"true\">\n      {lines}\n    </svg>\n  )\n}\n\n<Stagger when=\"seen\">\n  {[\n    ['Terrain', '3'],\n    ['Sky', '5'],\n    ['Sea', '2'],\n  ].map(([name, count]) => (\n    <Arrive key={name} from=\"left\" distance={48} asChild>\n      <Card {...look} layout=\"row\">\n        <span>{name}</span>\n        <CardLabel>{count}</CardLabel>\n      </Card>\n    </Arrive>\n  ))}\n</Stagger>"
       },
       {
         "label": "Announcement",
@@ -3638,14 +3614,14 @@
           },
           {
             "name": "side",
-            "type": "\"bottom\" | \"left\" | \"top\" | \"inline-start\" | \"inline-end\" | \"right\"",
+            "type": "\"left\" | \"top\" | \"bottom\" | \"right\" | \"inline-start\" | \"inline-end\"",
             "values": [
-              "bottom",
               "left",
               "top",
+              "bottom",
+              "right",
               "inline-start",
-              "inline-end",
-              "right"
+              "inline-end"
             ],
             "default": "bottom",
             "required": false,
@@ -4597,12 +4573,12 @@
           },
           {
             "name": "side",
-            "type": "\"right\" | \"bottom\" | \"left\" | \"top\"",
+            "type": "\"left\" | \"top\" | \"bottom\" | \"right\"",
             "values": [
-              "right",
-              "bottom",
               "left",
-              "top"
+              "top",
+              "bottom",
+              "right"
             ],
             "required": false
           },
@@ -5340,6 +5316,16 @@
             "says": "Selected words in the brand's blue, or as the system shows them."
           },
           {
+            "name": "shape",
+            "type": "\"pill\" | \"its own\"",
+            "values": [
+              "pill",
+              "its own"
+            ],
+            "required": false,
+            "says": "The ring's shape: a pill around everything, or with the corners of what it wraps."
+          },
+          {
             "name": "taper",
             "type": "number",
             "required": false,
@@ -5372,8 +5358,12 @@
         "code": "<Card surface=\"ink\">\n  <CardHeader>\n    <CardLabel>Ink</CardLabel>\n    <CardTitle>The card that matters most</CardTitle>\n  </CardHeader>\n  <div className=\"mx-(--card-spacing) h-24\" />\n</Card>"
       },
       {
-        "label": "A link in a line",
-        "code": "<p className=\"max-w-prose text-muted-foreground\">\n  The ring wraps a <a className=\"text-text-blue underline underline-offset-4\" href=\"#cursor\">link in a line</a>{' '}\n  as it wraps a button.\n</p>"
+        "label": "A row to press: a pill around it too",
+        "code": "<Item variant=\"outline\" asChild>\n  <a href=\"#cursor\">\n    <ItemContent>\n      <ItemTitle>Dunes</ItemTitle>\n      <ItemDescription>A terrain drawn from a blob’s outline.</ItemDescription>\n    </ItemContent>\n  </a>\n</Item>"
+      },
+      {
+        "label": "Words to press: a pill around them too",
+        "code": "<p className=\"max-w-prose text-muted-foreground\">\n  The ring wraps a <a className=\"text-text-blue underline underline-offset-4\" href=\"#cursor\">link in a line</a>{' '}\n  in a pill, as it wraps a button.\n</p>\n<div className=\"flex gap-6 text-muted-foreground\">\n  <a className=\"hover:text-foreground\" href=\"#cursor\">The CV, as a PDF</a>\n  <a className=\"hover:text-foreground\" href=\"#cursor\">Bring an idea.</a>\n</div>"
       },
       {
         "label": "A field keeps the system's cursor",
@@ -6277,12 +6267,12 @@
           },
           {
             "name": "side",
-            "type": "\"left\" | \"top\" | \"right\" | \"bottom\"",
+            "type": "\"left\" | \"top\" | \"bottom\" | \"right\"",
             "values": [
               "left",
               "top",
-              "right",
-              "bottom"
+              "bottom",
+              "right"
             ],
             "required": false
           },
@@ -10642,12 +10632,6 @@
             "required": false
           },
           {
-            "name": "echoes",
-            "type": "number",
-            "required": false,
-            "says": "How many echoes trail the thumb while it moves; 0 for none. 5 if left out."
-          },
-          {
             "name": "glow",
             "type": "boolean",
             "required": false,
@@ -10666,10 +10650,10 @@
             "required": false
           },
           {
-            "name": "taper",
+            "name": "smear",
             "type": "boolean",
             "required": false,
-            "says": "Whether each echo further back is thinner and softer, as the menu's are; otherwise all have the thumb's line. On if left out."
+            "says": "Whether the thumb smears while it moves, in the same blend. On if left out."
           },
           {
             "name": "thickness",
@@ -10737,12 +10721,6 @@
             "says": "Where the blend lies: along the bar, so the thumb shows the colours of where it is, or fixed on the thumb, which keeps the whole blend wherever it goes."
           },
           {
-            "name": "echoes",
-            "type": "number",
-            "required": false,
-            "says": "How many echoes trail the thumb while it moves; 0 for none. 5 if left out."
-          },
-          {
             "name": "forceMount",
             "type": "true",
             "required": false
@@ -10771,10 +10749,10 @@
             "says": "Whether it runs across or down."
           },
           {
-            "name": "taper",
+            "name": "smear",
             "type": "boolean",
             "required": false,
-            "says": "Whether each echo further back is thinner and softer, as the menu's are; otherwise all have the thumb's line. On if left out."
+            "says": "Whether the thumb smears while it moves, in the same blend. On if left out."
           },
           {
             "name": "thickness",
@@ -10825,12 +10803,6 @@
             "says": "Where the blend lies: along the bar, so the thumb shows the colours of where it is, or fixed on the thumb, which keeps the whole blend wherever it goes."
           },
           {
-            "name": "echoes",
-            "type": "number",
-            "required": false,
-            "says": "How many echoes trail the thumb while it moves; 0 for none. 5 if left out."
-          },
-          {
             "name": "glow",
             "type": "boolean",
             "required": false,
@@ -10854,10 +10826,10 @@
             "says": "Whether it runs across or down."
           },
           {
-            "name": "taper",
+            "name": "smear",
             "type": "boolean",
             "required": false,
-            "says": "Whether each echo further back is thinner and softer, as the menu's are; otherwise all have the thumb's line. On if left out."
+            "says": "Whether the thumb smears while it moves, in the same blend. On if left out."
           },
           {
             "name": "thickness",
@@ -10898,11 +10870,10 @@
       }
     ],
     "tokens": [
-      "--echo-step",
       "--ring",
       "--time-arrive",
-      "--time-quick",
-      "--time-settle"
+      "--time-chase",
+      "--time-quick"
     ],
     "source": "packages/thread/src/ui/scroll-area.tsx"
   },
@@ -12233,6 +12204,7 @@
       "--label-tracking",
       "--muted-foreground",
       "--selected",
+      "--time-chase",
       "--type-label"
     ],
     "source": "packages/thread/src/ui/slider.tsx"
@@ -12582,7 +12554,8 @@
     ],
     "tokens": [
       "--destructive",
-      "--selected"
+      "--selected",
+      "--time-chase"
     ],
     "source": "packages/thread/src/ui/switch.tsx"
   },
@@ -13579,46 +13552,28 @@
             "says": "Draws your child element instead of its own, keeping its look and behaviour."
           },
           {
-            "name": "blur",
-            "type": "number",
-            "required": false,
-            "says": "How far out of focus the last echo is, in px. 1 if left out."
-          },
-          {
             "name": "colour",
             "type": "string",
             "required": false,
-            "says": "The echoes’ colour, as CSS. Its own border’s if left out, or the quiet grey if it has none."
+            "says": "The smear’s colour, as CSS. Its own fill’s if left out, or its edge’s if it is only outlined."
           },
           {
-            "name": "echoes",
+            "name": "length",
             "type": "number",
             "required": false,
-            "says": "How many echoes trail it; 0 for none. Three if left out."
+            "says": "How long the far end of its smear takes to catch it up, in ms: the longer, the further it trails. The brand’s chase time if left out."
           },
           {
-            "name": "line",
+            "name": "strength",
             "type": "number",
             "required": false,
-            "says": "How wide the echoes’ outlines are, in px. As wide as its own border if left out, or 2 if it has none."
-          },
-          {
-            "name": "settle",
-            "type": "number",
-            "required": false,
-            "says": "How long after it stops its last echo has merged into it, in ms. The brand’s settle time if left out."
-          },
-          {
-            "name": "spacing",
-            "type": "number",
-            "required": false,
-            "says": "How far apart the echoes trail while it moves, in echo steps. 1.6 if left out."
+            "says": "How strongly its smear shows against it, 0 to 1; 0 for none. 0.55 if left out."
           },
           {
             "name": "taper",
             "type": "number",
             "required": false,
-            "says": "How much thinner the last echo is than the first: 0 the same, 1 down to nothing. 0.5 if left out."
+            "says": "How much narrower the far end of its smear is than the thing: 0 the same, 1 down to a point. 0 if left out."
           }
         ]
       }

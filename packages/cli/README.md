@@ -253,12 +253,12 @@ A range is `{ "title": "Value (%)", "says": "…", "value": 60, "min": 0, "max":
 
 `item choices` writes them as `pick(…)` and `range(…)` on the component's one line, as the others are written. A choice
 it keeps as it was keeps its text; nothing else in the file changes. A choice it changes keeps the text of each value
-that stays: raising only Merged by's `max` keeps its value as `time('settle')`, so it still follows the motion token.
+that stays: raising only Smear's `max` keeps its value as `time('chase')`, so it still follows the motion token.
 When a value that was worked out gets a new one, it is written as the number, and the answer says so in `warnings`
 (`!` lines in words):
 
 ```
-! The settle choice's value was time('settle'); it is now the number 1200, so a change to time('settle') no longer reaches it.
+! The length choice's value was time('chase'); it is now the number 150, so a change to time('chase') no longer reaches it.
 ```
 
 Changing one of the choices a spread such as `...echoes` brings writes them all out on the line, each with its text as

@@ -39,14 +39,13 @@ type Choices = {
   thumb?: 'hatched' | 'filled' | 'outlined'
   blend?: 'along' | 'fixed'
   glow?: 'on' | 'off'
-  echoes?: number
-  taper?: 'tapered' | 'even'
+  smear?: 'on' | 'off'
   thickness?: number
   line?: number
 }
 
-export default function ScrollAreaDemo({ glow, taper, ...choices }: Choices) {
-  const look = { ...choices, glow: glow !== 'off', taper: taper !== 'even' }
+export default function ScrollAreaDemo({ glow, smear, ...choices }: Choices) {
+  const look = { ...choices, glow: glow !== 'off', smear: smear !== 'off' }
   return (
     <Specimen className="max-w-sm">
       <Row label="Tall list" className="flex-col items-stretch">

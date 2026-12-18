@@ -6,7 +6,8 @@
  *   pill, a white dot turns black, and its tail with it, so it never goes missing on it (Bhargav, 2026-12-16).
  * - Over words, a blue I-beam as tall as the line under it, with a small cap at each end. Selected words are blue.
  * - Over something to press, a blue ring grows out of the dot and wraps it, a few px off its edge, like a focus ring;
- *   the dot hides. Pressing tightens the ring.
+ *   the dot hides. Pressing tightens the ring. The ring is a pill around everything, a circle around an icon, words
+ *   and the wheel menu's entries too (Bhargav, 2026-12-16).
  * - Over a field, the system's own cursor comes back, so typing and placing the caret stay exact.
  *
  * Only with a mouse or a pen: a touch screen keeps no cursor, and nothing is drawn when the system's colours are
@@ -49,6 +50,8 @@ export interface CursorLook {
   gap?: number
   /** How wide the ring's line is, in px. */
   line?: number
+  /** The ring's shape: a pill around everything, or with the corners of what it wraps. */
+  shape?: 'pill' | 'its own'
   /** How the ring arrives: growing out of the dot, fading in where it stands, or there at once. */
   arrives?: 'from the dot' | 'fading in' | 'at once'
   /** Whether the dot hides or stays when the ring wraps something. */
@@ -75,6 +78,7 @@ export const CURSOR = {
   ring: 'blue',
   gap: 3,
   line: 1.5,
+  shape: 'pill',
   arrives: 'from the dot',
   dotOnRing: 'hides',
   press: 'tightens',
@@ -167,6 +171,13 @@ function surfacesAt(x: number, y: number) {
     if (c[3] >= 0.99) break
   }
   return stack
+}
+
+/** The ring's corners, in px, for a ring `w` by `h`: a pill, half its height (a circle when it is square), or the
+ * corners of what it wraps (`own`, already off its edge by the gap) but never rounder than a pill. */
+export function corner(w: number, h: number, own: number, shape: Required<CursorLook>['shape']) {
+  const pill = Math.min(w, h) / 2
+  return shape === 'pill' ? pill : Math.min(own, pill)
 }
 
 /** A step toward a goal that takes the same time whatever the frame rate. */
@@ -401,10 +412,11 @@ export function startCursor(scope: HTMLElement, first: CursorLook = {}) {
     if (kind === 'ring' && target) {
       const r = target.getBoundingClientRect()
       const scale = target.offsetWidth ? r.width / target.offsetWidth : 1
-      const corner = (parseFloat(getComputedStyle(target).borderTopLeftRadius) || 4) * scale
       const gap = look.gap - (look.press === 'tightens' ? squeeze * 2 : 0)
+      const w = r.width + gap * 2
       const h = r.height + gap * 2
-      goal = { x: r.left - gap, y: r.top - gap, w: r.width + gap * 2, h, r: Math.min(corner + gap, h / 2) }
+      const own = look.shape === 'pill' ? 0 : (parseFloat(getComputedStyle(target).borderTopLeftRadius) || 4) * scale + gap
+      goal = { x: r.left - gap, y: r.top - gap, w, h, r: corner(w, h, own, look.shape) }
       if (wrapped !== target) {
         wrapped = target
         if (look.arrives !== 'from the dot') {

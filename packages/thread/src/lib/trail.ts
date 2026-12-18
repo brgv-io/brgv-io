@@ -1,28 +1,27 @@
 import { useCallback, useRef, type Ref, type RefCallback } from 'react'
-import { calm, ms } from '@brgv/thread/lib/arrive'
-import { feel, follow, outline, slowAt, strength, type Look } from '@brgv/thread/lib/echo'
+import { around, calm, chaser, feel, ms, paint, showing, slowAt, streak, type Look, type Side } from '@brgv/thread/lib/echo'
 
-/** Echoes behind a shape that is moved about where it stands: dragged, moved by a key, or sent across by a
- * transition. Echoes mark motion (`lib/echo.ts`), so there are none until it moves: then outlines of it trail on the
- * side it comes from, whichever way it goes, and close up into it by `--time-settle` once it stops, when they are
- * taken away. An arrival (`lib/arrive.ts`) knows its journey ahead and hands it to the browser; here the journey is
- * not known, so the echoes are stepped frame by frame with `follow`, only while the shape moves.
+/** The smear behind a shape that is moved about where it stands: dragged, moved by a key, or sent across by a
+ * transition. Echoes mark motion (`lib/echo.ts`), so there is none until it moves: then a streak in its colour lies
+ * on the side it comes from, whichever way it goes, longest while it is fastest, and draws in a moment after it stops
+ * (`--time-chase`), when it is taken away. An arrival (`lib/arrive.ts`) knows its journey ahead and hands it to the
+ * browser; here the journey is not known, so the smear is stepped frame by frame with `chaser`, only while the shape
+ * moves.
  *
  * What counts is the shape's place in the element that holds it. A page or a box that scrolls carries the holder and
- * the shape together, so scrolling trails nothing. Under reduced motion nothing trails. */
+ * the shape together, so scrolling smears nothing. Under reduced motion nothing smears. */
 
-/** How one shape's echoes differ from the design system's, and when they have closed up. */
-export type Trailing = Look & {
-  /** How long after it stops its last echo has merged into it, in ms. The brand's `--time-settle` if left out. */
-  settle?: number
-}
+/** How one shape's smear differs from the design system's. */
+export type Trailing = Look
 
-// An echo this close to the shape, in px, has merged into it.
+// A smear this short, in px, has drawn in.
 const MERGED = 0.25
 // A shape is watched for this many frames after it was last seen to move, then left alone.
 const PATIENCE = 8
-// The longest frame the echoes are stepped by, in ms: after a pause they pick up where they were.
+// The longest frame the smear is stepped by, in ms: after a pause it picks up where it was.
 const FRAME = 64
+// How far around the shape its room shows, in px: further than any smear reaches.
+const ROOM = 4096
 
 type Place = { x: number; y: number }
 
@@ -36,33 +35,17 @@ function placeOf(shape: HTMLElement): Place | undefined {
   return { x: box.left - around.left + holder.scrollLeft, y: box.top - around.top + holder.scrollTop }
 }
 
-/** Everything within `reach` of a box `width` by `height` with corners of radius `corner`, but the box itself: an SVG
- * path in the box's own measures. */
-function around(width: number, height: number, corner: number, reach: number) {
-  const arc = `A${corner} ${corner} 0 0 1 `
-  return (
-    `M${-reach} ${-reach}H${width + reach}V${height + reach}H${-reach}Z` +
-    `M${corner} 0H${width - corner}${arc}${width} ${corner}V${height - corner}${arc}${width - corner} ${height}` +
-    `H${corner}${arc}0 ${height - corner}V${corner}${arc}${corner} 0Z`
-  )
-}
-
-/** Draws the echoes of `shape`, merged into it where it stood at `from`: outlines as `echo` draws them, in a room
- * under the shape that shows them only around it, as if it were solid. `step` moves them on behind the shape, now at
- * a new place, and tells whether any is still out. Draws nothing for a shape that is to have none. */
+/** Draws the smear of `shape`, drawn in where it stood at `from`: a streak as `echo` draws it, in a room under the
+ * shape that shows it only around it, as if it were solid. `step` moves its far end on behind the shape, now at a new
+ * place, and tells whether it is still out. Draws nothing for a shape that is to have none. */
 function draw(shape: HTMLElement, from: Place, look: Trailing) {
-  const count = look.echoes ?? feel.count
-  const step = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--echo-step'))
-  const rope = step * (look.spacing ?? feel.stretch)
-  if (!(count > 0 && rope > 0)) return
   const box = getComputedStyle(shape)
-  const { line, colour } = outline(box, look)
+  const { colour, peak } = paint(box, look)
+  if (!(peak > 0)) return
+  const chase = look.length ?? ms('--time-chase')
   const taper = look.taper ?? feel.taper
-  const blur = look.blur ?? feel.blur
-  const reach = count * rope + line + 2 * blur
-  const springs = { count, rope, settle: look.settle ?? ms('--time-settle') }
-  const across = follow(springs)
-  const down = follow(springs)
+  const across = chaser(chase)
+  const down = chaser(chase)
   across.rest(from.x)
   down.rest(from.y)
 
@@ -70,37 +53,25 @@ function draw(shape: HTMLElement, from: Place, look: Trailing) {
   room.dataset.echo = ''
   room.setAttribute('aria-hidden', 'true')
   Object.assign(room.style, { position: box.position === 'fixed' ? 'fixed' : 'absolute', left: '0', top: '0', margin: '0', zIndex: box.zIndex, pointerEvents: 'none' })
-  const sheets = Array.from({ length: count }, (_, i) => {
-    const depth = (i + 1) / count
-    const sheet = document.createElement('span')
-    Object.assign(sheet.style, {
-      position: 'absolute',
-      inset: '0',
-      boxSizing: 'border-box',
-      border: `${line * (1 - taper * depth)}px solid ${colour}`,
-      borderRadius: box.borderRadius,
-      filter: blur ? `blur(${blur * depth}px)` : '',
-      opacity: '0',
-      willChange: 'transform, opacity',
-    })
-    // The furthest echo lies lowest.
-    room.prepend(sheet)
-    return sheet
-  })
   // Before the shape in the page, so painted under it.
   shape.before(room)
 
   let width = 0
   let height = 0
+  let corner = 0
   let x = 0
   let y = 0
+  // The streak, and the side it lies on: it is drawn afresh when the shape turns to come from another side.
+  let drawn: (ReturnType<typeof streak> & { from: Side }) | undefined
   /** Keeps the room on the shape: its size, and its place, found by looking at where both are on the screen. */
   const fit = () => {
     if (shape.offsetWidth !== width || shape.offsetHeight !== height) {
       width = shape.offsetWidth
       height = shape.offsetHeight
-      const corner = Math.min(parseFloat(box.borderTopLeftRadius) || 0, width / 2, height / 2)
-      Object.assign(room.style, { width: `${width}px`, height: `${height}px`, clipPath: `path(evenodd, '${around(width, height, corner, reach)}')` })
+      corner = Math.min(parseFloat(box.borderTopLeftRadius) || 0, width / 2, height / 2)
+      Object.assign(room.style, { width: `${width}px`, height: `${height}px`, clipPath: `path(evenodd, '${around(width, height, corner, ROOM)}')` })
+      drawn?.tail.remove()
+      drawn = undefined
     }
     const here = shape.getBoundingClientRect()
     const there = room.getBoundingClientRect()
@@ -112,17 +83,27 @@ function draw(shape: HTMLElement, from: Place, look: Trailing) {
   return {
     step(at: Place, dt: number) {
       fit()
-      const xs = across.step(at.x, dt)
-      const ys = down.step(at.y, dt)
-      let out = false
-      sheets.forEach((sheet, i) => {
-        // An echo fades as it closes up on the one before it.
-        const clear = Math.min(1, Math.hypot(xs[i] - (xs[i - 1] ?? 0), ys[i] - (ys[i - 1] ?? 0)) / (step / 2))
-        sheet.style.transform = `translate(${-xs[i]}px, ${-ys[i]}px)`
-        sheet.style.opacity = String(strength(i, count) * clear * clear * (3 - 2 * clear))
-        if (Math.hypot(xs[i], ys[i]) > MERGED) out = true
-      })
-      return out
+      const gx = across.step(at.x, dt)
+      const gy = down.step(at.y, dt)
+      const length = Math.hypot(gx, gy)
+      if (length <= MERGED) {
+        if (drawn) drawn.tail.style.opacity = '0'
+        return false
+      }
+      // It lies along the way the shape mostly goes, and leans to where its far end really is.
+      const upright = Math.abs(gy) > Math.abs(gx)
+      const from: Side = upright ? (gy > 0 ? 'top' : 'bottom') : gx > 0 ? 'left' : 'right'
+      if (drawn?.from !== from) {
+        drawn?.tail.remove()
+        drawn = { ...streak(from, { width, height, corner }, { colour, peak, taper }), from }
+        drawn.tail.style.transformOrigin = { left: '100% 50%', right: '0 50%', top: '50% 100%', bottom: '50% 0' }[from]
+        room.append(drawn.tail)
+      }
+      const { tail, size } = drawn
+      tail.style[size] = drawn.length(Math.abs(upright ? gy : gx))
+      tail.style.transform = upright ? `skewX(${Math.atan(gx / gy)}rad)` : `skewY(${Math.atan(gy / gx)}rad)`
+      tail.style.opacity = String(showing(length))
+      return true
     },
     remove: () => room.remove(),
   }
@@ -139,7 +120,7 @@ function stir(event: Event) {
   for (const [shape, wake] of watched) if (!own || event.target === shape) wake()
 }
 
-/** Gives `shape` echoes whenever it moves. `how` is how they differ from the design system's: as it is, or a function
+/** Gives `shape` a smear whenever it moves. `how` is how it differs from the design system's: as it is, or a function
  * asked each time the shape starts to move. Returns a function that stops. */
 export function trailBehind(shape: HTMLElement, how: Trailing | (() => Trailing) = {}): () => void {
   let frame = 0
@@ -186,7 +167,7 @@ export function trailBehind(shape: HTMLElement, how: Trailing | (() => Trailing)
   }
 }
 
-/** A ref that gives its element echoes whenever it moves. `ref` is the component's own ref prop, which it is passed
+/** A ref that gives its element a smear whenever it moves. `ref` is the component's own ref prop, which it is passed
  * on to. A change to `look` shows the next time the shape starts to move. */
 export function useTrail<T extends HTMLElement>(ref?: Ref<T>, look: Trailing = {}): RefCallback<T> {
   const given = useRef(look)

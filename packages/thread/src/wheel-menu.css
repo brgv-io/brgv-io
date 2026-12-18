@@ -12,15 +12,15 @@
    `--wheel`: a wheel's window, eleven entries, so one rests in the middle with five on each side.
    `--level-min`, `--level-max`: how narrow and how wide a level may be.
    `--measure`: the line width of a card's description.
-   `--echo-reach`: how far behind a level's lens its echoes reach while it travels: three of them, each up to 1.6 echo
-   steps behind the one before (`feel` in `lib/echo.ts`), with room for their line and blur. The levels' row reaches
-   this far under the bar, so the first level's echoes are not cut off at the bar's edge as it comes out from under it. */
+   `--echo-reach`: how far behind a level's lens its smear shows while it travels (`lib/echo.ts`). The levels' row
+   reaches this far under the bar, so the first level's smear is not cut off at the bar's edge as it comes out from
+   under it. */
 .wheel-room {
   --bar: calc(var(--control-height) + var(--control-padding));
   --beside: calc(var(--control-padding) + var(--control-height) + 2 * var(--lens-gap));
   --lens-gap: 0.25rem;
   --rest-room: calc(var(--control-height) / 4);
-  --echo-reach: calc(var(--echo-step) * 3 * 1.6 + 4px);
+  --echo-reach: 40px;
   --wheel: calc(var(--control-height) * 11);
   --level-min: 7rem;
   --level-max: 18rem;
@@ -276,7 +276,7 @@
 }
 
 /* The row of levels reaches under the bar by `--echo-reach`, but shows nothing there except while the first level
-   comes out from under the bar (`data-reaching`, `lib/wheel-arrival.ts`), trailing its echoes. */
+   comes out from under the bar (`data-reaching`, `lib/wheel-arrival.ts`), trailing its smear. */
 [data-levels]:not([data-reaching]) {
   clip-path: inset(0 0 0 var(--echo-reach));
 }

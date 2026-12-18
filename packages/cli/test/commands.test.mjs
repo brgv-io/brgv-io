@@ -78,22 +78,22 @@ test("item choices writes Toggle's line, and the same choices again change nothi
 test("item choices says when a value it writes no longer follows what it was worked out from, in JSON and in words", () => {
   const before = read('src/components.ts')
   const shown = brgv(copy.root, ['item', 'show', '--json', JSON.stringify({ package: 'thread', id: 'component/trail' })]).answer
-  const choices = { ...shown.choices, settle: { ...shown.choices.settle, value: 1200 } }
-  const sentence = "The settle choice's value was time('settle'); it is now the number 1200, so a change to time('settle') no longer reaches it."
+  const choices = { ...shown.choices, length: { ...shown.choices.length, value: 150 } }
+  const sentence = "The length choice's value was time('chase'); it is now the number 150, so a change to time('chase') no longer reaches it."
   try {
     const json = brgv(copy.root, ['item', 'choices', '--json', JSON.stringify({ package: 'thread', component: 'trail', choices })])
     assert.equal(json.code, 0, JSON.stringify(json.answer))
     assert.deepEqual(json.answer.warnings, [sentence])
-    assert.match(read('src/components.ts'), /settle: range\('Merged by \(ms\)', 'How long after it stops its last echo has merged into it\.', 1200, 200, 3000, 10\)/)
+    assert.ok(read('src/components.ts').includes("The brand's is ${motion.time.chase}.`, 150, 20, 400, 10)"))
     writeFileSync(join(copy.thread, 'src/components.ts'), before)
     const words = brgv(copy.root, ['item', 'choices', 'thread', 'trail'], JSON.stringify(choices))
     assert.equal(words.code, 0, words.answer)
     assert.ok(words.answer.includes(`\n! ${sentence}\n`), words.answer)
     writeFileSync(join(copy.thread, 'src/components.ts'), before)
-    const kept = brgv(copy.root, ['item', 'choices', '--json', JSON.stringify({ package: 'thread', component: 'trail', choices: { ...shown.choices, settle: { ...shown.choices.settle, max: 4000 } } })])
+    const kept = brgv(copy.root, ['item', 'choices', '--json', JSON.stringify({ package: 'thread', component: 'trail', choices: { ...shown.choices, length: { ...shown.choices.length, max: 500 } } })])
     assert.equal(kept.code, 0, JSON.stringify(kept.answer))
     assert.equal(kept.answer.warnings, undefined, 'nothing worked out was lost, so there is nothing to say')
-    assert.match(kept.answer.wrote, /time\('settle'\), 200, 4000, 10\)/)
+    assert.match(kept.answer.wrote, /time\('chase'\), 20, 500, 10\)/)
   } finally {
     writeFileSync(join(copy.thread, 'src/components.ts'), before)
   }

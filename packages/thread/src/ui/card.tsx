@@ -4,13 +4,13 @@ import * as React from "react"
 import { ArrowRightIcon, ChevronDownIcon } from "lucide-react"
 import { Slot } from "radix-ui"
 import { cn } from "cn"
-import { converge, countUp, onceSeen, open, press } from "@brgv/thread/lib/card"
+import { countUp, firstSight, onceSeen } from "@brgv/thread/lib/card"
 
 type Tone = "none" | "blue" | "red" | "green" | "violet"
 
 /** One body: a card's parts are grouped by space alone, with no line or grey wash between header, content and footer.
  * Its corner is its padding plus a control's radius, so a button in its corner runs parallel to it (`card.css`). Its
- * motions are props, its echoes the colour of its use (`lib/card.ts`). */
+ * motion is a prop, its smear the colour of its use (`lib/card.ts`). */
 function Card({
   className,
   size = "default",
@@ -20,11 +20,9 @@ function Card({
   selected = false,
   stack = false,
   spotlight = false,
-  echo = false,
-  converge: converging = false,
+  arrive = false,
   asChild = false,
   ref,
-  onClick,
   onPointerMove,
   ...props
 }: React.ComponentProps<"div"> & {
@@ -37,14 +35,13 @@ function Card({
   layout?: "column" | "row"
   /** Chosen: a blue edge, as anything chosen is. */
   selected?: boolean
-  /** Three outlines behind it, down and to the right, for a card that stands for a group; they fan out on hover. */
+  /** Three outlines behind it at rest, down and to the right, for the one card on a screen that stands for a group;
+   * they fan out on hover. No card has them unless it is given this. */
   stack?: boolean
   /** Its edge lights up nearest the pointer or finger. */
   spotlight?: boolean
-  /** Outlines trail it when it is pressed, or when it opens (as a Collapsible). */
-  echo?: boolean
-  /** On first sight, outlines close in to become its edge and its words rise in. */
-  converge?: boolean
+  /** On first sight it travels in from the left, smearing in the colour of its use. */
+  arrive?: boolean
   asChild?: boolean
 }) {
   const Comp = asChild ? Slot.Root : "div"
@@ -58,22 +55,14 @@ function Card({
     [ref]
   )
 
-  React.useEffect(() => {
+  // Before the first paint, so that it is never seen at rest first; it plays as its first edge comes into view.
+  React.useLayoutEffect(() => {
     const el = own.current
-    if (!el || !converging) return
-    return onceSeen(el, () => converge(el))
-  }, [converging])
-
-  // A card that is a Collapsible echoes when it opens.
-  React.useEffect(() => {
-    const el = own.current
-    if (!el || !echo) return
-    const watcher = new MutationObserver(() => {
-      if (el.dataset.state === "open") open(el)
-    })
-    watcher.observe(el, { attributes: true, attributeFilter: ["data-state"] })
-    return () => watcher.disconnect()
-  }, [echo])
+    if (!el || !arrive) return
+    const box = el.getBoundingClientRect()
+    if (box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth) return void firstSight(el)
+    return onceSeen(el, () => firstSight(el), 0)
+  }, [arrive])
 
   return (
     <Comp
@@ -93,11 +82,6 @@ function Card({
         "data-[layout=row]:flex-row data-[layout=row]:items-center data-[layout=row]:justify-between data-[layout=row]:px-(--card-spacing) data-[layout=row]:*:px-0",
         className
       )}
-      onClick={(event: React.MouseEvent<HTMLDivElement>) => {
-        onClick?.(event)
-        // A card that opens echoes as it opens, not as it is pressed.
-        if (echo && own.current && !event.defaultPrevented && own.current.dataset.state === undefined) press(own.current)
-      }}
       onPointerMove={(event: React.PointerEvent<HTMLDivElement>) => {
         onPointerMove?.(event)
         if (!spotlight) return

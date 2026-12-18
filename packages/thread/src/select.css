@@ -1,11 +1,12 @@
 /* The select, as the select study settled it (2026-12-15): the button, a grey line on the raised grey, grows into the
    list and folds back into it. The list keeps the button's value on top, rows below with a blue dot on the one chosen,
-   and a blue ring 3 px off while it is open. As it grows or folds, its moving edge leaves a blue smear behind it, a
-   motion blur (`lib/select.ts`). Its times are here: opening, closing, and how long the smear takes to draw in. */
+   and a blue ring 3 px off while it is open. The ring grows and folds with it, and the ring's moving edge leaves a
+   blue smear behind it, a motion blur (`lib/select.ts`), the one smear everything in thread has (`lib/echo.ts`). Its
+   times are here: opening, closing, and how long the smear takes to draw in, which is the brand's. */
 [data-slot="select-content"] {
   --select-open: 280ms;
   --select-close: 196ms;
-  --select-chase: 100ms;
+  --select-chase: var(--time-chase);
   /* Until it starts to grow, only the band over the button shows: the list is the button. */
   clip-path: inset(0 0 calc(100% - var(--radix-select-trigger-height)) 0 round var(--control-radius));
 }
@@ -24,31 +25,44 @@
   to { visibility: visible; }
 }
 
-/* The smear: brightest at the edge, fading to nothing at its far end. */
-[data-slot="select-smear"] {
-  --toward: to bottom;
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 10;
-  height: 100px;
-  transform-origin: 0 0;
-  transform: scaleY(0);
-  opacity: 0;
-  pointer-events: none;
-  will-change: transform, opacity;
-  background: linear-gradient(var(--toward), transparent, color-mix(in srgb, var(--selected) 40%, transparent) 50%, var(--selected));
-}
-[data-slot="select-smear"][data-toward="top"] { --toward: to top; }
-/* Closing, it lies where the list was, kept to the list's shape. */
+/* While the list grows or folds, its ring is drawn beside it in a room of its own (`lib/select.ts`), which outlasts
+   the list: the ring, moving, and the smear its edge leaves, hung from a carrier that rides that edge. */
 [data-slot="select-wake"] {
   position: fixed;
   overflow: hidden;
   pointer-events: none;
 }
+[data-slot="select-ring"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  border-style: solid;
+  border-color: var(--selected);
+}
+[data-slot="select-carrier"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 0;
+  will-change: transform;
+}
+/* The smear: brightest at the ring's edge, fading to nothing at its far end. */
+[data-slot="select-smear"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100px;
+  transform-origin: 0 0;
+  transform: scaleY(0);
+  opacity: 0;
+  will-change: transform, opacity;
+}
 
 @media (prefers-reduced-motion: reduce) {
   [data-slot="select-content"] { clip-path: none !important; animation: none !important; }
-  [data-slot="select-smear"], [data-slot="select-wake"] { display: none; }
+  [data-slot="select-wake"] { display: none; }
 }

@@ -47,10 +47,10 @@ const PLANS = [
   { value: 'studio', name: 'Studio', says: 'A team of up to ten.' },
 ]
 
-export default function CardDemo({ surface = 'ground', tone = 'none', size = 'default', echo, spotlight, stack, converge }: Choices) {
+export default function CardDemo({ surface = 'ground', tone = 'none', size = 'default', spotlight, stack, arrive }: Choices) {
   const [plan, setPlan] = React.useState('personal')
   // Every card follows every control; the rows differ only in what they hold and how it is laid out.
-  const look = { surface, tone, size, echo: on(echo), spotlight: on(spotlight), stack: on(stack), converge: on(converge) }
+  const look = { surface, tone, size, spotlight: on(spotlight), stack: on(stack), arrive: on(arrive) }
   const mark = tone !== 'none' && <CardMark>{tone[0]}</CardMark>
   return (
     <Specimen className="max-w-sm">
@@ -213,7 +213,7 @@ export default function CardDemo({ surface = 'ground', tone = 'none', size = 'de
             ['Sky', '5'],
             ['Sea', '2'],
           ].map(([name, count]) => (
-            <Arrive key={name} from="left" distance={48} colour="var(--muted-foreground)" asChild>
+            <Arrive key={name} from="left" distance={48} asChild>
               <Card {...look} layout="row">
                 <span>{name}</span>
                 <CardLabel>{count}</CardLabel>

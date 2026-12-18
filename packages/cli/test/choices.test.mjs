@@ -59,30 +59,30 @@ test('three or more choices go in a block, one a line, as scroll-area has them',
 
 test("a choice that stays keeps its text, worked-out values included; a spread stays while its choices do", () => {
   const trail = now('trail')
-  const moved = { ...trail, blur: { ...trail.blur, step: 1 } }
+  const moved = { ...trail, taper: { ...trail.taper, step: 0.1 } }
   const { entry, warnings } = writeChoices(source, 'trail', moved, trail)
-  assert.doesNotMatch(entry, /\.\.\.echoes/, 'one echo changed, so each is written out')
-  assert.match(entry, /settle: range\('Merged by \(ms\)', 'How long after it stops its last echo has merged into it\.', time\('settle'\), 200, 3000, 10\)/, 'settle is as it was')
-  assert.ok(entry.includes("spacing: range('Apart (echo steps)', `How far apart they trail while it moves, in steps of ${motion.distance['echo-step']}.`, 1.6, 0.4, 4, 0.2)"), 'an echo that stays keeps its text, as echoes has it')
-  assert.match(entry, /blur: range\('Blur \(px\)', 'How far out of focus the last outline is\.', 1, 0, 4, 1\)/)
-  assert.deepEqual(warnings, ["trail's choices no longer take ...echoes: echoes, spacing, taper, blur, line and colour are written out on its line, so a change to echoes no longer reaches them."])
+  assert.doesNotMatch(entry, /\.\.\.echoes/, 'one of the smear\'s changed, so each is written out')
+  assert.ok(entry.includes("length: range('Smear (ms)', `How long its far end takes to catch it up: the longer, the further it trails. The brand's is ${motion.time.chase}.`, time('chase'), 20, 400, 10)"), 'length is as it was, its worked-out text and value too')
+  assert.match(entry, /colour: pick\('Colour', "Its own is its fill's colour, or its edge's if it is only outlined\.", 'its own', 'grey', 'white', 'blue'\)/, 'one that stays keeps its text, as echoes has it')
+  assert.match(entry, /taper: range\('Taper', 'How much narrower its far end is than the thing: 0 the same, 1 down to a point\.', 0, 0, 1, 0\.1\)/)
+  assert.deepEqual(warnings, ["trail's choices no longer take ...echoes: strength, taper and colour are written out on its line, so a change to echoes no longer reaches them."])
 })
 
-test('a changed choice keeps the text of each value that stays: raising only max keeps time(\'settle\')', () => {
+test('a changed choice keeps the text of each value that stays: raising only max keeps time(\'chase\')', () => {
   const trail = now('trail')
-  const { entry, warnings } = writeChoices(source, 'trail', { ...trail, settle: { ...trail.settle, max: 4000 } }, trail)
-  assert.match(entry, /\.\.\.echoes,\n/, 'the echoes are unchanged, so ...echoes stays')
-  const before = entryText(source, 'trail').split('\n').find(l => l.includes('settle:'))
-  const after = entry.split('\n').find(l => l.includes('settle:'))
-  assert.equal(after, before.replace(', 3000, 10)', ', 4000, 10)'), 'only max is new')
+  const { entry, warnings } = writeChoices(source, 'trail', { ...trail, length: { ...trail.length, max: 500 } }, trail)
+  assert.match(entry, /\.\.\.echoes,\n/, 'the smear\'s are unchanged, so ...echoes stays')
+  const before = entryText(source, 'trail').split('\n').find(l => l.includes('length:'))
+  const after = entry.split('\n').find(l => l.includes('length:'))
+  assert.equal(after, before.replace(', 400, 10)', ', 500, 10)'), 'only max is new')
   assert.deepEqual(warnings, [])
 })
 
 test('a worked-out value given a new one is written as the number, and said in a sentence', () => {
   const trail = now('trail')
-  const { entry, warnings } = writeChoices(source, 'trail', { ...trail, settle: { ...trail.settle, value: 1200 } }, trail)
-  assert.match(entry, /settle: range\('Merged by \(ms\)', 'How long after it stops its last echo has merged into it\.', 1200, 200, 3000, 10\)/)
-  assert.deepEqual(warnings, ["The settle choice's value was time('settle'); it is now the number 1200, so a change to time('settle') no longer reaches it."])
+  const { entry, warnings } = writeChoices(source, 'trail', { ...trail, length: { ...trail.length, value: 150 } }, trail)
+  assert.ok(entry.includes("The brand's is ${motion.time.chase}.`, 150, 20, 400, 10)"), entry)
+  assert.deepEqual(warnings, ["The length choice's value was time('chase'); it is now the number 150, so a change to time('chase') no longer reaches it."])
   const arrive = now('arrive')
   const moved = writeChoices(source, 'arrive', { ...arrive, distance: { ...arrive.distance, value: 120 } }, arrive)
   assert.match(moved.entry, /distance: range\('Travel \(px\)', 'How far it travels\.', 120, 0, 240, 4\)/)
@@ -92,9 +92,9 @@ test('a worked-out value given a new one is written as the number, and said in a
 
 test('a worked-out text given new words is said too, by what it was worked out from', () => {
   const trail = now('trail')
-  const { entry, warnings } = writeChoices(source, 'trail', { ...trail, spacing: { ...trail.spacing, says: 'How far apart they trail.' } }, trail)
-  assert.match(entry, /spacing: range\('Apart \(echo steps\)', 'How far apart they trail\.', 1\.6, 0\.4, 4, 0\.2\)/)
-  assert.equal(warnings[0], "The spacing choice's says was worked out from motion.distance['echo-step']; it is now plain text, so a change to motion.distance['echo-step'] no longer reaches it.")
+  const { entry, warnings } = writeChoices(source, 'trail', { ...trail, length: { ...trail.length, says: 'How long it trails.' } }, trail)
+  assert.match(entry, /length: range\('Smear \(ms\)', 'How long it trails\.', time\('chase'\), 20, 400, 10\)/)
+  assert.equal(warnings[0], "The length choice's says was worked out from motion.time.chase; it is now plain text, so a change to motion.time.chase no longer reaches it.")
 })
 
 test('strings are quoted as components.ts quotes them', () => {
