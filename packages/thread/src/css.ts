@@ -1,6 +1,9 @@
-import { colours, control, motion, radius, row, typography } from './tokens.ts'
+import { colours as all, control, motion, radius, row, typography } from './tokens.ts'
 
 const RADII = { sm: 0.6, md: 0.8, lg: 1, xl: 1.4, '2xl': 1.8, '3xl': 2.2, '4xl': 2.6 }
+
+/** The colours pages may use: every one but the element palette, which is for 3D elements only (W-046). */
+const colours = Object.fromEntries(Object.entries(all).filter(([, c]) => c.source !== 'element'))
 
 /** The text of tokens.css: every token as a CSS variable, mapped into Tailwind v4 with `@theme inline`. */
 export function css(): string {

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { TILE_SWATCHES, colourOf, colours, control, motion, name, row, toHex, typography } from '../src/index.ts'
+import { ELEMENT_COLOURS, TILE_SWATCHES, colourOf, colours, control, motion, name, row, toHex, typography } from '../src/index.ts'
 import { css } from '../src/css.ts'
 import { withColourTable } from '../src/readme.ts'
 
@@ -56,6 +56,7 @@ test('every interface role is defined, then the brand\'s own colours, then the 3
     ...INTERFACE_ROLES,
     'blue', 'red', 'green', 'violet', 'overlap', 'line', 'text-blue', 'text-red', 'on-bright', 'selected', 'selected-foreground',
     'world-ground', 'tile-black', 'tile-white', 'tile-blue', 'tile-red', 'tile-green', 'tile-violet',
+    ...ELEMENT_COLOURS,
   ])
 })
 
@@ -99,6 +100,20 @@ test('the world is black, and a tile is one of the brand\'s swatches, no grays',
   assert.deepEqual(TILE_SWATCHES, ['tile-black', 'tile-white', 'tile-blue', 'tile-red', 'tile-green', 'tile-violet'])
   assert.deepEqual(TILE_SWATCHES.map(colourOf), ['#000000', '#ffffff', '#3d70ff', '#ff3b1f', '#4df590', '#dea2fd'])
   for (const role of TILE_SWATCHES) assert.equal(colours[role].source, 'brgv', role)
+})
+
+test('the element palette is ten colours named by colour, for 3D elements only (W-046)', () => {
+  assert.deepEqual(ELEMENT_COLOURS, [
+    'element-olive', 'element-light-green', 'element-brown', 'element-sand', 'element-cream',
+    'element-grey', 'element-teal', 'element-sky-blue', 'element-orange', 'element-pink',
+  ])
+  assert.deepEqual(ELEMENT_COLOURS.map(colourOf), ['#749237', '#98b960', '#8f613d', '#ccb66c', '#d0cab4', '#98969c', '#5fa3b8', '#76b8d2', '#e48d07', '#e2a0a7'])
+  for (const role of ELEMENT_COLOURS) {
+    assert.equal(colours[role].source, 'element', role)
+    assert.ok(colours[role].usually, `${role} says what it usually paints`)
+  }
+  // Pages never get them: no CSS variable and no Tailwind colour.
+  for (const role of ELEMENT_COLOURS) assert.ok(!css().includes(`--${role}`), role)
 })
 
 test('colourOf gives an opaque hex for every role, translucent ones as they look on the background', () => {

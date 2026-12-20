@@ -11,6 +11,7 @@ export const sections: Sections = {
       Interface: 'The roles the components read.',
       Brand: 'The brand kit’s own colours, by name.',
       '3D world': 'The roles of the 3D world, named by their job.',
+      Elements: 'The element palette: the colours only 3D elements may use, named by colour.',
     },
   },
   type: { says: 'The type styles, one for each use, from hero headlines to labels.' },
@@ -33,7 +34,7 @@ export const sections: Sections = {
 }
 export const docs = () => import('./docs.ts').then(m => m.docs)
 
-export { TILE_SWATCHES, colourGroups, colours, control, motion, radius, row, tokens, typography, type Colour, type ColourRole, type Source } from './tokens.ts'
+export { ELEMENT_COLOURS, TILE_SWATCHES, colourGroups, colours, control, motion, radius, row, tokens, typography, type Colour, type ColourRole, type Source } from './tokens.ts'
 export { colourOf, toHex } from './colour.ts'
 export { items } from './items.ts'
 export { RULES, type DesignRule, type RuleName } from './rules.ts'

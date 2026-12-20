@@ -149,7 +149,8 @@ moment it is registered, and its page draws it again each time the agent sends i
    is sent.
 3. **Give it controls.** The file exports `controls`, each by the name its value comes under in `values`: a range
    (`{ title, says, value, min, max, step }`) or a pick (`{ title, says, options }`, the first the one it starts at; a
-   list of thread's colour roles is shown as colours). Push again: the controls show beside the frame, in the order
+   list of thread's colour roles is shown as colours). An element's colours come from the element palette, thread's
+   `element-*` roles (world lab W-046), such as `element-olive` or `element-brown`. Push again: the controls show beside the frame, in the order
    the file gives them.
 4. **Look at it.** `pnpm brgv element still <id>` has the server draw what was sent, on the Mac mini's GPU, and saves
    the picture in `.brgv/stills/`. Open the PNG. The answer also gives the build that was drawn, the value each

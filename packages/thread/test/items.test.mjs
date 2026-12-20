@@ -38,7 +38,7 @@ test('every file in ui/ has a component item, and every item a demo of the same 
 
 test('colours are grouped as the README lists them', () => {
   const groups = [...new Set(items.filter(i => i.kind === 'colour').map(i => i.group))]
-  assert.deepEqual(groups, ['Interface', 'Brand', '3D world'])
+  assert.deepEqual(groups, ['Interface', 'Brand', '3D world', 'Elements'])
   const swatch = items.find(i => i.id === 'colour/tile-blue')
   assert.deepEqual(swatch.data, { role: 'tile-blue', value: '#3d70ff', source: 'brgv', brand: 'blue', colourOf: '#3d70ff' })
 })

@@ -38,10 +38,11 @@ import type { ColourOf, Drawn, Scene3D } from '@brgv/loom'
 
 /** The element's controls, by the name each one's value comes under: a range
  * ({ title, says, value, min, max, step }) or a pick ({ title, says, options }, the first option the one it starts
- * at). A pick whose options are all colour roles of thread's, such as tile-black, is shown as colours. */
+ * at). A pick whose options are all colour roles of thread's, such as element-brown, is shown as colours. Give parts
+ * the element palette's colours (thread's element-* roles, W-046), named by colour: element-olive, element-brown, ... */
 export const controls = {
   // height: { title: 'Height', says: 'How high it is, in metres.', value: 0.2, min: 0.2, max: 2, step: 0.2 },
-  // colour: { title: 'Colour', says: 'Its colour.', options: ['tile-black', 'tile-white'] },
+  // colour: { title: 'Colour', says: 'Its colour.', options: ['element-grey', 'element-brown'] },
 }
 
 /** Draws the element from the controls' values. \`scene.three\` is three.js; \`colourOf\` turns a colour role into a
