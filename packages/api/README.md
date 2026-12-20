@@ -67,6 +67,9 @@ import { FUNCTIONS, menu, callerProblems, parseArgs } from '@brgv/api'
 | `elements_save` | Saves an element, of the kit or in progress, at one set of control values and in one look, under a name: a saved version | owner | elements | yes: the same name again saves over the saved version with that name |
 | `elements_saved` | An element's saved versions, the one saved first first | owner, agent | nothing | yes: it only reads |
 | `elements_unsave` | Puts one of an element's saved versions away; nothing is deleted | owner | elements | yes: one already put away stays put away |
+| `elements_approve` | Approves a build of an element in progress, by its number: that build's code and controls are kept as the made element (W-047) | owner | elements | yes: approving the build already made changes nothing |
+| `elements_made` | The made elements, each with the build approved, who approved it and when | owner, agent | nothing | yes: it only reads |
+| `elements_approved` | One made element whole: the approved build's code and controls, whatever was sent since | owner, agent | nothing | yes: it only reads |
 | `plans_register` | Registers a plan for a world: what Bhargav said, the floor in tiles, the elements, where they stand, and what was assumed; it waits for his yes | owner, agent | plans | yes: the same plan again, while it is the world's latest, registers nothing |
 | `plans_show` | A world's plan: the latest registered, waiting for his yes or approved; null before any | owner, agent | nothing | yes: it only reads |
 | `plans_approve` | Approves a world's plan, by its number: his yes, and nothing else | owner | plans | yes: approving an approved plan changes nothing |

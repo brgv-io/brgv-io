@@ -2,7 +2,9 @@
    Lab. element register registers it on brgv.io's server with its name and one line, and writes its starter file.
    element push holds the file to TypeScript's check, with loom's and three.js's types, then sends its code and
    controls, and the element's page draws it again. element still has the
-   server draw what was sent, and saves the picture, so the agent sees what it built. The file is
+   server draw what was sent, and saves the picture, so the agent sees what it built. element show says where an
+   element stands: in progress, made from the build Bhargav approved, or made with a newer build in progress
+   (W-047). Approving is his, in the lab: no command here does it. The file is
    .brgv/elements/<id>.ts in the checkout, in the folder git ignores: the server keeps the latest sent, not git. */
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
@@ -178,4 +180,28 @@ export async function still({ element, values, look, saved }: { element: string;
   const file = join(garden.root, STILLS, `element-${element}-build-${called.answer.element.build}-${createHash('sha256').update(bytes).digest('hex').slice(0, 12)}.${picture.type === 'image/png' ? 'png' : 'jpg'}`)
   if (!existsSync(file)) keep(garden, file, bytes)
   return { ok: true, element: called.answer.element, values: called.answer.values, look: called.answer.look, ...(saved ? { saved } : {}), file: fromTop(garden, file), numbers, said }
+}
+
+/** Where an element stands (W-047): not made yet; made, at its latest build; or made, with a newer build sent since. */
+export const standingOf = (build: number, made: elements.ElementMade | undefined) => (!made ? 'in progress' : made.build === build ? 'made' : 'made, newer build in progress')
+
+export async function show({ element }: { element: string }): Promise<Answer> {
+  const reached = serverOf()
+  if (!reached.ok) return reached
+  const shown = await call(reached.server, elements.show, { element })
+  if (!shown.answered) return no(...shown.problems)
+  if (!shown.answer.ok) return shown.answer
+  const listed = await call(reached.server, elements.made, {})
+  if (!listed.answered) return no(...listed.problems)
+  if (!listed.answer.ok) return listed.answer
+  const made = listed.answer.made.find(each => each.id === element)
+  const { element: latest, controls } = shown.answer
+  return {
+    ok: true,
+    element: latest,
+    controls: Object.keys(controls),
+    made: made ? { build: made.build, approvedBy: made.approvedBy, approvedAt: made.approvedAt } : null,
+    state: standingOf(latest.build, made),
+    page: pageOf(element),
+  }
 }

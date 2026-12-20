@@ -1,5 +1,5 @@
 /* The database: plain Postgres, which only this server touches (W-009). Tables for what is listed and searched
-   (worlds, rounds, versions, elements in progress, plans); each round's record is one JSON document inside it (W-019). Nothing is deleted, only
+   (worlds, rounds, versions, elements in progress, the builds of them Bhargav approved, plans); each round's record is one JSON document inside it (W-019). Nothing is deleted, only
    archived (W-017): the database itself refuses a delete, and refuses to change what a round or a version holds. */
 import pg from 'pg'
 
@@ -234,6 +234,29 @@ export const MIGRATIONS: readonly { readonly says: string; readonly sql: string 
         return new;
       end $$;
       create trigger plans_kept_whole before update on plans for each row execute function brgv_plan_is_kept_whole();
+    `,
+  },
+  {
+    says: "Element approvals: each build of an element Bhargav approved, with its code and controls as they were, and who approved it and when. Only ever added to: nothing is changed or deleted.",
+    sql: `
+      create table element_approvals (
+        element text not null references elements (id),
+        build integer not null check (build >= 1),
+        seq bigint generated always as identity unique,
+        code text not null check (code <> ''),
+        -- json, not jsonb: the controls keep the order they were sent in, which is the order they are shown in.
+        controls json not null,
+        approved_by text not null,
+        approved_at timestamptz not null,
+        primary key (element, build)
+      );
+      create trigger element_approvals_kept before delete or truncate on element_approvals for each statement execute function brgv_nothing_is_deleted();
+
+      create function brgv_approval_never_changes() returns trigger language plpgsql as $$
+      begin
+        raise exception 'An approval never changes: a newer build is approved in its own row (W-047).';
+      end $$;
+      create trigger element_approvals_hold before update on element_approvals for each row execute function brgv_approval_never_changes();
     `,
   },
 ]

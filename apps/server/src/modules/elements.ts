@@ -1,6 +1,10 @@
 /* Elements in progress (W-036): an agent registers an element with its name and one line, then sends its code and
    controls as it builds, and asks for a still to see what the code draws. Only the latest code is kept, and a still
-   is not. Nothing is deleted, and nothing here makes an element in progress a made one.
+   is not. Nothing is deleted.
+
+   Made elements (W-047): Bhargav approves a build on the element's page, and that build's code and controls are copied
+   into element_approvals, a table only ever added to. The element's latest approval is its made build; builds sent
+   after it are in progress until he approves one of them in its turn.
 
    Saved versions: an element of the kit or one in progress, at one set of control values and in one look, under a
    name. Saving under a name again saves over it, and one put away is archived. */
@@ -76,6 +80,31 @@ async function controlsOf(q: Queries, id: string): Promise<elements.ElementContr
 /** An element's saved versions that are not put away, the one saved first first. */
 async function savedRows(q: Queries, element: string): Promise<SavedRow[]> {
   return (await q.query<SavedRow & Record<string, unknown>>('select * from element_saves where element = $1 and archived_at is null order by seq', [element])).rows
+}
+
+interface ApprovalRow {
+  readonly element: string
+  readonly build: number
+  readonly code: string
+  readonly controls: elements.ElementControls
+  readonly approved_by: string
+  readonly approved_at: Date
+  readonly name: string
+  readonly says: string
+}
+
+const madeOf = (row: ApprovalRow): elements.ElementMade => ({ id: row.element, name: row.name, says: row.says, build: row.build, approvedBy: row.approved_by, approvedAt: row.approved_at.toISOString() })
+
+/** Each element's latest approval, with its name and line as they are now, the one registered first first: the made
+ * elements. With `element`, that one's only. An archived element is not listed. */
+async function madeRows(q: Queries, element?: string): Promise<ApprovalRow[]> {
+  return (await q.query<ApprovalRow & Record<string, unknown>>(
+    `select distinct on (e.seq) a.element, a.build, a.code, a.controls, a.approved_by, a.approved_at, e.name, e.says
+     from element_approvals a join elements e on e.id = a.element
+     where e.archived_at is null ${element === undefined ? '' : 'and a.element = $1'}
+     order by e.seq, a.seq desc`,
+    element === undefined ? [] : [element],
+  )).rows
 }
 
 export class Elements {
@@ -179,6 +208,38 @@ export class Elements {
       if (put.rowCount === 0) throw new Refused(STATUS.notFound, [`The element ${element} has no saved version ${saved}: elements_saved lists them.`])
       return { ok: true, saved: (await savedRows(q, element)).map(savedOf) }
     })
+  }
+
+  /** Safe to repeat: the build already made answers with its approval as first given. Refused when a newer build
+   * has been sent since the one named, so his yes is never given to a build he did not see. */
+  async elements_approve({ element, build }: ArgsOf<F['approve']>, call: Call): Promise<Worked<F['approve']>> {
+    const now = this.#core.now()
+    return this.#core.database.transaction(async q => {
+      // The element's row is locked, so a push waits for the approval, and the approval copies the build it names.
+      const row = await existing(q, element, true)
+      if (row.build === 0) throw new Refused(STATUS.failsCheck, [`The element ${row.name} has no code yet: there is no build to approve.`])
+      if (build > row.build) throw new Refused(STATUS.notFound, [`The element ${row.name} has no build ${build}: its latest is build ${row.build}.`])
+      const [made] = await madeRows(q, element)
+      if (made?.build === build) return { ok: true, made: madeOf(made) }
+      if (build < row.build) throw new Refused(STATUS.taken, [`A newer build of ${row.name} was sent since build ${build}: it is build ${row.build} now. Look at the newer build, then approve that one.`])
+      await q.query(
+        'insert into element_approvals (element, build, code, controls, approved_by, approved_at) values ($1, $2, $3, $4, $5, $6)',
+        [element, build, row.code, JSON.stringify(row.controls), call.label, now],
+      )
+      return { ok: true, made: madeOf((await madeRows(q, element))[0]!) }
+    })
+  }
+
+  async elements_made(): Promise<Worked<F['made']>> {
+    return { ok: true, made: (await madeRows(this.#core.database)).map(madeOf) }
+  }
+
+  async elements_approved({ element }: ArgsOf<F['approved']>): Promise<Worked<F['approved']>> {
+    const q = this.#core.database
+    const row = await existing(q, element)
+    const [made] = await madeRows(q, element)
+    if (!made) throw new Refused(STATUS.notFound, [`The element ${row.name} is not made yet: Bhargav approves a build of it on its page in the lab.`])
+    return { ok: true, made: madeOf(made), code: made.code, controls: made.controls }
   }
 }
 

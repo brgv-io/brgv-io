@@ -14,7 +14,8 @@ export const SUMMARY = { id: ROUND, world: 'dunes', name: 'Dunes · Blobs', step
 export const VERSION = { world: 'dunes', number: 1, round: ROUND, madeAt: WHEN, shipping: 'not shipped', pullRequest: null }
 const LINK = 'https://github.com/brgv-io/brgv-io/pull/12'
 export const ELEMENT = { id: 'test-block', name: 'Test block', says: 'A block to try the pipeline with.', registeredBy: 'Claude Code', registeredAt: WHEN, build: 0, changedAt: WHEN }
-export const SAVED = { id: 'tall-and-white', name: 'Tall and white', values: { height: 3, colour: 'tile-white' }, look: { family: 'soft', values: {} }, savedBy: 'Bhargav', savedAt: WHEN }
+export const MADE = { id: 'test-block', name: 'Test block', says: 'A block to try the pipeline with.', build: 4, approvedBy: 'Bhargav', approvedAt: WHEN }
+const SAVED = { id: 'tall-and-white', name: 'Tall and white', values: { height: 3, colour: 'tile-white' }, look: { family: 'soft', values: {} }, savedBy: 'Bhargav', savedAt: WHEN }
 export const CONTROLS = {
   height: { title: 'Height', says: 'How high the block is, in steps.', value: 1, min: 1, max: 5, step: 1 },
   colour: { title: 'Colour', says: 'The colour of the block.', options: ['tile-black', 'tile-white'] },
@@ -81,6 +82,9 @@ export const SAMPLES = {
   },
   elements_saved: { args: { element: 'tile' }, bad: [{}, { element: 'Tile' }, { element: 'tile', archived: true }], answer: { ok: true, saved: [SAVED, { ...SAVED, id: 'plain', name: 'Plain', values: {}, look: { family: 'storybook', values: { grain: 0.6, edge: 0.5 } } }] } },
   elements_unsave: { args: { element: 'test-block', saved: 'tall-and-white' }, bad: [{ element: 'test-block' }, { element: 'test-block', saved: 'Tall and white' }], answer: { ok: true, saved: [] } },
+  elements_approve: { args: { element: 'test-block', build: 4 }, bad: [{ element: 'test-block' }, { element: 'test-block', build: 0 }, { element: 'test-block', build: 'latest' }], answer: { ok: true, made: MADE } },
+  elements_made: { args: {}, bad: [{ element: 'test-block' }], answer: { ok: true, made: [MADE] } },
+  elements_approved: { args: { element: 'test-block' }, bad: [{}, { element: 'test-block', build: 4 }], answer: { ok: true, made: MADE, code: 'export function draw() {}', controls: {} } },
   plans_register: {
     args: { world: 'dunes', ...PLAN_DRAFT },
     bad: [PLAN_DRAFT, { world: 'dunes', ...PLAN_DRAFT, floor: { x: 0, y: 6 } }, { world: 'dunes', ...PLAN_DRAFT, floor: { x: 10.5, y: 6 } }, { world: 'dunes', ...PLAN_DRAFT, said: ' ' }, { world: 'dunes', ...PLAN_DRAFT, places: [{ element: 'tree', x: -1, y: 0 }] }, { world: 'dunes', ...PLAN_DRAFT, assumed: ['One line.\nAnother.'] }, { world: 'dunes', ...PLAN_DRAFT, number: 2 }],

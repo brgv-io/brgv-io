@@ -52,3 +52,10 @@ test('the plan is said in a sentence for a reader who cannot see the frame', () 
   assert.equal(saidOf(PLAN), 'A floor of 10 × 6 tiles, with 1 × Path, a plain block; 10 × Tree, a plain block; 1 × Tile')
   assert.equal(saidOf({ ...PLAN, elements: [], places: [] }), 'A floor of 10 × 6 tiles, with nothing on it yet')
 })
+
+test('an element Bhargav approved a build of is made: the plan has it, and draws it as it is, not as a plain block (W-047)', () => {
+  const made = new Set(['tree'])
+  assert.deepEqual(rowsOf(PLAN, made).map(row => [row.name, row.have]), [['Tile', true], ['Path', false], ['Tree', true], ['Tile', true], ['Bench', false]])
+  assert.deepEqual(standingOf(PLAN, made).map(each => [each.id, each.have]), [['path', false], ['tree', true], ['tile', true]])
+  assert.equal(saidOf(PLAN, new Map([['tree', {}]])), 'A floor of 10 × 6 tiles, with 1 × Path, a plain block; 10 × Tree; 1 × Tile')
+})

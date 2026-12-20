@@ -244,8 +244,8 @@ sends its code and controls with `elements_push` as it builds (W-036). The lab l
 reads one with `elements_show`, asking again every second or two, so it draws the element live. The table `elements`
 keeps one row for each: only the latest code sent, and a `build` that goes up by one each time the code or the
 controls change. The controls are kept as `json`, so they keep the order they were sent in, which is the order they
-are shown in. An id the kit already has (`tile`) is refused. Nothing is deleted, and nothing here makes an element in
-progress a made one: a record still names only the library's versions.
+are shown in. An id the kit already has (`tile`) is refused. Nothing is deleted. A record still names only the
+library's versions.
 
 The server stores the code as text and never runs it. The lab runs it, in the page, when the element is looked at.
 
@@ -266,6 +266,19 @@ line a world's stills wait in. The picture is answered and not kept, so the same
 the page cannot load or draw is refused 422 in the page's words; a renderer that is away or busy, 503. The code runs
 in the renderer's page, inside Chromium's sandbox: the page holds nothing, and its content security policy lets it
 fetch from no one.
+
+## Made elements
+
+Bhargav makes an element by approving one of its builds on its page in the lab: `elements_approve`, with the build's
+number (W-047). It is the owner's alone; an agent is refused 403, and `brgv` has no command for it. The build named
+must be the element's latest, so his yes goes to what the page drew: a newer build sent since is refused 409. The
+build's code and controls are copied into the table `element_approvals`, one row per approval, with who approved it
+and when. The table is only ever added to: a trigger refuses any delete, truncate or update. The element's latest
+approval is its made build. Agents may keep sending builds with `elements_push`; those are in progress, and the made
+build stays as it was until he approves a newer one, which adds a row. `elements_made` lists the made elements (the
+build, who, when), and `elements_approved` answers one whole, with the approved code and controls, which is what a
+world draws it from. `elements_list` and `elements_show` are as they were, so a lab built before made elements reads
+them as it always did.
 
 ## Plans
 

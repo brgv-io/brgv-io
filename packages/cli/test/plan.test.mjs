@@ -15,10 +15,11 @@ const WHEN = '2026-12-18T09:00:00.000Z'
 
 /** brgv.io's server, standing in: plans_register and plans_show for the world avenue, with what each was sent. */
 function standIn() {
-  const s = { plans: [], sent: [], callers: [], approve() { s.plans.at(-1).approvedAt = WHEN } }
+  const s = { plans: [], made: [], sent: [], callers: [], approve() { s.plans.at(-1).approvedAt = WHEN } }
   const known = world => (world === 'avenue' ? undefined : [404, { ok: false, problems: [`There is no world ${world}.`] }])
   const answers = {
     plans_show: ({ world }) => known(world) ?? { ok: true, plan: s.plans.at(-1) ?? null },
+    elements_made: () => (s.older ? [404, { ok: false, problems: ['There is no function at /elements/made.'] }] : { ok: true, made: s.made }),
     plans_register: ({ world, ...draft }, caller) => {
       const refused = known(world)
       if (refused) return refused
@@ -89,7 +90,7 @@ const PAGE = '#/world-lab/world/avenue/plan'
 
 test('world plan show says when a world has no plan yet', async () => {
   const { code, answer } = await brgv(['world', 'plan', 'show', 'avenue'])
-  assert.deepEqual([code, answer], [0, { ok: true, world: 'avenue', plan: null, state: 'none', toBuild: [], page: PAGE }])
+  assert.deepEqual([code, answer], [0, { ok: true, world: 'avenue', plan: null, state: 'none', made: [], toBuild: [], page: PAGE }])
   const byHand = await brgv(['world', 'plan', 'show', 'avenue'], { json: false })
   assert.equal(byHand.out.trim(), 'No plan is registered for avenue yet: brgv world plan register avenue < plan.json registers one.')
 })
@@ -98,8 +99,8 @@ test('world plan register sends the plan from stdin under the agent\'s name, and
   const { code, answer, stderr } = await brgv(['world', 'plan', 'register', 'avenue'], { stdin: JSON.stringify(PLAN) })
   assert.equal(code, 0, JSON.stringify(answer) + stderr)
   const plan = { ...PLAN, world: 'avenue', number: 1, registeredBy: 'Claude Code', registeredAt: WHEN, approvedAt: null }
-  assert.deepEqual(answer, { ok: true, changed: true, world: 'avenue', plan, state: 'waiting', toBuild: ['path', 'tree'], page: PAGE })
-  assert.deepEqual(stand.s.sent.slice(-2), [{ name: 'plans_show', args: { world: 'avenue' } }, { name: 'plans_register', args: { world: 'avenue', ...PLAN } }])
+  assert.deepEqual(answer, { ok: true, changed: true, world: 'avenue', plan, state: 'waiting', made: [{ id: 'tile', from: 'kit' }], toBuild: ['path', 'tree'], page: PAGE })
+  assert.deepEqual(stand.s.sent.slice(-3), [{ name: 'plans_show', args: { world: 'avenue' } }, { name: 'plans_register', args: { world: 'avenue', ...PLAN } }, { name: 'elements_made', args: {} }])
   assert.equal(stand.s.callers.at(-1), 'Claude Code')
   assert.equal(existsSync(join(root, '.brgv')), false, 'it writes no file')
 })
@@ -112,6 +113,7 @@ test('world plan register is safe to repeat, and takes every argument as JSON fr
   const byHand = await brgv(['world', 'plan', 'register', 'avenue'], { stdin: JSON.stringify(PLAN), json: false })
   assert.deepEqual(byHand.out.trim().split('\n'), [
     'This is already plan 1 of avenue, the world\'s latest; nothing was registered: a floor of 10 × 6 tiles, 3 elements standing 3 times.',
+    '  Made: tile (kit).',
     '  To build: path, tree. The plan draws each as a plain block of its size.',
     "  It waits for Bhargav's yes, which he gives on the world's page.",
     `Its page in the control center: ${PAGE}.`,
@@ -126,7 +128,20 @@ test('a changed plan is the world\'s next plan, and world plan show says when Bh
   const shown = await brgv(['world', 'plan', 'show', 'avenue'])
   assert.deepEqual([shown.code, shown.answer.state, shown.answer.plan.approvedAt, shown.answer.plan.floor, shown.answer.toBuild], [0, 'approved', WHEN, { x: 12, y: 6 }, ['path', 'tree']])
   const byHand = await brgv(['world', 'plan', 'show', 'avenue'], { json: false })
-  assert.match(byHand.out, /^Plan 2 of avenue, registered by Claude Code: a floor of 12 × 6 tiles, 3 elements standing 3 times\.\n  To build: path, tree\..*\n  Bhargav approved it at 2026-12-18T09:00:00\.000Z\.\n/)
+  assert.match(byHand.out, /^Plan 2 of avenue, registered by Claude Code: a floor of 12 × 6 tiles, 3 elements standing 3 times\.\n  Made: tile \(kit\)\.\n  To build: path, tree\..*\n  Bhargav approved it at 2026-12-18T09:00:00\.000Z\.\n/)
+})
+
+test('an element Bhargav approved a build of is made: the plan builds it no more, and says which build', async () => {
+  stand.s.made = [{ id: 'tree', name: 'Tree', says: 'One tree on one tile.', build: 4, approvedBy: 'Bhargav', approvedAt: WHEN }]
+  const shown = await brgv(['world', 'plan', 'show', 'avenue'])
+  assert.deepEqual([shown.answer.made, shown.answer.toBuild], [[{ id: 'tile', from: 'kit' }, { id: 'tree', from: 'build 4' }], ['path']])
+  const byHand = await brgv(['world', 'plan', 'show', 'avenue'], { json: false })
+  assert.match(byHand.out, /\n  Made: tile \(kit\), tree \(build 4\)\.\n  To build: path\. /)
+  stand.s.older = true
+  const older = await brgv(['world', 'plan', 'show', 'avenue'])
+  assert.deepEqual([older.code, older.answer.toBuild], [0, ['path', 'tree']], 'a server built before made elements has none made but the kit\'s')
+  stand.s.older = false
+  stand.s.made = []
 })
 
 test('a plan that is wrong is refused before anything is sent, in plain sentences', async () => {

@@ -12,7 +12,7 @@ export const MODULES = {
   rounds: 'Rounds: every saved try at a world.',
   versions: 'World versions: rounds promoted, numbered, and shipped to git.',
   library: 'The element versions the server knows.',
-  elements: 'Elements in progress: registered by an agent, and shown live as it builds them.',
+  elements: 'Elements: registered by an agent and shown live as it builds them, then made when Bhargav approves a build.',
   plans: "A world's plan: registered by an agent from what Bhargav said, and approved by him.",
   stills: 'Pictures of a world, drawn for whoever asks.',
   pictures: 'The pictures the server keeps: references and stills.',
@@ -45,7 +45,7 @@ export const WRITES = {
   worlds: "The database's worlds: a world, its Brief, and whether it is archived.",
   rounds: "The database's rounds.",
   versions: "The database's world versions.",
-  elements: "The database's elements in progress: an element, the latest code and controls sent for it, and an element's saved versions.",
+  elements: "The database's elements in progress: an element, the latest code and controls sent for it, an element's saved versions, and the builds Bhargav approved.",
   plans: "The database's plans: a world's plans, and whether each is approved.",
   pictures: 'The picture folder beside the database.',
 } as const

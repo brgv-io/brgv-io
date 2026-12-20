@@ -1,8 +1,12 @@
 /* Elements in progress (W-036): an element an agent is building for the kit. The agent registers it with a name and
    one line, then sends its code and its controls as it builds, and the lab shows it live. The agent sees what it
    built by asking for a still: the server's one renderer draws the latest code and answers with the picture. The
-   server keeps only the latest code sent. Nothing here turns an element in progress into a made one, and a world
-   cannot place one. Nothing is deleted.
+   server keeps only the latest code sent. Nothing is deleted.
+
+   Made elements (W-047): Bhargav approves an element's build on its page, and that build's code and controls are kept
+   as the made element, whole, for good. Agents may still send newer builds, which are in progress until he approves
+   one of them in its turn: the approved build stays made meanwhile. An approval is never changed or taken back; a
+   newer one takes its place as the made build. Only an element that is made can be built from in a world.
 
    Saved versions: a name for an element at one set of control values, in one look. Bhargav sets an element's
    controls on its page and saves them under a name, such as Wide floor. A saved version holds values only, never
@@ -269,4 +273,58 @@ export const unsave = fn({
   callers: ['owner'],
 })
 
-export const functions = [register, list, push, show, still, save, saved, unsave] as const
+/** A made element (W-047): one Bhargav approved a build of, and that build, with who approved it and when. */
+export const ElementMade = z.strictObject({
+  id: ElementId,
+  name,
+  says,
+  build: z.number().int().min(1).meta({ description: 'The build he approved: the made element is drawn from its code and controls.' }),
+  approvedBy: Label.meta({ description: 'Who approved it: the caller\'s name, as given, which is Bhargav\'s.' }),
+  approvedAt: When,
+}).meta({ title: 'Made element', description: 'An element Bhargav approved a build of: that build is the made element, whatever is sent for it later.' })
+export type ElementMade = z.infer<typeof ElementMade>
+
+export const approve = fn({
+  name: 'elements_approve',
+  module: 'elements',
+  description: "Approves a build of an element in progress: Bhargav's yes, on the element's page in the lab, which makes it a made element (W-047). The build's code and controls are kept as the made element, whole and for good, with who approved it and when, and the gallery shows it as made. The call names the build by its number, so what is approved is what he saw: when a newer build has been sent since, it is refused and says so. Agents may send newer builds after it: those are in progress, and the approved build stays made until he approves a newer one, which then takes its place. Nothing is changed or taken back. It refuses an id no element in progress has, a build it has not had, and an element with no code yet.",
+  args: z.strictObject({
+    element: ElementId,
+    build: z.number().int().min(1).meta({ description: 'The build he approves, by its number: the one the page drew for him.' }),
+  }),
+  answer: answers({ made: ElementMade }),
+  safeToRepeat: true,
+  repeat: 'Approving the build that is already made changes nothing, and answers with the approval as it was first given.',
+  writes: ['elements'],
+  callers: ['owner'],
+})
+
+export const made = fn({
+  name: 'elements_made',
+  module: 'elements',
+  description: "Lists the made elements: those Bhargav approved a build of (W-047), the one registered first first, each with the build that is made, who approved it and when. elements_list says each one's latest build: when it is higher than the made build, a newer build is in progress. The kit's own elements, such as tile, are made too, and are not listed here. A world is built from made elements only.",
+  args: z.strictObject({}),
+  answer: answers({ made: z.array(ElementMade) }),
+  safeToRepeat: true,
+  repeat: 'It only reads.',
+  writes: [],
+  callers: ['owner', 'agent'],
+})
+
+export const approved = fn({
+  name: 'elements_approved',
+  module: 'elements',
+  description: "Shows one made element whole: the build Bhargav approved (W-047), with its code and controls as they were when he approved it, whatever has been sent for the element since. This is what a world draws it from. It refuses an id no element in progress has, and one with no approved build yet.",
+  args: z.strictObject({ element: ElementId }),
+  answer: answers({
+    made: ElementMade,
+    code: z.string().min(1).max(CODE_MOST).meta({ description: 'The approved build\'s code.' }),
+    controls: ElementControls.meta({ description: 'The approved build\'s controls.' }),
+  }),
+  safeToRepeat: true,
+  repeat: 'It only reads.',
+  writes: [],
+  callers: ['owner', 'agent'],
+})
+
+export const functions = [register, list, push, show, still, save, saved, unsave, approve, made, approved] as const

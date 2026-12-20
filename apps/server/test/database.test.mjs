@@ -26,6 +26,16 @@ test('nothing is deleted from worlds, rounds, versions or stills', async () => {
   await refuses('truncate worlds cascade', [], /Nothing is deleted from/)
 })
 
+test('an element approval is only ever added: it is never changed or deleted', async () => {
+  await server.call('elements_register', { name: 'Kerb', says: 'A kerb stone.' }, { as: 'Claude Code' })
+  await server.call('elements_push', { element: 'kerb', code: 'export function draw() {}', controls: {} }, { as: 'Claude Code' })
+  await server.call('elements_approve', { element: 'kerb', build: 1 })
+  await refuses('delete from element_approvals', [], /Nothing is deleted from element_approvals/)
+  await refuses('truncate element_approvals', [], /Nothing is deleted from/)
+  await refuses("update element_approvals set code = 'x' where element = 'kerb'", [], /An approval never changes/)
+  await refuses("update element_approvals set approved_by = 'Someone' where element = 'kerb'", [], /An approval never changes/)
+})
+
 test('what a round holds never changes: its name can, and its still once', async () => {
   await refuses(`update rounds set record = '{}'::jsonb where id = $1`, [round.id], /What a round holds never changes/)
   await refuses(`update rounds set saved_by = 'Someone' where id = $1`, [round.id], /What a round holds never changes/)

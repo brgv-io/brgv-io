@@ -21,6 +21,7 @@ import { Frame } from '../frame/Frame.tsx'
 import { PlanView } from '../frame/PlanView.tsx'
 import { usePicture } from '../pictures.ts'
 import { isOlder, usePlan, type PlanOf } from '../plans/index.ts'
+import { useMade } from '../kit/made.ts'
 import { floorLine, rowsOf } from '../plans/plan.ts'
 import { go, hashOf } from '../route.ts'
 import { call, isUnreachable } from '../server/index.ts'
@@ -166,7 +167,8 @@ function PlanColumn({ plan, references, planOf }: { plan: Plan; references: read
   // What was wrong with a yes is about the plan it was given to: a newer plan starts clean.
   useEffect(() => setProblems(null), [plan.number])
   const floor = floorLine(plan.floor)
-  const rows = rowsOf(plan)
+  const { made } = useMade()
+  const rows = rowsOf(plan, made)
   const approved = plan.approvedAt !== null
 
   const approve = async () => {
@@ -215,7 +217,7 @@ function PlanColumn({ plan, references, planOf }: { plan: Plan; references: read
             </Item>
           ))}
         </ItemGroup>
-        {rows.some(row => !row.have) && <p className="type-caption text-muted-foreground">In the frame, a plain block with a dashed outline stands for an element not built yet, at its size in tiles.</p>}
+        {rows.some(row => !row.have) && <p className="type-caption text-muted-foreground">In the frame, a plain block with a dashed outline stands for an element not made yet, at its size in tiles.</p>}
       </section>
 
       <section aria-labelledby="plan-assumed" className="flex flex-col gap-2">

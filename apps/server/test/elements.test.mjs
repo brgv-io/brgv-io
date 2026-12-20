@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { NotNow } from '../src/renderer.ts'
-import { AGENT, PAGE, png, startServer } from './server.mjs'
+import { AGENT, OWNER, PAGE, png, startServer } from './server.mjs'
 
 /** A stand-in for the renderer: it "draws" what it is asked, notes each call, and can be away, busy, or unable to
  * draw the code. */
@@ -221,4 +221,59 @@ test('nothing is deleted from elements, and an element keeps its id and who regi
   await assert.rejects(server.database.query("delete from elements where id = 'test-block'"), /Nothing is deleted from elements/)
   await assert.rejects(server.database.query("update elements set registered_by = 'Someone' where id = 'test-block'"), /An element keeps its id/)
   await assert.rejects(server.database.query("update elements set build = build - 1 where id = 'ramp'"), /its build only goes up/)
+})
+
+test('Bhargav approves a build, and it is made: its code and controls are kept whole, with who approved it and when', async () => {
+  await server.call('elements_register', { name: 'Lamp', says: 'A lamp post.' }, { as: AGENT })
+  const empty = await server.call('elements_approve', { element: 'lamp', build: 1 })
+  assert.deepEqual([empty.status, empty.body.problems], [422, ['The element Lamp has no code yet: there is no build to approve.']])
+  await server.call('elements_push', { element: 'lamp', code: CODE, controls: CONTROLS }, { as: AGENT })
+  assert.deepEqual((await server.call('elements_made', {})).body, { ok: true, made: [] })
+
+  const agent = await server.call('elements_approve', { element: 'lamp', build: 1 }, { as: AGENT })
+  assert.deepEqual([agent.status, agent.body.problems], [403, [`${AGENT} may not call elements_approve: only ${OWNER} does that, in the lab.`]])
+  const ahead = await server.call('elements_approve', { element: 'lamp', build: 2 })
+  assert.deepEqual([ahead.status, ahead.body.problems], [404, ['The element Lamp has no build 2: its latest is build 1.']])
+  const nothing = await server.call('elements_approve', { element: 'nothing', build: 1 })
+  assert.equal(nothing.status, 404)
+
+  const { status, body } = await server.call('elements_approve', { element: 'lamp', build: 1 })
+  assert.equal(status, 200)
+  assert.deepEqual(body.made, { id: 'lamp', name: 'Lamp', says: 'A lamp post.', build: 1, approvedBy: OWNER, approvedAt: body.made.approvedAt })
+  assert.deepEqual(await server.call('elements_approve', { element: 'lamp', build: 1 }), { status, body }, 'approved once, at the time it was first approved')
+  assert.deepEqual((await server.call('elements_made', {}, { as: AGENT })).body.made, [body.made])
+  const whole = (await server.call('elements_approved', { element: 'lamp' }, { as: AGENT })).body
+  assert.deepEqual(whole, { ok: true, made: body.made, code: CODE, controls: CONTROLS })
+  assert.deepEqual(Object.keys(whole.controls), ['height', 'colour', 'corner'], 'the order they were sent in')
+  assert.equal((await server.call('elements_list', {})).body.elements.find(each => each.id === 'lamp').build, 1, 'the element itself is as it was')
+})
+
+test('a newer build is in progress while the approved one stays made, until Bhargav approves the newer one; nothing is overwritten', async () => {
+  await server.call('elements_register', { name: 'Bench', says: 'A park bench.' }, { as: AGENT })
+  await server.call('elements_push', { element: 'bench', code: CODE, controls: {} }, { as: AGENT })
+  const first = (await server.call('elements_approve', { element: 'bench', build: 1 })).body.made
+  await server.call('elements_push', { element: 'bench', code: `${CODE}// longer\n`, controls: CONTROLS }, { as: AGENT })
+
+  assert.equal((await server.call('elements_list', {})).body.elements.find(each => each.id === 'bench').build, 2)
+  assert.deepEqual((await server.call('elements_made', {})).body.made.find(each => each.id === 'bench'), first)
+  assert.deepEqual((await server.call('elements_approved', { element: 'bench' })).body, { ok: true, made: first, code: CODE, controls: {} }, 'the made build is the approved one, not the latest')
+  assert.deepEqual((await server.call('elements_approve', { element: 'bench', build: 1 })).body.made, first, 'the build already made is safe to approve again')
+
+  await server.call('elements_push', { element: 'bench', code: `${CODE}// longer still\n`, controls: CONTROLS }, { as: AGENT })
+  const stale = await server.call('elements_approve', { element: 'bench', build: 2 })
+  assert.deepEqual([stale.status, stale.body.problems], [409, ['A newer build of Bench was sent since build 2: it is build 3 now. Look at the newer build, then approve that one.']])
+
+  const second = (await server.call('elements_approve', { element: 'bench', build: 3 })).body.made
+  assert.equal(second.build, 3)
+  assert.deepEqual((await server.call('elements_approved', { element: 'bench' })).body.code, `${CODE}// longer still\n`)
+  const kept = (await server.database.query("select build, code from element_approvals where element = 'bench' order by seq")).rows
+  assert.deepEqual(kept, [{ build: 1, code: CODE }, { build: 3, code: `${CODE}// longer still\n` }], 'both approvals are kept')
+  const made = (await server.call('elements_made', {})).body.made.map(each => each.id)
+  assert.deepEqual(made, ['lamp', 'bench'], 'the one registered first first, each once')
+})
+
+test('an element not made yet has no approved build to show', async () => {
+  await server.call('elements_register', { name: 'Gate', says: 'A garden gate.' }, { as: AGENT })
+  const none = await server.call('elements_approved', { element: 'gate' }, { as: AGENT })
+  assert.deepEqual([none.status, none.body.problems], [404, ['The element Gate is not made yet: Bhargav approves a build of it on its page in the lab.']])
 })

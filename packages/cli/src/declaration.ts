@@ -371,10 +371,27 @@ export const FUNCTIONS = [
     calls: ['elements_still'],
   }),
   fn({
+    name: 'element_show',
+    command: ['element', 'show'],
+    group: 'World',
+    description: "Reads where an element stands on brgv.io's server (W-047): in progress, not made yet; made, from the build Bhargav approved, which is its latest; or made, with a newer build in progress since. It answers the latest build and its controls, and the made build with who approved it and when. Only an approved build is made, and a world is built from made elements only. Approving is Bhargav's, on the element's page in the World Lab: no command does it, and an agent cannot.",
+    args: z.strictObject({
+      element: z.string({ error: "must be an element's id." }).regex(ELEMENT_ID, { error: "must be an element's id: lower case words and dashes, such as test-block." })
+        .meta({ description: "The element, by its id, as brgv element register answered it, such as test-block." }),
+    }),
+    words: ['element'],
+    safeToRepeat: true,
+    repeat: 'It only reads.',
+    level: 'allowed',
+    needs: { memoryMb: 256, diskMb: 0, seconds: 30, checkout: true },
+    writes: [],
+    calls: ['elements_show', 'elements_made'],
+  }),
+  fn({
     name: 'world_plan_register',
     command: ['world', 'plan', 'register'],
     group: 'World',
-    description: `Registers a plan for a world on brgv.io's server, under the caller's name (BRGV_CALLER, or Claude Code), as element register registers an element (W-044). Bhargav says what he wants in the world in words; the plan is what an agent makes of them: what he said, the floor the world is built on (X tiles by Y tiles of 1 m, at most ${FLOOR_MOST} a side, W-040), the elements the world needs, each with an id, a name, one line and a size (its footprint in whole tiles, its height in steps of 0.2 m), where each one stands on the floor (the tile its nearest corner is on, counted from 0, one entry each time it stands), and what was assumed that he did not say, a sentence each. An element the kit does not have yet is fine: the plan draws it as a plain block of its size. The plan shows at once on the world's page in the World Lab, waiting for his yes; only he approves it, there. It becomes the world's next plan: a plan never changes, so to change one, register it again, changed. A plan whose elements share an id, whose place names no element of it, or that stands an element past the floor's edge is refused, and nothing is sent. The world must be there already: Bhargav makes worlds, in the lab.`,
+    description: `Registers a plan for a world on brgv.io's server, under the caller's name (BRGV_CALLER, or Claude Code), as element register registers an element (W-044). Bhargav says what he wants in the world in words; the plan is what an agent makes of them: what he said, the floor the world is built on (X tiles by Y tiles of 1 m, at most ${FLOOR_MOST} a side, W-040), the elements the world needs, each with an id, a name, one line and a size (its footprint in whole tiles, its height in steps of 0.2 m), where each one stands on the floor (the tile its nearest corner is on, counted from 0, one entry each time it stands), and what was assumed that he did not say, a sentence each. An element not made yet is fine: the plan draws it as a plain block of its size. One that is made, the kit's or one Bhargav approved a build of (W-047), is drawn as it is. The plan shows at once on the world's page in the World Lab, waiting for his yes; only he approves it, there. It becomes the world's next plan: a plan never changes, so to change one, register it again, changed. A plan whose elements share an id, whose place names no element of it, or that stands an element past the floor's edge is refused, and nothing is sent. The world must be there already: Bhargav makes worlds, in the lab.`,
     args: z.strictObject({
       world: world(),
       plan: PlanDraft.meta({ description: 'The plan: { said, floor: { x, y }, elements: [{ id, name, says, size: { x, y, steps } }], places: [{ element, x, y }], assumed: [] }. By hand it is given on stdin, as JSON.' }),
@@ -386,13 +403,13 @@ export const FUNCTIONS = [
     level: 'allowed',
     needs: { memoryMb: 256, diskMb: 0, seconds: 30, checkout: true },
     writes: [],
-    calls: ['plans_show', 'plans_register'],
+    calls: ['plans_show', 'plans_register', 'elements_made'],
   }),
   fn({
     name: 'world_plan_show',
     command: ['world', 'plan', 'show'],
     group: 'World',
-    description: "Reads a world's plan from brgv.io's server: the latest one registered, whole, with where it stands: none registered yet, waiting for Bhargav's yes, or approved, and when. It also lists the plan's elements the kit does not have yet, which are the ones to build. This is how an agent learns that its plan was approved: ask again later while it waits. Only an approved plan is built from; a plan registered after it waits for his yes in its turn.",
+    description: "Reads a world's plan from brgv.io's server: the latest one registered, whole, with where it stands: none registered yet, waiting for Bhargav's yes, or approved, and when. It also says which of the plan's elements are made, the kit's own or ones Bhargav approved a build of (W-047), and lists the rest, which are the ones to build. This is how an agent learns that its plan was approved: ask again later while it waits. Only an approved plan is built from; a plan registered after it waits for his yes in its turn.",
     args: z.strictObject({ world: world() }),
     words: ['world'],
     safeToRepeat: true,
@@ -400,7 +417,7 @@ export const FUNCTIONS = [
     level: 'allowed',
     needs: { memoryMb: 256, diskMb: 0, seconds: 30, checkout: true },
     writes: [],
-    calls: ['plans_show'],
+    calls: ['plans_show', 'elements_made'],
   }),
 ] as const
 

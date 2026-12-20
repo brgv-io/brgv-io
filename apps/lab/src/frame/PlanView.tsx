@@ -1,13 +1,15 @@
 /* A world's plan, live in the frame (W-042): the floor, every tile of it, and each element where the plan stands it.
-   An element the kit has is drawn as it is. One not built yet is a plain block of its size: see-through, with a
-   dashed outline, so it is never taken for the element itself. It is looked at as an element is, but from above only,
+   An element that is made is drawn as it is: the kit's own, or one Bhargav approved a build of (W-047), from that
+   build at its controls' starting values, standing in the middle of its footprint. One not made yet is a plain block
+   of its size: see-through, with a dashed outline, so it is never taken for the element itself. It is looked at as an element is, but from above only,
    since it stands on a floor. */
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { makeMany, type Drawn, type Scene3D } from '@brgv/loom'
 import { colourOf } from '@brgv/thread'
 import type { PlanDraft } from '@brgv/api/plans'
 import { KIT_TILE } from '@brgv/motifs'
 import { kitElement } from '../kit/index.ts'
+import { drawMade, madeBuildOf, useMade, type MadeBuild } from '../kit/made.ts'
 import { saidOf, standingOf, tilesOf, type Standing } from '../plans/plan.ts'
 import { ElementView } from './ElementView.tsx'
 
@@ -57,12 +59,33 @@ function blocks(scene: Scene3D, standing: Standing): Drawn {
   }
 }
 
-/** Draws the whole plan: the floor, then what stands on it. */
-export function drawPlan(scene: Scene3D, plan: PlanDraft): Drawn {
+/** A made element's approved build, drawn once where each time it stands. */
+function approvedAt(scene: Scene3D, build: MadeBuild, standing: Standing): Drawn {
+  const each = standing.at.map(at => {
+    const drawn = drawMade(build)(scene)
+    drawn.object.position.set(at.x, at.y, at.z)
+    return drawn
+  })
+  const object = new scene.three.Group()
+  object.name = standing.id
+  for (const drawn of each) object.add(drawn.object)
+  return {
+    object,
+    dispose() {
+      object.removeFromParent()
+      for (const drawn of each) drawn.dispose()
+    },
+  }
+}
+
+/** Draws the whole plan: the floor, then what stands on it. `made` holds the approved builds of the made elements it
+ * names; one not loaded is drawn as a plain block. */
+export function drawPlan(scene: Scene3D, plan: PlanDraft, made: ReadonlyMap<string, MadeBuild> = new Map()): Drawn {
   const parts: Drawn[] = [makeMany(scene, KIT_TILE, tilesOf(plan.floor), colourOf)]
-  for (const standing of standingOf(plan)) {
-    const made = standing.have ? kitElement(standing.id) : undefined
-    parts.push(made ? makeMany(scene, made, standing.at, colourOf) : blocks(scene, standing))
+  for (const standing of standingOf(plan, made)) {
+    const kit = standing.have ? kitElement(standing.id) : undefined
+    const approved = made.get(standing.id)
+    parts.push(kit ? makeMany(scene, kit, standing.at, colourOf) : approved ? approvedAt(scene, approved, standing) : blocks(scene, standing))
   }
   const object = new scene.three.Group()
   object.name = 'plan'
@@ -76,7 +99,24 @@ export function drawPlan(scene: Scene3D, plan: PlanDraft): Drawn {
   }
 }
 
+/** The approved builds of the made elements a plan names, loaded: empty until they are. */
+function useMadeBuilds(plan: PlanDraft): ReadonlyMap<string, MadeBuild> {
+  const { made } = useMade()
+  const named = plan.elements.flatMap(each => made.get(each.id) ?? [])
+  const key = named.map(each => `${each.id}@${each.build}`).join(' ')
+  const [builds, setBuilds] = useState<ReadonlyMap<string, MadeBuild>>(new Map())
+  useEffect(() => {
+    let gone = false
+    void Promise.all(named.map(madeBuildOf)).then(got => {
+      if (!gone) setBuilds(new Map(got.flatMap(build => (build ? [[build.made.id, build] as const] : []))))
+    })
+    return () => void (gone = true)
+  }, [key])
+  return builds
+}
+
 export function PlanView({ plan, name }: { plan: PlanDraft; name: string }) {
-  const draw = useMemo(() => (scene: Scene3D) => drawPlan(scene, plan), [plan])
-  return <ElementView label={`The plan of ${name}: ${saidOf(plan)}`} draw={draw} floor />
+  const made = useMadeBuilds(plan)
+  const draw = useMemo(() => (scene: Scene3D) => drawPlan(scene, plan, made), [plan, made])
+  return <ElementView label={`The plan of ${name}: ${saidOf(plan, made)}`} draw={draw} floor />
 }

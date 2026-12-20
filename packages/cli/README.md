@@ -52,6 +52,7 @@ pnpm brgv world ship dunes 1                      # open the pull request that s
 pnpm brgv element register "Step" "A block one tile wide that things can stand on."   # its card shows in the lab
 pnpm brgv element push step                       # send its file; its page in the lab draws it again
 pnpm brgv element still step                      # the server draws what was sent; the PNG is saved here
+pnpm brgv element show step                       # in progress, or made from the build Bhargav approved
 pnpm brgv world plan register avenue < plan.json  # the plan shows on the world's page, for Bhargav's yes
 pnpm brgv world plan show avenue                  # the world's plan, and whether he approved it
 ```
@@ -163,6 +164,11 @@ moment it is registered, and its page draws it again each time the agent sends i
    Bhargav can save a set of control values and a look under a name on the element's page; to see one of those saved
    versions, give its id: `pnpm brgv element still step --saved wide-floor`.
 5. **Repeat** until it is right. Every push replaces the last; the server keeps only the latest.
+6. **He approves it.** When the build is right, Bhargav approves it on its page, and it is made (W-047): that build's
+   code and controls are kept as the made element, and the gallery shows it as made. `pnpm brgv element show <id>`
+   says where it stands. Approving is his alone: no command does it, the server refuses it to an agent, and `brgv`
+   refuses to call as him. A build pushed after it is in progress, and the made build stays, until he approves the
+   newer one.
 
 **The file gives the shape, and each part's colour; the family gives the look** (W-039). Every element's page has the
 family controls by itself, above the element's own: Grainy storybook (`storybook`, with `grain` and `edge`), Soft and
@@ -182,7 +188,8 @@ that worked. The still is drawn by the server's own drawing page, with the code 
 the front left and above, as the page first shows it. That page holds nothing and may fetch from no one. A still is
 not kept on the server.
 
-Nothing here makes an element in progress a made one, checks it against the kit's rules, or lets a world place it.
+Nothing here checks an element against the kit's rules. A world plan draws a made element as it is, and one not
+made yet as a plain block of its size.
 The settings are the world commands' (`BRGV_CALLER`, `BRGV_SERVER`).
 
 ## Plan commands
