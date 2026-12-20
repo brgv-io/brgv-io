@@ -13,6 +13,9 @@ export default defineConfig({
   // control center loads them from disk, so their size costs little.
   build: { target: 'es2022', chunkSizeWarningLimit: 1024 },
   worker: { format: 'es' },
+  // three's addons, such as the OrbitControls the 3D views move by (loom's `controlView`), import plain `three`. The
+  // views draw with `three/webgpu`, which holds all of it, so plain `three` is that too: one copy of three, not two.
+  resolve: { alias: [{ find: /^three$/, replacement: 'three/webgpu' }] },
   server: { port: 3200, strictPort: true },
   clearScreen: false,
 })
