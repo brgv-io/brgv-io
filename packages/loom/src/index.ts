@@ -21,7 +21,7 @@ export { SAND, SAND_BESIDE_MOST, SAND_CLEAR, SAND_CRESTS, SAND_STAND, SAND_SURFA
 export { eased, smoothed, windowBefore, windowed, type Held } from './smooth.ts'
 export { cellAt, cellDistance, onLine, segmentCount, segmentLength, unknownSkin, type Cell, type Segments, type Skin } from './skin.ts'
 export type { ColourOf, Point, Scene3D, Size, Xyz } from './space.ts'
-export { BLOOM, FIELD_OF_VIEW, MAX_PIXEL_RATIO, canvasSize, openStage, verticalFov, type Stage } from './stage.ts'
+export { BLOOM, FIELD_OF_VIEW, MAX_PIXEL_RATIO, canvasSize, openStage, verticalFov, type Room, type Stage, type View, type ViewControls } from './stage.ts'
 export { RIDE, SETTLE, cameraLean, glideTo, rideAt, rideLength, type Ride, type Shot } from './ride.ts'
 export { MAX_SAG, MIN_RING, SPHERE_SIDE, capReach, flatTile, onFlat, onSphere, sphereBatches, sphereCap, sphereCell, sphereFrame, sphereGrid, sphereNormal, sphereOverview, sphereRide, sphereRoll, sphereTileAt, sphereTileDistance, sphereTileShape, turned, UNTURNED, type FlatTile, type SphereBatch, type SphereCap, type SphereCell, type SphereGrid, type SphereRing, type SphereShot, type SphereTileShape, type Stand, type Turn } from './sphere.ts'
 export { MAX_COLUMN_GAP, MAX_ROW_ROLL, MAX_ROW_TURN, leaned, ribbon, rowsOf, surfaceAlong, type Along, type MeshData, type RibbonData, type RibbonOptions, type SurfaceSize } from './surface.ts'

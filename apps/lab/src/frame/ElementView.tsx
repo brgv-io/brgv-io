@@ -2,25 +2,32 @@
    `makeElement` for one of the kit's, or an element in progress's own code. It is dressed in the family given (W-039),
    which is put on and taken off without drawing the element again. With no family given it is shown as drawn, which
    is how a world's plan is shown (`PlanView`). When drawing fails, the frame keeps the
-   last picture that worked and says why. How it is looked at is the frame's: the camera frames whatever is drawn,
-   dragging turns it round the element and tilts it over or under, the arrow keys do the same, and Home or a double
-   click goes back to the view from the front left, above. */
+   last picture that worked and says why. How it is looked at is the frame's: the camera frames whatever is drawn, from
+   the front left, above, and moves as in 3D tools (the stage's `control`): held and dragged it turns round the element
+   and tilts over or under it, the wheel or a pinch goes nearer, a right drag or a two-finger drag slides it, the arrow
+   keys turn it, and Home or a double click goes back. A plan stands on a floor, so it is never seen from under. */
 import { useEffect, useRef, useState } from 'react'
-import { FIELD_OF_VIEW, LIGHT, MAX_TILT, THREE_QUARTER, dress, light, openStage, type Angle, type Dressed, type Drawn, type FamilyLook, type Scene3D, type Stage } from '@brgv/loom'
+import { FIELD_OF_VIEW, LIGHT, MAX_TILT, THREE_QUARTER, dress, light, openStage, type Dressed, type Drawn, type FamilyLook, type Room, type Scene3D, type Stage, type View, type ViewControls } from '@brgv/loom'
 import { colourOf } from '@brgv/thread'
 import { held } from '../kit/code.ts'
 import { NOTHING, boundsOf, viewOf, type Bounds } from './bounds.ts'
 
-/** Radians turned per pixel dragged, and per arrow key press. */
-const DRAG = 0.008
-const KEY_STEP = Math.PI / 24
+/** How near the camera may go, as a share of the radius of the ball round what is drawn: never inside it. How far,
+ * as a share of the starting distance: never so far it is lost. The least tilt over a floor, in radians. */
+const NEAREST = 1.05
+const FURTHEST = 4
+const OVER_FLOOR = 0.03
 
-const KEYS: Record<string, (a: Angle) => Angle> = {
-  ArrowLeft: a => ({ ...a, turn: a.turn - KEY_STEP }),
-  ArrowRight: a => ({ ...a, turn: a.turn + KEY_STEP }),
-  ArrowUp: a => ({ ...a, tilt: a.tilt + KEY_STEP }),
-  ArrowDown: a => ({ ...a, tilt: a.tilt - KEY_STEP }),
-  Home: () => THREE_QUARTER,
+/** Where the camera starts for what fills `bounds`, and what it may do. What it looks at stays inside the box. */
+function framing(bounds: Bounds, floor: boolean): { view: View; room: Room } {
+  const view = viewOf(bounds, FIELD_OF_VIEW, THREE_QUARTER)
+  const { min, max } = bounds
+  const radius = Math.hypot(max.x - min.x, max.y - min.y, max.z - min.z) / 2
+  const away = Math.hypot(view.from.x - view.at.x, view.from.y - view.at.y, view.from.z - view.at.z)
+  return {
+    view,
+    room: { nearest: Math.max(radius * NEAREST, 0.01), furthest: away * FURTHEST, lowest: floor ? OVER_FLOOR : -MAX_TILT, highest: MAX_TILT, slide: bounds, ...(floor ? { ground: () => min.z + radius * 0.02 } : {}) },
+  }
 }
 
 type Props = {
@@ -32,14 +39,16 @@ type Props = {
   look?: FamilyLook
   /** Told after each drawing: null when it worked, or why it did not. The last picture that worked stays. */
   onDrawn?: (problem: string | null) => void
+  /** Whether what is drawn stands on a floor, as a plan does: then it is never seen from under. */
+  floor?: boolean
 }
 
-export function ElementView({ label, draw, look: worn, onDrawn }: Props) {
+export function ElementView({ label, draw, look: worn, onDrawn, floor = false }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const [stage, setStage] = useState<Stage | null>(null)
   const [failed, setFailed] = useState(false)
-  const angle = useRef<Angle>(THREE_QUARTER)
-  const drag = useRef<{ x: number; y: number; from: Angle } | null>(null)
+  const controls = useRef<ViewControls | null>(null)
+  const framed = useRef(false)
   const shown = useRef<{ drawn: Drawn; bounds: Bounds } | null>(null)
   const dressed = useRef<Dressed | null>(null)
   const wearing = useRef(worn)
@@ -55,11 +64,13 @@ export function ElementView({ label, draw, look: worn, onDrawn }: Props) {
     box.append(canvas)
     let unmounted = false
     let opened: Stage | null = null
-    openStage(canvas, { background: colourOf('world-ground') })
+    openStage(canvas, { background: colourOf('world-ground'), controls: true })
       .then(s => {
         if (unmounted) return s.close()
         opened = s
         box.dataset.backend = s.backend
+        const start = framing(NOTHING, floor)
+        controls.current = s.control(box, start.view, start.room)
         setStage(s)
       })
       .catch((error: unknown) => {
@@ -68,15 +79,23 @@ export function ElementView({ label, draw, look: worn, onDrawn }: Props) {
       })
     return () => {
       unmounted = true
+      controls.current?.dispose()
+      controls.current = null
+      framed.current = false
       opened?.close()
       canvas.remove()
       delete box.dataset.backend
     }
   }, [])
 
-  const look = (on: Stage) => {
-    const view = viewOf(shown.current?.bounds ?? NOTHING, FIELD_OF_VIEW, angle.current)
-    on.look(view.from, view.at)
+  // The first drawing is framed from the start; one drawn again keeps the side it is seen from, and how near.
+  const look = () => {
+    const c = controls.current
+    if (!c) return
+    const { view, room } = framing(shown.current?.bounds ?? NOTHING, floor)
+    if (framed.current) c.refit(view, room)
+    else c.home(view, room)
+    framed.current = shown.current !== null
   }
 
   // Some light reaches faces turned from the sun, so the underside shows when the view tilts under. What is shown is
@@ -105,7 +124,7 @@ export function ElementView({ label, draw, look: worn, onDrawn }: Props) {
         was.drawn.object.removeFromParent()
       }
       if (next) stage.scene.add(next.drawn.object)
-      look(stage)
+      look()
     }
     if (!draw) return put(null)
     let drawn: Drawn
@@ -134,37 +153,15 @@ export function ElementView({ label, draw, look: worn, onDrawn }: Props) {
     stage.render()
   }, [stage, worn])
 
-  const turnTo = (next: Angle) => {
-    angle.current = { turn: next.turn, tilt: Math.max(-MAX_TILT, Math.min(MAX_TILT, next.tilt)) }
-    if (stage) look(stage)
-  }
-
   return (
     <>
       <div
         ref={host}
         role="img"
-        aria-label={`${label}. Drag or use the arrow keys to see it from any side; Home goes back.`}
+        aria-label={`${label}. Drag or use the arrow keys to see it from any side, scroll or pinch to go nearer, right-drag or two fingers to slide it; Home or a double click goes back.`}
         hidden={failed}
         tabIndex={0}
         className="absolute inset-0 cursor-grab touch-none outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing"
-        onPointerDown={event => {
-          event.currentTarget.setPointerCapture(event.pointerId)
-          drag.current = { x: event.clientX, y: event.clientY, from: angle.current }
-        }}
-        onPointerMove={event => {
-          const from = drag.current
-          if (from) turnTo({ turn: from.from.turn - (event.clientX - from.x) * DRAG, tilt: from.from.tilt + (event.clientY - from.y) * DRAG })
-        }}
-        onPointerUp={() => void (drag.current = null)}
-        onPointerCancel={() => void (drag.current = null)}
-        onDoubleClick={() => turnTo(THREE_QUARTER)}
-        onKeyDown={event => {
-          const move = KEYS[event.key]
-          if (!move) return
-          event.preventDefault()
-          turnTo(move(angle.current))
-        }}
       />
       {failed && <p className="absolute inset-0 grid place-items-center p-4 text-center type-body text-foreground">3D can’t run in this browser.</p>}
     </>

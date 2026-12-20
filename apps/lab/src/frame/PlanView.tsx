@@ -1,7 +1,7 @@
 /* A world's plan, live in the frame (W-042): the floor, every tile of it, and each element where the plan stands it.
    An element the kit has is drawn as it is. One not built yet is a plain block of its size: see-through, with a
-   dashed outline, so it is never taken for the element itself. It is looked at as an element is: dragged round, and
-   back with Home or a double click. */
+   dashed outline, so it is never taken for the element itself. It is looked at as an element is, but from above only,
+   since it stands on a floor. */
 import { useMemo } from 'react'
 import { makeMany, type Drawn, type Scene3D } from '@brgv/loom'
 import { colourOf } from '@brgv/thread'
@@ -78,5 +78,5 @@ export function drawPlan(scene: Scene3D, plan: PlanDraft): Drawn {
 
 export function PlanView({ plan, name }: { plan: PlanDraft; name: string }) {
   const draw = useMemo(() => (scene: Scene3D) => drawPlan(scene, plan), [plan])
-  return <ElementView label={`The plan of ${name}: ${saidOf(plan)}`} draw={draw} />
+  return <ElementView label={`The plan of ${name}: ${saidOf(plan)}`} draw={draw} floor />
 }
