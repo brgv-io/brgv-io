@@ -1,6 +1,6 @@
 /** `brgv`: a value from the approved brand kit. `interim`: a neutral stand-in for a role the brand kit has no value
- * for yet; it goes once the kit gives one. */
-export type Source = 'brgv' | 'interim'
+ * for yet; it goes once the kit gives one. `element`: a colour of the element palette, for 3D elements only (W-046). */
+export type Source = 'brgv' | 'interim' | 'element'
 
 export interface Colour {
   /** A CSS colour, written as its source writes it. */
@@ -8,10 +8,13 @@ export interface Colour {
   readonly source: Source
   /** The approved brand token this value comes from. */
   readonly brand?: string
+  /** For an element palette colour: what it usually paints. A hint for whoever builds an element, not a rule. */
+  readonly usually?: string
 }
 
 const brgv = (value: string, brand: string): Colour => ({ value, source: 'brgv', brand })
 const interim = (value: string): Colour => ({ value, source: 'interim' })
+const element = (value: string, usually: string): Colour => ({ value, source: 'element', usually })
 
 const ground = brgv('#000000', 'ground')
 const raised = brgv('#141414', 'raised')
@@ -82,6 +85,22 @@ const tileSwatches = {
   'tile-violet': brgv('#dea2fd', 'violet'),
 } as const satisfies Record<string, Colour>
 
+/** The element palette (W-045, W-046): the colours a 3D element's parts may be given, measured from the inspirations
+ * of the grainy storybook look. For elements only: the brand's own colours stay as they are, and the interface never
+ * uses these. Named by colour, one colour each: an element's family makes its shade and light from it. */
+const elementPalette = {
+  'element-olive': element('#749237', 'leaves, bushes, hedges'),
+  'element-light-green': element('#98b960', 'grass, hills, moss'),
+  'element-brown': element('#8f613d', 'trunks, wood, soil'),
+  'element-sand': element('#ccb66c', 'paths, sand, straw'),
+  'element-cream': element('#d0cab4', 'walls, paper, clouds'),
+  'element-grey': element('#98969c', 'stone, rock, metal'),
+  'element-teal': element('#5fa3b8', 'water, glass'),
+  'element-sky-blue': element('#76b8d2', 'sky, ice'),
+  'element-orange': element('#e48d07', 'roofs, fruit, lamps'),
+  'element-pink': element('#e2a0a7', 'blossom, flowers'),
+} as const satisfies Record<string, Colour>
+
 /** The roles of the 3D world, named by their job, then the tile's swatches. */
 const world = {
   'world-ground': ground,
@@ -91,11 +110,15 @@ const world = {
 /** The swatches a tile may be, by role name. */
 export const TILE_SWATCHES = Object.keys(tileSwatches) as readonly (keyof typeof tileSwatches)[]
 
-/** Every colour, dark only: the interface roles, then the brand's own, then the roles of the 3D world. */
-export const colours = { ...interfaceRoles, ...brandColours, ...world }
+/** The element palette's colours, by role name: what an element may offer as a colour pick. */
+export const ELEMENT_COLOURS = Object.keys(elementPalette) as readonly (keyof typeof elementPalette)[]
 
-/** The colours in their three groups, by heading. */
-export const colourGroups = { Interface: interfaceRoles, Brand: brandColours, '3D world': world } as const
+/** Every colour, dark only: the interface roles, then the brand's own, then the roles of the 3D world, then the element
+ * palette. */
+export const colours = { ...interfaceRoles, ...brandColours, ...world, ...elementPalette }
+
+/** The colours in their four groups, by heading. */
+export const colourGroups = { Interface: interfaceRoles, Brand: brandColours, '3D world': world, Elements: elementPalette } as const
 
 export type ColourRole = keyof typeof colours
 

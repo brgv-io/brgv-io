@@ -16,6 +16,7 @@ What swatch lists, at `/thread/<item id>`: a section for each kind of item (what
 | `colour` › Interface | The roles the components read. |
 | `colour` › Brand | The brand kit’s own colours, by name. |
 | `colour` › 3D world | The roles of the 3D world, named by their job. |
+| `colour` › Elements | The element palette: the colours only 3D elements may use, named by colour. |
 | `type` | The type styles, one for each use, from hero headlines to labels. |
 | `motion` | How long things take, how they ease and how far they travel; the components that apply them are under component, Motion. |
 | `component` | The parts pages are built from, each with its demo, its docs and its choices as controls. |
@@ -74,7 +75,7 @@ in `@brgv/item` (`packages/item`), whose README describes them. thread fills the
 
 Grouped as the viewer lists them: **Interface**, the roles the components read; **Brand**, the brand kit's own colours by name; **3D world**, the roles of the 3D world, named by their job. The tile is black on black and shows only by its edge.
 
-Source: **brgv** is a value from the approved brand kit (the brand token it comes from is named); **interim** is a neutral stand-in where the brand kit has no value yet. The last column is what `colourOf` gives the 3D engine.
+Source: **brgv** is a value from the approved brand kit (the brand token it comes from is named); **interim** is a neutral stand-in where the brand kit has no value yet; **element** is a colour of the element palette (world lab W-046), for 3D elements only: pages get no CSS variable or Tailwind colour for it. The last column is what `colourOf` gives the 3D engine.
 
 <!-- colours: made from tokens.ts by `pnpm --filter @brgv/thread build`; do not edit by hand -->
 
@@ -141,6 +142,21 @@ Source: **brgv** is a value from the approved brand kit (the brand token it come
 | `tile-red` | `#ff3b1f` | brgv | `red` | `#ff3b1f` |
 | `tile-green` | `#4df590` | brgv | `green` | `#4df590` |
 | `tile-violet` | `#dea2fd` | brgv | `violet` | `#dea2fd` |
+
+### Elements
+
+| Name | Value | Source | Brand token | colourOf |
+|---|---|---|---|---|
+| `element-olive` | `#749237` | element |  | `#749237` |
+| `element-light-green` | `#98b960` | element |  | `#98b960` |
+| `element-brown` | `#8f613d` | element |  | `#8f613d` |
+| `element-sand` | `#ccb66c` | element |  | `#ccb66c` |
+| `element-cream` | `#d0cab4` | element |  | `#d0cab4` |
+| `element-grey` | `#98969c` | element |  | `#98969c` |
+| `element-teal` | `#5fa3b8` | element |  | `#5fa3b8` |
+| `element-sky-blue` | `#76b8d2` | element |  | `#76b8d2` |
+| `element-orange` | `#e48d07` | element |  | `#e48d07` |
+| `element-pink` | `#e2a0a7` | element |  | `#e2a0a7` |
 
 <!-- /colours -->
 

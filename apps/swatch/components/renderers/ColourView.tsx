@@ -1,7 +1,7 @@
 import { ScrollArea } from '@brgv/thread/ui/scroll-area'
 import { FILL } from '@/lib/scroll'
 
-type Colour = { value: string; source: string; brand?: string; colourOf: string }
+type Colour = { value: string; source: string; brand?: string; usually?: string; colourOf: string }
 
 export function ColourView({ data }: { data: unknown }) {
   const c = data as Colour
@@ -9,6 +9,7 @@ export function ColourView({ data }: { data: unknown }) {
     ['Value', c.value],
     ['Source', c.brand ? `${c.source}: ${c.brand}` : c.source],
     ['For the engine', c.colourOf],
+    ...(c.usually ? [['Usually paints', c.usually]] : []),
   ]
   return (
     <ScrollArea className={`h-full ${FILL}`}>

@@ -10,7 +10,7 @@ const colours: Item[] = Object.entries(colourGroups).flatMap(([group, roles]) =>
     name: role,
     kind: 'colour',
     group,
-    says: c.source === 'brgv' ? `The brand kit's ${c.brand}.` : 'Interim: the brand kit has no value for it yet.',
+    says: c.source === 'brgv' ? `The brand kit's ${c.brand}.` : c.source === 'element' ? `For 3D elements only; usually ${c.usually}.` : 'Interim: the brand kit has no value for it yet.',
     data: { role, ...c, colourOf: colourOf(role) },
     controls: NO_CONTROLS,
   })),
