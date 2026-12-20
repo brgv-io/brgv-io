@@ -168,6 +168,19 @@ export function textOf(answer: Answer, name?: string): string {
         ...(said.length ? ['  Said while it drew:', ...said.map(line => `    ${line}`)] : ['  No errors or warnings while it drew.']),
       ].join('\n')
     }
+    case 'element_show': {
+      const element = a.element as { id: string; name: string; says: string; build: number }
+      const made = a.made as { build: number; approvedBy: string; approvedAt: string } | null
+      const controls = a.controls as readonly string[]
+      return [
+        `${element.name} (${element.id}): "${element.says}"`,
+        `  Latest build: ${element.build}${element.build ? `, ${controls.length ? `with the controls ${controls.join(', ')}` : 'with no controls'}` : ', no code sent yet'}.`,
+        made
+          ? `  Made: build ${made.build}, approved by ${made.approvedBy} at ${made.approvedAt}.${made.build === element.build ? '' : ` Build ${element.build} is newer, and in progress until he approves it.`}`
+          : "  Not made yet: it is in progress until Bhargav approves a build of it, on its page.",
+        `Its page in the control center: ${a.page}.`,
+      ].join('\n')
+    }
     case 'world_plan_register':
     case 'world_plan_show': {
       const plan = a.plan as { number: number; floor: { x: number; y: number }; elements: readonly { id: string; name: string }[]; places: readonly unknown[]; registeredBy: string; approvedAt: string | null } | null
@@ -176,7 +189,8 @@ export function textOf(answer: Answer, name?: string): string {
       const first = name === 'world_plan_show' ? `Plan ${plan.number} of ${a.world}, registered by ${plan.registeredBy}:` : a.changed ? `Registered plan ${plan.number} of ${a.world} on brgv.io's server:` : `This is already plan ${plan.number} of ${a.world}, the world's latest; nothing was registered:`
       return [
         `${first} a floor of ${plan.floor.x} × ${plan.floor.y} tiles, ${plan.elements.length} ${plan.elements.length === 1 ? 'element' : 'elements'} standing ${plan.places.length} ${plan.places.length === 1 ? 'time' : 'times'}.`,
-        build.length ? `  To build: ${build.join(', ')}. The plan draws each as a plain block of its size.` : '  The kit has every element it names.',
+        ...((a.made as readonly { id: string; from: string }[]).length ? [`  Made: ${(a.made as readonly { id: string; from: string }[]).map(each => `${each.id} (${each.from})`).join(', ')}.`] : []),
+        build.length ? `  To build: ${build.join(', ')}. The plan draws each as a plain block of its size.` : '  Every element it names is made.',
         plan.approvedAt ? `  Bhargav approved it at ${plan.approvedAt}.` : "  It waits for Bhargav's yes, which he gives on the world's page.",
         `Its page in the control center: ${a.page}.`,
       ].join('\n')

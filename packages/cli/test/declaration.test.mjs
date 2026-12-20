@@ -13,7 +13,7 @@ test('the declaration lists its functions, with their arguments as JSON Schema, 
   const d = declaration()
   assert.equal(d.garden, 'brgv')
   assert.deepEqual(d.events, [])
-  assert.deepEqual(d.functions.map(f => f.command.join(' ')), ['item list', 'item show', 'item choices', 'demo write', 'check', 'world open', 'world set', 'world still', 'world round save', 'world ship', 'element register', 'element push', 'element still', 'world plan register', 'world plan show'])
+  assert.deepEqual(d.functions.map(f => f.command.join(' ')), ['item list', 'item show', 'item choices', 'demo write', 'check', 'world open', 'world set', 'world still', 'world round save', 'world ship', 'element register', 'element push', 'element still', 'element show', 'world plan register', 'world plan show'])
   for (const f of d.functions) {
     assert.match(f.name, /^[a-zA-Z0-9_-]{1,64}$/, `${f.name} is a name every model provider takes`)
     assert.equal(f.name, f.command.join('_'))
@@ -69,6 +69,7 @@ test('a function writes only the files it says it writes, and says which functio
     element_register: ['.brgv/elements/<id>.ts'],
     element_push: [],
     element_still: ['.brgv/stills/element-<element>-build-<build>-<picture>.png'],
+    element_show: [],
     world_plan_register: [],
     world_plan_show: [],
   })
@@ -83,8 +84,9 @@ test('a function writes only the files it says it writes, and says which functio
     element_register: ['elements_register'],
     element_push: ['elements_push'],
     element_still: ['elements_still'],
-    world_plan_register: ['plans_show', 'plans_register'],
-    world_plan_show: ['plans_show'],
+    element_show: ['elements_show', 'elements_made'],
+    world_plan_register: ['plans_show', 'plans_register', 'elements_made'],
+    world_plan_show: ['plans_show', 'elements_made'],
   })
   for (const name of Object.values(calls).flat()) assert.ok(functionNamed(name)?.callers.includes('agent'), `${name} is on the server's menu, and an agent may call it (W-031)`)
 })

@@ -2,20 +2,29 @@
    controls every element has (W-039), its own controls, and the frame, which draws the element as built so far. The page follows the agent: each time it sends the
    element's code, the controls and the frame are made again from it. The page keeps one set of values, which the
    controls show and the frame draws from. Code that cannot be loaded or drawn is said, and the last build that drew
-   stays, with its own controls. */
-import { useCallback, useMemo, useState } from 'react'
+   stays, with its own controls.
+
+   Under its name, where it stands (W-047): not made yet, or made from the build Bhargav approved. Approve build N is
+   his yes to the build the frame draws, which makes it the made element; it is there while the latest build drew and
+   is not the made one. */
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { ElementInProgress as Element, ElementMade } from '@brgv/api/elements'
 import type { Scene3D } from '@brgv/loom'
 import { colourOf } from '@brgv/thread'
 import { Alert, AlertDescription, AlertTitle } from '@brgv/thread/ui/alert'
 import { Badge } from '@brgv/thread/ui/badge'
+import { Button } from '@brgv/thread/ui/button'
 import { Controls } from '@brgv/thread/ui/controls'
 import { Skeleton } from '@brgv/thread/ui/skeleton'
+import { Spinner } from '@brgv/thread/ui/spinner'
 import { Workbench } from '@brgv/thread/ui/workbench'
 import { ElementView } from '../frame/ElementView.tsx'
 import { Frame } from '../frame/Frame.tsx'
 import { fieldsOf, valuesFor, type Values } from '../kit/controls.ts'
 import { useFamily } from '../kit/family.ts'
 import { useBuilding, type Build, type Building } from '../kit/in-progress.ts'
+import { approveBuild, useMade } from '../kit/made.ts'
+import { whenOf } from '../when.ts'
 import { ElementCrumbs, NoElement } from './ElementPage.tsx'
 import { FamilyControls } from './FamilyControls.tsx'
 import { SavedVersions } from './SavedVersions.tsx'
@@ -57,16 +66,21 @@ function Shown({ building }: { building: Extract<Building, { state: 'shown' }> }
   // Only the newest build's failure is said: one a newer build has replaced is over.
   const problem = building.problem ?? (failed?.build === build ? failed.problem : null)
   const stale = problem !== null && using !== null && using.number !== element.build
+  const { made: allMade, put } = useMade()
+  const made = allMade.get(element.id)
+  // He approves only the latest build, and only once the frame has drawn it.
+  const drewLatest = problem === null && using !== null && using.number === element.build && good === using
 
   const column = (
     <>
       <header>
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="type-heading wrap-anywhere">{element.name}</h1>
-          <Badge variant="secondary">In progress</Badge>
+          {made ? <Badge tone="green">Made</Badge> : <Badge variant="secondary">In progress</Badge>}
         </div>
         <p className="type-body wrap-anywhere text-muted-foreground">{element.says}</p>
       </header>
+      <Approval element={element} made={made} drewLatest={drewLatest} onMade={put} />
       {problem !== null && (
         <Alert variant="destructive">
           <AlertTitle>{building.problem !== null ? 'The newest code can’t be loaded' : 'The newest code can’t be drawn'}</AlertTitle>
@@ -105,5 +119,49 @@ function Shown({ building }: { building: Extract<Building, { state: 'shown' }> }
         {!using && <p className="pointer-events-none absolute inset-0 grid place-items-center p-4 text-center type-body text-foreground">Nothing drawn yet.</p>}
       </Frame>
     </Workbench>
+  )
+}
+
+/** Where the element stands, and his yes to its latest build: not made yet; made from the latest build; or made from
+ * an older one, with the latest in progress. */
+function Approval({ element, made, drewLatest, onMade }: { element: Element; made: ElementMade | undefined; drewLatest: boolean; onMade: (made: ElementMade) => void }) {
+  const [busy, setBusy] = useState(false)
+  const [problems, setProblems] = useState<readonly string[] | null>(null)
+  // What was wrong with a yes is about the build it was given to: a newer build starts clean.
+  useEffect(() => setProblems(null), [element.build])
+  const current = made !== undefined && made.build === element.build
+  const yes = async () => {
+    setBusy(true)
+    const answer = await approveBuild(element.id, element.build)
+    setBusy(false)
+    if (!answer.ok) return setProblems(answer.problems)
+    setProblems(null)
+    onMade(answer.made)
+  }
+
+  return (
+    <section aria-labelledby="element-made" className="flex flex-col gap-3">
+      <h2 id="element-made" className="type-label text-muted-foreground uppercase">Made</h2>
+      <p role="status" className="type-body wrap-anywhere">
+        {made
+          ? `Made from build ${made.build}, which you approved ${whenOf(made.approvedAt)}.${current ? '' : ` Build ${element.build} is newer, and in progress until you approve it.`}`
+          : element.build === 0
+            ? 'Not made yet. Nothing is built yet to approve.'
+            : 'Not made yet. Approving keeps the build the frame draws as the made element, for worlds to be built from.'}
+      </p>
+      {problems && (
+        <Alert variant="destructive">
+          <AlertTitle>The build wasn’t approved</AlertTitle>
+          <AlertDescription className="wrap-anywhere">{problems.join(' ')}</AlertDescription>
+        </Alert>
+      )}
+      {!current && element.build > 0 && (
+        <Button className="self-start" disabled={busy || !drewLatest} onClick={() => void yes()}>
+          {busy && <Spinner data-icon="inline-start" />}
+          {busy ? 'Approving…' : `Approve build ${element.build}`}
+        </Button>
+      )}
+      {!current && element.build > 0 && !drewLatest && !busy && <p className="type-caption text-muted-foreground">{`Build ${element.build} can be approved once the frame has drawn it.`}</p>}
+    </section>
   )
 }

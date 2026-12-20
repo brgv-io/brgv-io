@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { CALLER_HEADER, functionNamed, routeOf } from '@brgv/api'
 import { elementIdFrom, valuesOf } from '@brgv/api/elements'
 import { prepare, starter, typeProblems } from '../src/commands/element.ts'
+import { textOf } from '../src/text.ts'
 
 const MAIN = fileURLToPath(new URL('../src/main.ts', import.meta.url))
 const WHEN = '2026-12-16T09:00:00.000Z'
@@ -23,7 +24,7 @@ const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a
 /** brgv.io's server, standing in: elements_register, elements_push and elements_still, with what each was sent. A
  * still "draws" the same picture each time, says what `said` holds, and refuses code that holds the word broken. */
 function standIn() {
-  const s = { elements: new Map(), sent: [], callers: [], said: [] }
+  const s = { elements: new Map(), made: [], sent: [], callers: [], said: [] }
   const card = ({ code, controls, ...element }) => element
   const answers = {
     elements_register: ({ name, says }, caller) => {
@@ -39,6 +40,12 @@ function standIn() {
       if (there.code !== code || JSON.stringify(there.controls) !== JSON.stringify(controls)) Object.assign(there, { code, controls, build: there.build + 1 })
       return { ok: true, element: card(there) }
     },
+    elements_show: ({ element }) => {
+      const there = s.elements.get(element)
+      if (!there) return [404, { ok: false, problems: [`No element in progress has the id ${element}: elements_list lists them.`] }]
+      return { ok: true, element: card(there), code: there.code, controls: there.controls }
+    },
+    elements_made: () => ({ ok: true, made: s.made }),
     elements_still: ({ element, values, look }) => {
       const there = s.elements.get(element)
       if (!there) return [404, { ok: false, problems: [`No element in progress has the id ${element}: elements_list lists them.`] }]
@@ -278,3 +285,27 @@ test('element push holds the file to TypeScript\'s check, with three.js\'s own t
   assert.equal(many.at(-2), 'And 8 more.')
 })
 
+
+test('element show says where an element stands: in progress, made, or made with a newer build in progress', async () => {
+  const page = '#/world-lab/elements/test-block'
+  const latest = stand.s.elements.get('test-block')
+  const progress = await brgv(['element', 'show', 'test-block'])
+  assert.equal(progress.code, 0, JSON.stringify(progress.answer))
+  assert.deepEqual(progress.answer, { ok: true, element: { id: 'test-block', name: 'Test block', says: 'A block to try the pipeline with.', registeredBy: 'Claude Code', registeredAt: WHEN, build: latest.build, changedAt: WHEN }, controls: Object.keys(latest.controls), made: null, state: 'in progress', page })
+  assert.deepEqual(stand.s.sent.slice(-2), [{ name: 'elements_show', args: { element: 'test-block' } }, { name: 'elements_made', args: {} }])
+
+  stand.s.made = [{ id: 'test-block', name: 'Test block', says: 'A block to try the pipeline with.', build: latest.build, approvedBy: 'Bhargav', approvedAt: WHEN }]
+  const made = await brgv(['element', 'show', 'test-block'])
+  assert.deepEqual([made.answer.state, made.answer.made], ['made', { build: latest.build, approvedBy: 'Bhargav', approvedAt: WHEN }])
+
+  stand.s.made = [{ ...stand.s.made[0], build: latest.build - 1 }]
+  const newer = await brgv(['element', 'show', 'test-block'])
+  assert.deepEqual([newer.answer.state, newer.answer.made.build], ['made, newer build in progress', latest.build - 1])
+  assert.deepEqual(textOf(newer.answer, 'element_show').split('\n').slice(2), [
+    `  Made: build ${latest.build - 1}, approved by Bhargav at ${WHEN}. Build ${latest.build} is newer, and in progress until he approves it.`,
+    `Its page in the control center: ${page}.`,
+  ])
+  stand.s.made = []
+  const unknown = await brgv(['element', 'show', 'nothing'])
+  assert.deepEqual([unknown.code, unknown.answer.problems], [1, ['No element in progress has the id nothing: elements_list lists them.']])
+})
