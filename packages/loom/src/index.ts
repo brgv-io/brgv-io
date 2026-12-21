@@ -10,6 +10,7 @@ export { FAMILIES, familyLook, familyOf, type Family, type FamilyId, type Family
 export { LIGHT, light } from './light.ts'
 export { LOOK, litContrast, litLuminance, lookOf, type Finish, type Look } from './look.ts'
 export { makeElement, makeMany, type Drawn } from './make.ts'
+export { TOGETHER, drawAt, gather } from './gather.ts'
 export { makeRibbon } from './make-ribbon.ts'
 export { makeSand, type DrawnSand } from './make-sand.ts'
 export { makeSphere, type DrawnSphere } from './make-sphere.ts'
