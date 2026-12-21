@@ -111,6 +111,7 @@ const SOURCE: Readonly<Record<FunctionName, string>> = {
   item_choices: 'packages/cli/src/commands/choices.ts',
   demo_write: 'packages/cli/src/commands/demo.ts',
   check: 'packages/cli/src/commands/check.ts',
+  world_create: 'packages/cli/src/commands/plan.ts',
   world_open: 'packages/cli/src/commands/world.ts',
   world_set: 'packages/cli/src/commands/world.ts',
   world_still: 'packages/cli/src/commands/world.ts',

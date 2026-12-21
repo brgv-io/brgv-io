@@ -53,6 +53,7 @@ pnpm brgv element register "Step" "A block one tile wide that things can stand o
 pnpm brgv element push step                       # send its file; its page in the lab draws it again
 pnpm brgv element still step                      # the server draws what was sent; the PNG is saved here
 pnpm brgv element show step                       # in progress, or made from the build Bhargav approved
+pnpm brgv world create Avenue "A path with trees on either side."  # makes a world, when Bhargav asked for one
 pnpm brgv world plan register avenue < plan.json  # the plan shows on the world's page, for Bhargav's yes
 pnpm brgv world plan show avenue                  # the world's plan, and whether he approved it
 ```
@@ -89,6 +90,7 @@ Hyperbase's.
 | `item choices <package> <component>` | Replaces a component's choices with the ones given on stdin. `{}` removes them | its line in `packages/thread/src/components.ts` | yes: the same choices again change nothing |
 | `demo write <package> <component>` | Replaces the component's demo with the text given on stdin, then remakes `docs.json`. When the component has choices and its demo drops its Playground, it takes the Playground's line out of `PLAYGROUNDS` | `packages/thread/src/demos/<component>.tsx`, that one line of `packages/thread/src/demos/index.ts`, `packages/thread/src/docs.json` | yes: the same text again changes nothing |
 | `check <package> [--all-lines]` | The package's checks, in order. Every package: roles (each package of the workspace declares its role). thread and the apps: design (the design rules below). thread then: docs, contract, props, demos, tests, typecheck. world: shipped and pictures, the world versions shipped to brgv.io ("Shipping a world"). It takes thread, world and every `app` package (`web`, `me`, `lab`, `control-center`, `server`). Pass or fail, a sentence for each problem | nothing | yes |
+| `world create <name> <description>` | Makes a world on brgv.io's server, when Bhargav asked for it, under the agent's name. It shows in the World Lab's gallery. Never over a world that is there | nothing | yes: the same again, while the world is as it was made, makes nothing |
 | `world open <world> [<round>]` | Starts a draft of the world from one of its rounds on brgv.io's server, the newest unless one is given, and notes which. Never replaces a draft with changes not saved | `.brgv/worlds/<world>.json` | yes: the same round again changes nothing |
 | `world set <world> <path> <value>` | Changes one value of the draft by its path in the record, held to `@brgv/world`'s check; nothing is written when it fails | `.brgv/worlds/<world>.json` | yes: the same value again changes nothing |
 | `world still <world> [--view top \| --view element <element> --stage <stage>]` | Has the server draw the draft, with its renderer on the Mac mini's GPU, and saves the PNG, with the renderer's numbers | `.brgv/stills/<world>-<view>-<picture>.png` | yes: it only draws, and the server draws the same once |
@@ -107,8 +109,9 @@ measured on Bhargav's Mac and given room. The declaration also says which functi
 ## World commands
 
 An agent works on a world the way the lab does, through brgv.io's server, never its database (W-009): it reads
-rounds, has stills drawn, and saves rounds, and it ships a version once Bhargav has made it. Making a world, its Brief,
-archiving it and making a version are Bhargav's, in the lab (W-031), and the server refuses an agent that tries.
+rounds, has stills drawn, and saves rounds, and it ships a version once Bhargav has made it. It makes a world when he asks
+for one (W-049). Changing its Brief, archiving it, making a version and approving its plan are Bhargav's, in the
+lab (W-031), and the server refuses an agent that tries.
 
 - **The draft** is `.brgv/worlds/<world>.json` in the checkout: the record being changed, the record of the round it
   started from, and that round's id (W-026). The folder holds a `.gitignore` of its own, made with it, so git ignores it
@@ -217,8 +220,8 @@ and only then does it show on the world's page in the World Lab, where he approv
 4. **To change it**, he says so in words, and the agent registers the plan again, changed. That is the world's next
    plan, waiting for his yes in its turn; the earlier ones are kept, and a plan never changes.
 
-The world must be there already: making a world is Bhargav's, in the lab. Nothing here starts building once a plan is
-approved, and nothing tells the agent but asking. The settings are the world commands' (`BRGV_CALLER`, `BRGV_SERVER`).
+The world must be there first: `pnpm brgv world create "<Name>" "<what it is>"` makes it, when he asked for that world
+(W-049). Nothing here starts building once a plan is approved, and nothing tells the agent but asking. The settings are the world commands' (`BRGV_CALLER`, `BRGV_SERVER`).
 
 ## Shipping a world
 

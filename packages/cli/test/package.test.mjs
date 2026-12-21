@@ -7,8 +7,8 @@ import { parse } from '../src/run.ts'
 
 test('the command as swatch shows it keeps the item contract: the declaration and one item per command', () => {
   assert.deepEqual(problems(cli), [])
-  assert.deepEqual(cli.items.map(i => i.id), ['declaration', 'command/item-list', 'command/item-show', 'command/item-choices', 'command/demo-write', 'command/check', 'command/world-open', 'command/world-set', 'command/world-still', 'command/world-round-save', 'command/world-ship', 'command/element-register', 'command/element-push', 'command/element-still', 'command/element-show', 'command/world-plan-register', 'command/world-plan-show'])
-  assert.deepEqual(cli.items.map(i => i.group ?? ''), ['', 'Read', 'Read', 'Write', 'Write', 'Check', 'World', 'World', 'World', 'World', 'World', 'World', 'World', 'World', 'World', 'World', 'World'])
+  assert.deepEqual(cli.items.map(i => i.id), ['declaration', 'command/item-list', 'command/item-show', 'command/item-choices', 'command/demo-write', 'command/check', 'command/world-create', 'command/world-open', 'command/world-set', 'command/world-still', 'command/world-round-save', 'command/world-ship', 'command/element-register', 'command/element-push', 'command/element-still', 'command/element-show', 'command/world-plan-register', 'command/world-plan-show'])
+  assert.deepEqual(cli.items.map(i => i.group ?? ''), ['', 'Read', 'Read', 'Write', 'Write', 'Check', 'World', 'World', 'World', 'World', 'World', 'World', 'World', 'World', 'World', 'World', 'World', 'World'])
 })
 
 test("a command's controls are only its arguments that have a list of values", () => {
@@ -20,6 +20,7 @@ test("a command's controls are only its arguments that have a list of values", (
     'command/item-choices': ['args.package', 'args.component'],
     'command/demo-write': ['args.package', 'args.component'],
     'command/check': ['args.package'],
+    'command/world-create': [],
     'command/world-open': [],
     'command/world-set': [],
     'command/world-still': [],

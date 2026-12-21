@@ -1,10 +1,11 @@
-/* The plan commands (W-040 to W-044): an agent's way to put a world's plan in front of Bhargav. He says what he wants
-   in words; the agent writes a plan from them, and world plan register sends it to brgv.io's server, as element
-   register sends an element. Only then does it show on the world's page, where he approves it. world plan show reads
+/* The plan commands (W-040 to W-044): an agent's way to put a world's plan in front of Bhargav, and to make the world
+   it is for (W-049). He says what he wants in words; world create makes the world; the agent writes a plan from
+   them, and world plan register sends it to brgv.io's server, as element register sends an element. Only then does it show on the world's page, where he approves it. world plan show reads
    the world's plan back, so the agent learns of his yes. Neither writes a file. Both say which of the plan's elements
    are made, the kit's own or ones Bhargav approved a build of (W-047), and which are still to build. */
 import * as elements from '@brgv/api/elements'
 import * as plans from '@brgv/api/plans'
+import * as worlds from '@brgv/api/worlds'
 import { KIT } from '@brgv/motifs'
 import { call, serverOf } from '../server.ts'
 import type { Answer } from './index.ts'
@@ -33,6 +34,16 @@ const toBuild = (plan: plans.PlanDraft, made: ReadonlyMap<string, number>) => pl
 
 /** Where a plan stands: waiting for his yes, or approved. */
 const stateOf = (plan: plans.Plan) => (plan.approvedAt === null ? 'waiting' : 'approved')
+
+export async function worldCreate(args: { name: string; description: string }): Promise<Answer> {
+  const reached = serverOf()
+  if (!reached.ok) return reached
+  const called = await call(reached.server, worlds.create, args)
+  if (!called.answered) return no(...called.problems)
+  if (!called.answer.ok) return called.answer
+  const { world } = called.answer
+  return { ok: true, world, page: `#/world-lab/world/${world.id}` }
+}
 
 export async function planRegister({ world, plan }: { world: string; plan: plans.PlanDraft }): Promise<Answer> {
   const wrong = plans.planProblems(plan)

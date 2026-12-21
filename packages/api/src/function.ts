@@ -21,8 +21,8 @@ export const MODULES = {
 export type Module = keyof typeof MODULES
 
 /** Who may call a function. The owner is Bhargav, in the lab; an agent is anyone else, through `brgv world`,
- * `brgv element` and, later, MCP. Agents only read, ask for stills, save a round, ship a version Bhargav made (W-031),
- * and register and build an element in progress (W-036). */
+ * `brgv element` and, later, MCP. Agents read, ask for stills, make a world (W-049), save a round, ship a version Bhargav
+ * made (W-031), register and build an element in progress (W-036), and register a plan (W-044). Approving is his. */
 export const CALLERS = {
   owner: 'Bhargav, in the lab.',
   agent: 'An agent, through brgv world and, later, MCP.',

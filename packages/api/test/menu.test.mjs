@@ -92,15 +92,15 @@ test('every function says what it writes: parts of the database, or the picture 
   assert.equal(FUNCTIONS.some(f => /delete|erase/i.test(f.name)), false, 'nothing is ever deleted, only archived (W-017)')
 })
 
-test('every function says who may call it: agents read, ask for stills, save a round, ship, register and build an element, and register a plan; approving an element or a plan is his; the rest is the owner\'s', () => {
+test('every function says who may call it: agents read, ask for stills, make a world, save a round, ship, register and build an element, and register a plan; approving an element or a plan is his; the rest is the owner\'s', () => {
   assert.deepEqual(Object.keys(CALLERS), ['owner', 'agent'])
   for (const f of FUNCTIONS) assert.ok(f.callers.includes('owner'), `${f.name}: Bhargav may call everything`)
   const agents = FUNCTIONS.filter(f => f.callers.includes('agent')).map(f => f.name)
-  assert.deepEqual(agents, ['worlds_list', 'worlds_show', 'rounds_list', 'rounds_show', 'rounds_save', 'versions_list', 'versions_shipping', 'library_list', 'elements_register', 'elements_list', 'elements_push', 'elements_show', 'elements_still', 'elements_saved', 'elements_made', 'elements_approved', 'plans_register', 'plans_show', 'world_still', 'pictures_show', 'status_show'])
-  assert.deepEqual(FUNCTIONS.filter(f => !f.callers.includes('agent')).map(f => f.name), ['worlds_create', 'worlds_brief', 'worlds_archive', 'references_add', 'references_remove', 'rounds_rename', 'versions_make', 'elements_save', 'elements_unsave', 'elements_approve', 'plans_approve'])
+  assert.deepEqual(agents, ['worlds_list', 'worlds_show', 'worlds_create', 'rounds_list', 'rounds_show', 'rounds_save', 'versions_list', 'versions_shipping', 'library_list', 'elements_register', 'elements_list', 'elements_push', 'elements_show', 'elements_still', 'elements_saved', 'elements_made', 'elements_approved', 'plans_register', 'plans_show', 'world_still', 'pictures_show', 'status_show'])
+  assert.deepEqual(FUNCTIONS.filter(f => !f.callers.includes('agent')).map(f => f.name), ['worlds_brief', 'worlds_archive', 'references_add', 'references_remove', 'rounds_rename', 'versions_make', 'elements_save', 'elements_unsave', 'elements_approve', 'plans_approve'])
   for (const name of agents) {
     const f = functionNamed(name)
-    assert.ok(f.writes.length === 0 || ['rounds_save', 'versions_shipping', 'elements_register', 'elements_push', 'plans_register', 'world_still'].includes(name), `${name}: an agent writes only a round, a still, where a version's pull request stands, an element in progress, and a plan for Bhargav to approve`)
+    assert.ok(f.writes.length === 0 || ['worlds_create', 'rounds_save', 'versions_shipping', 'elements_register', 'elements_push', 'plans_register', 'world_still'].includes(name), `${name}: an agent writes only a world, a round, a still, where a version's pull request stands, an element in progress, and a plan for Bhargav to approve`)
   }
 })
 

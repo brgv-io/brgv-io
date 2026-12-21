@@ -13,13 +13,14 @@ test('the declaration lists its functions, with their arguments as JSON Schema, 
   const d = declaration()
   assert.equal(d.garden, 'brgv')
   assert.deepEqual(d.events, [])
-  assert.deepEqual(d.functions.map(f => f.command.join(' ')), ['item list', 'item show', 'item choices', 'demo write', 'check', 'world open', 'world set', 'world still', 'world round save', 'world ship', 'element register', 'element push', 'element still', 'element show', 'world plan register', 'world plan show'])
+  assert.deepEqual(d.functions.map(f => f.command.join(' ')), ['item list', 'item show', 'item choices', 'demo write', 'check', 'world create', 'world open', 'world set', 'world still', 'world round save', 'world ship', 'element register', 'element push', 'element still', 'element show', 'world plan register', 'world plan show'])
   for (const f of d.functions) {
     assert.match(f.name, /^[a-zA-Z0-9_-]{1,64}$/, `${f.name} is a name every model provider takes`)
     assert.equal(f.name, f.command.join('_'))
     assert.equal(f.arguments.type, 'object')
     assert.equal(f.arguments.additionalProperties, false, `${f.name} refuses arguments it does not know`)
-    if (f.command[0] === 'world') assert.equal(f.arguments.properties.world.pattern, '^[a-z0-9]+(-[a-z0-9]+)*$', `${f.name} takes a world by its id`)
+    if (f.name === 'world_create') assert.deepEqual(Object.keys(f.arguments.properties), ['name', 'description'], 'a world is made from its name and description, as in the lab')
+    else if (f.command[0] === 'world') assert.equal(f.arguments.properties.world.pattern, '^[a-z0-9]+(-[a-z0-9]+)*$', `${f.name} takes a world by its id`)
     else if (f.command[0] === 'element') assert.deepEqual(Object.keys(f.arguments.properties), f.name === 'element_register' ? ['name', 'says'] : f.name === 'element_still' ? ['element', 'values', 'look', 'saved'] : ['element'], `${f.name} takes an element by its name and line, then by its id`)
     else assert.deepEqual(f.arguments.properties.package.enum, f.name === 'check' ? ['thread', 'world', 'web', 'me', 'lab', 'control-center', 'server'] : ['thread'])
     assert.equal(f.safeToRepeat, true)
@@ -61,6 +62,7 @@ test('a function writes only the files it says it writes, and says which functio
     item_choices: ['packages/thread/src/components.ts'],
     demo_write: ['packages/thread/src/demos/<component>.tsx', 'packages/thread/src/demos/index.ts', 'packages/thread/src/docs.json'],
     check: [],
+    world_create: [],
     world_open: ['.brgv/worlds/<world>.json'],
     world_set: ['.brgv/worlds/<world>.json'],
     world_still: ['.brgv/stills/<world>-<view>-<picture>.png'],
@@ -76,6 +78,7 @@ test('a function writes only the files it says it writes, and says which functio
   const calls = Object.fromEntries(declaration().functions.map(f => [f.name, f.calls]))
   assert.deepEqual(calls, {
     item_list: [], item_show: [], item_choices: [], demo_write: [], check: [],
+    world_create: ['worlds_create'],
     world_open: ['rounds_list', 'rounds_show'],
     world_set: [],
     world_still: ['world_still'],
