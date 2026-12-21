@@ -1,5 +1,5 @@
-/* Worlds and their Briefs (W-014, W-017, W-032): made when "Next: Terrain" is pressed, the Brief saved straight
-   here, archived and never deleted. */
+/* Worlds and their Briefs (W-014, W-017, W-032): made by Bhargav when "Next: Terrain" is pressed, or by an
+   agent (W-049), the Brief saved straight here, archived and never deleted. */
 import * as worlds from '@brgv/api/worlds'
 import type { ArgsOf } from '@brgv/api'
 import { worldIdFrom } from '@brgv/world'

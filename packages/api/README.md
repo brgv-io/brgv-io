@@ -46,7 +46,7 @@ import { FUNCTIONS, menu, callerProblems, parseArgs } from '@brgv/api'
 |---|---|---|---|---|
 | `worlds_list` | The worlds that are not archived, as the Gallery shows them | owner, agent | nothing | yes: it only reads |
 | `worlds_show` | One world, with its whole Brief | owner, agent | nothing | yes: it only reads |
-| `worlds_create` | Makes a world from its Brief's name and description, when "Next: Terrain" is pressed | owner | worlds | yes: the same again, while the world is as it was made, answers with that world |
+| `worlds_create` | Makes a world from its Brief's name and description, by Bhargav when "Next: Terrain" is pressed, or by an agent (W-049) | owner, agent | worlds | yes: the same again, while the world is as it was made, answers with that world |
 | `worlds_brief` | Changes a world's name and description, saying which Brief it started from | owner | worlds | yes: a change the Brief already says changes nothing |
 | `worlds_archive` | Archives a world: hidden from the list, and kept | owner | worlds | yes: archiving an archived world changes nothing |
 | `references_add` | Adds a reference picture to a Brief | owner | worlds, pictures | yes: a picture is named from its bytes, so the same one again changes nothing |
@@ -86,9 +86,9 @@ network is the lock. Every call says who is calling with a label, in the `x-brgv
 not a proof. A round's "who saved it" is the label, as given.
 
 - **`Bhargav`** is the owner: the lab sends it. The owner may call everything.
-- **Any other label** is an agent's own name, such as `Claude Code`. An agent may read, ask for stills, save a round,
-  say where a version's pull request stands, and register and build an element in progress. Making a world, changing a Brief, archiving, renaming a round and
-  making a version are the owner's.
+- **Any other label** is an agent's own name, such as `Claude Code`. An agent may read, ask for stills, make a world,
+  save a round, say where a version's pull request stands, register and build an element in progress, and register a
+  plan. Changing a Brief, archiving, renaming a round, making a version and approving are the owner's.
 
 `callerProblems(fn, label)` gives the sentence for a call that may not be made. The server asks it in one place, its
 "who's calling" step, which is the one place logins will change later.

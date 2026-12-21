@@ -102,6 +102,13 @@ export function textOf(answer: Answer, name?: string): string {
       ].join('\n')
     case 'demo_write':
       return `${a.changed ? `Wrote ${a.file}` : `${a.file} is already this`}${a.playground === 'removed' ? `; took its Playground out of PLAYGROUNDS in ${a.index}` : ''}; docs.json ${a.docs === 'remade' ? 'remade' : 'unchanged'}.`
+    case 'world_create': {
+      const world = a.world as { id: string; brief: { name: string } }
+      return [
+        `The world ${world.brief.name} (${world.id}) is on brgv.io's server, as given.`,
+        `Its page in the control center: ${a.page}. Next: brgv world plan register ${world.id} < plan.json puts its plan there, for Bhargav's yes.`,
+      ].join('\n')
+    }
     case 'world_open': {
       const from = a.from as { id: string; name: string; savedBy: string } | null
       const round = from ? `round "${from.name}" (${from.id}), saved by ${from.savedBy}` : 'an empty record: it has no round yet'

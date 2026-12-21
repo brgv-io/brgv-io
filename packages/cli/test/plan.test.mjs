@@ -13,11 +13,14 @@ import { CALLER_HEADER, functionNamed, routeOf } from '@brgv/api'
 const MAIN = fileURLToPath(new URL('../src/main.ts', import.meta.url))
 const WHEN = '2026-12-18T09:00:00.000Z'
 
-/** brgv.io's server, standing in: plans_register and plans_show for the world avenue, with what each was sent. */
+/** brgv.io's server, standing in: worlds_create, and plans_register and plans_show for the world avenue,
+ * with what each was sent. */
 function standIn() {
   const s = { plans: [], made: [], sent: [], callers: [], approve() { s.plans.at(-1).approvedAt = WHEN } }
   const known = world => (world === 'avenue' ? undefined : [404, { ok: false, problems: [`There is no world ${world}.`] }])
   const answers = {
+    worlds_create: ({ name, description }) => (name === 'Taken' ? [409, { ok: false, problems: ['The id taken is taken.'] }]
+      : { ok: true, world: { id: 'salt-flats', brief: { name, description, references: [], revision: 1, savedAt: WHEN }, step: 'terrain', madeAt: WHEN, changedAt: WHEN, archived: false } }),
     plans_show: ({ world }) => known(world) ?? { ok: true, plan: s.plans.at(-1) ?? null },
     elements_made: () => (s.older ? [404, { ok: false, problems: ['There is no function at /elements/made.'] }] : { ok: true, made: s.made }),
     plans_register: ({ world, ...draft }, caller) => {
@@ -87,6 +90,22 @@ const PLAN = {
   assumed: ['The path is straight, 2 tiles wide, down the middle.'],
 }
 const PAGE = '#/world-lab/world/avenue/plan'
+
+test('world create makes a world under the agent\'s name, and says what comes next', async () => {
+  const { code, answer, stderr } = await brgv(['world', 'create', 'Salt flats', 'White, to the horizon.'])
+  assert.equal(code, 0, JSON.stringify(answer) + stderr)
+  assert.deepEqual([answer.world.id, answer.page], ['salt-flats', '#/world-lab/world/salt-flats'])
+  assert.deepEqual([stand.s.sent.at(-1), stand.s.callers.at(-1)], [{ name: 'worlds_create', args: { name: 'Salt flats', description: 'White, to the horizon.' } }, 'Claude Code'])
+  const byHand = await brgv(['world', 'create', 'Salt flats', 'White, to the horizon.'], { json: false })
+  assert.match(byHand.out, /^The world Salt flats \(salt-flats\) is on brgv\.io's server, as given\.\n.*brgv world plan register salt-flats < plan\.json/)
+  const taken = await brgv(['world', 'create', 'Taken', 'x'])
+  assert.deepEqual([taken.code, taken.answer.problems], [1, ['The id taken is taken.']])
+  const sent = stand.s.sent.length
+  assert.deepEqual((await brgv(['world', 'create', '?!', 'x'])).answer.problems, ['The argument "name" must hold a letter or a digit, to make the world\'s id from.'])
+  assert.equal((await brgv(['world', 'create', 'Mesa'])).code, 2, 'it says what the world is')
+  assert.equal((await brgv(['world', 'create', 'Mesa', 'x'], { env: { BRGV_CALLER: 'Bhargav' } })).code, 1, 'an agent never calls as Bhargav')
+  assert.equal(stand.s.sent.length, sent, 'nothing reached the server')
+})
 
 test('world plan show says when a world has no plan yet', async () => {
   const { code, answer } = await brgv(['world', 'plan', 'show', 'avenue'])

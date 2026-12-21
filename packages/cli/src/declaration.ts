@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { ELEMENT_NAME_MOST, ELEMENT_SAYS_MOST, ElementLook, ElementValues, SavedId, elementIdFrom } from '@brgv/api/elements'
 import { FLOOR_MOST, PlanDraft } from '@brgv/api/plans'
 import { ROUND_NAME_MOST, RoundId } from '@brgv/api/rounds'
+import { create as worldsCreate } from '@brgv/api/worlds'
 import { ELEMENT_ID, SOME_WORDS, WorldId } from '@brgv/world'
 import cli from '../package.json' with { type: 'json' }
 
@@ -208,6 +209,23 @@ export const FUNCTIONS = [
     writes: [],
   }),
   fn({
+    name: 'world_create',
+    command: ['world', 'create'],
+    group: 'World',
+    description: "Makes a world on brgv.io's server, with its name and a description of what it is, under the caller's name (BRGV_CALLER, or Claude Code), as Bhargav makes one in the lab (W-049). Make one only when he asked for that world, in words. It shows at once in the World Lab's gallery. Its id is made from the name, such as salt-flats from \"Salt flats\", and never changes; a name whose id a world has already, archived ones too, is refused, unless that world is still as this name and description made it. Next, put its plan in front of him with brgv world plan register: only he approves it. Changing a world's name or description, and archiving a world, are his, in the lab.",
+    args: z.strictObject({
+      name: worldsCreate.args.shape.name.meta({ description: 'What the world is called, such as "Salt flats". Its id is made from it.' }),
+      description: worldsCreate.args.shape.description.meta({ description: 'What the world is, in a sentence or more. Its first line shows on its card.' }),
+    }),
+    words: ['name', 'description'],
+    safeToRepeat: true,
+    repeat: 'The same name and description again make nothing, while the world is still as it was made.',
+    level: 'allowed',
+    needs: { memoryMb: 256, diskMb: 0, seconds: 30, checkout: true },
+    writes: [],
+    calls: ['worlds_create'],
+  }),
+  fn({
     name: 'world_open',
     command: ['world', 'open'],
     group: 'World',
@@ -391,7 +409,7 @@ export const FUNCTIONS = [
     name: 'world_plan_register',
     command: ['world', 'plan', 'register'],
     group: 'World',
-    description: `Registers a plan for a world on brgv.io's server, under the caller's name (BRGV_CALLER, or Claude Code), as element register registers an element (W-044). Bhargav says what he wants in the world in words; the plan is what an agent makes of them: what he said, the floor the world is built on (X tiles by Y tiles of 1 m, at most ${FLOOR_MOST} a side, W-040), the elements the world needs, each with an id, a name, one line and a size (its footprint in whole tiles, its height in steps of 0.2 m), where each one stands on the floor (the tile its nearest corner is on, counted from 0, one entry each time it stands), and what was assumed that he did not say, a sentence each. An element not made yet is fine: the plan draws it as a plain block of its size. One that is made, the kit's or one Bhargav approved a build of (W-047), is drawn as it is. The plan shows at once on the world's page in the World Lab, waiting for his yes; only he approves it, there. It becomes the world's next plan: a plan never changes, so to change one, register it again, changed. A plan whose elements share an id, whose place names no element of it, or that stands an element past the floor's edge is refused, and nothing is sent. The world must be there already: Bhargav makes worlds, in the lab.`,
+    description: `Registers a plan for a world on brgv.io's server, under the caller's name (BRGV_CALLER, or Claude Code), as element register registers an element (W-044). Bhargav says what he wants in the world in words; the plan is what an agent makes of them: what he said, the floor the world is built on (X tiles by Y tiles of 1 m, at most ${FLOOR_MOST} a side, W-040), the elements the world needs, each with an id, a name, one line and a size (its footprint in whole tiles, its height in steps of 0.2 m), where each one stands on the floor (the tile its nearest corner is on, counted from 0, one entry each time it stands), and what was assumed that he did not say, a sentence each. An element not made yet is fine: the plan draws it as a plain block of its size. One that is made, the kit's or one Bhargav approved a build of (W-047), is drawn as it is. The plan shows at once on the world's page in the World Lab, waiting for his yes; only he approves it, there. It becomes the world's next plan: a plan never changes, so to change one, register it again, changed. A plan whose elements share an id, whose place names no element of it, or that stands an element past the floor's edge is refused, and nothing is sent. The world must be there already: brgv world create makes one.`,
     args: z.strictObject({
       world: world(),
       plan: PlanDraft.meta({ description: 'The plan: { said, floor: { x, y }, elements: [{ id, name, says, size: { x, y, steps } }], places: [{ element, x, y }], assumed: [] }. By hand it is given on stdin, as JSON.' }),

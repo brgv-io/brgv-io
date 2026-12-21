@@ -88,15 +88,28 @@ test('a world is archived, not deleted: it leaves the list, is still shown, and 
   assert.match(reused.body.problems[0], /taken by the world Tundra, which is archived/)
 })
 
-test('making a world, changing its Brief and archiving it are the owner\'s: an agent may only read', async () => {
+test('an agent makes a world as Bhargav does (W-049), and registers a plan for it, which only he approves', async () => {
+  const args = { name: 'Mesa', description: 'Red rock.' }
+  const made = await server.call('worlds_create', args, { as: AGENT })
+  assert.deepEqual([made.status, made.body.world.id, made.body.world.brief.revision], [200, 'mesa', 1])
+  assert.deepEqual(await server.call('worlds_create', args, { as: AGENT }), made, 'a retry makes nothing')
+  assert.ok((await server.call('worlds_list', {})).body.worlds.some(world => world.id === 'mesa'), 'Bhargav sees it in the lab')
+  const taken = await server.call('worlds_create', { name: 'Mesa', description: 'Another.' }, { as: AGENT })
+  assert.equal(taken.status, 409, 'it never replaces a world')
+  const plan = { world: 'mesa', said: 'Red rock.', floor: { x: 4, y: 4 }, elements: [], places: [], assumed: [] }
+  assert.equal((await server.call('plans_register', plan, { as: AGENT })).status, 200)
+  assert.equal((await server.call('plans_approve', { world: 'mesa', plan: 1 }, { as: AGENT })).status, 403)
+})
+
+test('changing a Brief and archiving a world are the owner\'s, even for a world an agent made', async () => {
   assert.equal((await server.call('worlds_list', {}, { as: AGENT })).status, 200)
   assert.equal((await server.call('worlds_show', { world: 'dunes' }, { as: AGENT })).status, 200)
-  for (const [name, args] of [['worlds_create', { name: 'Mesa', description: '' }], ['worlds_brief', { world: 'dunes', from: 1, name: 'X', description: '' }], ['worlds_archive', { world: 'dunes' }]]) {
+  for (const [name, args] of [['worlds_brief', { world: 'mesa', from: 1, name: 'X', description: '' }], ['worlds_archive', { world: 'mesa' }]]) {
     const { status, body } = await server.call(name, args, { as: AGENT })
     assert.equal(status, 403)
     assert.deepEqual(body.problems, [`Claude Code may not call ${name}: only Bhargav does that, in the lab.`])
   }
-  assert.equal((await server.call('worlds_show', { world: 'mesa' })).status, 404, 'nothing was made')
+  assert.deepEqual([(await server.call('worlds_show', { world: 'mesa' })).body.world].map(world => [world.brief.name, world.archived]), [['Mesa', false]], 'nothing changed')
 })
 
 test('a call that does not say who is calling is refused', async () => {

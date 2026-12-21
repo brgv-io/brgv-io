@@ -1,6 +1,6 @@
-/* Worlds and their Briefs (W-012, W-014, W-017). A world is made on the server when "Next: Terrain" is pressed, with
-   its Brief. Its id is made from its first name and never changes. Its Brief is saved straight to the server, apart
-   from rounds. Nothing is deleted: a world is archived. */
+/* Worlds and their Briefs (W-012, W-014, W-017). A world is made on the server with its Brief: by Bhargav, when "Next:
+   Terrain" is pressed, or by an agent he told what he wants (W-049). Its id is made from its first name and
+   never changes. Its Brief is saved straight to the server, apart from rounds. Nothing is deleted: a world is archived. */
 import { z } from 'zod'
 import { Brief, PictureName, STEP_NAMES, WorldId, worldIdFrom } from '@brgv/world'
 import { Refusal, When, answers, fn } from './function.ts'
@@ -63,7 +63,7 @@ export const show = fn({
 export const create = fn({
   name: 'worlds_create',
   module: 'worlds',
-  description: 'Makes a world, when "Next: Terrain" is pressed, with its Brief\'s name and description. Its id is made from the name ("Salt flats" gives salt-flats) and never changes, even when the world is renamed. Its pictures are added after, with references_add. It refuses a name whose id a world already has, archived ones too.',
+  description: 'Makes a world, with its Brief\'s name and description: Bhargav, when "Next: Terrain" is pressed, or an agent he told what he wants (W-049). Its id is made from the name ("Salt flats" gives salt-flats) and never changes, even when the world is renamed. Its pictures are added after, with references_add. It refuses a name whose id a world already has, archived ones too.',
   args: z.strictObject({
     name: Brief.shape.name.refine(name => worldIdFrom(name) !== '', { error: "must hold a letter or a digit, to make the world's id from." }),
     description: Brief.shape.description,
@@ -72,7 +72,7 @@ export const create = fn({
   safeToRepeat: true,
   repeat: 'The same name and description again, while the world is still as it was made (its Brief at revision 1), answer with that world and make nothing. Once it has changed, the id is taken and the call is refused.',
   writes: ['worlds'],
-  callers: ['owner'],
+  callers: ['owner', 'agent'],
 })
 
 export const brief = fn({
