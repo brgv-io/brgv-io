@@ -4,7 +4,7 @@
    of its size: see-through, with a dashed outline, so it is never taken for the element itself. It is looked at as an element is, but from above only,
    since it stands on a floor. */
 import { useEffect, useMemo, useState } from 'react'
-import { makeMany, type Drawn, type Scene3D } from '@brgv/loom'
+import { drawAt, makeMany, type Drawn, type Scene3D } from '@brgv/loom'
 import { colourOf } from '@brgv/thread'
 import type { PlanDraft } from '@brgv/api/plans'
 import { KIT_TILE } from '@brgv/motifs'
@@ -59,23 +59,11 @@ function blocks(scene: Scene3D, standing: Standing): Drawn {
   }
 }
 
-/** A made element's approved build, drawn once where each time it stands. */
+/** A made element's approved build, where each time it stands: drawn once, and copied. */
 function approvedAt(scene: Scene3D, build: MadeBuild, standing: Standing): Drawn {
-  const each = standing.at.map(at => {
-    const drawn = drawMade(build)(scene)
-    drawn.object.position.set(at.x, at.y, at.z)
-    return drawn
-  })
-  const object = new scene.three.Group()
-  object.name = standing.id
-  for (const drawn of each) object.add(drawn.object)
-  return {
-    object,
-    dispose() {
-      object.removeFromParent()
-      for (const drawn of each) drawn.dispose()
-    },
-  }
+  const drawn = drawAt(scene, drawMade(build), standing.at)
+  drawn.object.name = standing.id
+  return drawn
 }
 
 /** Draws the whole plan: the floor, then what stands on it. `made` holds the approved builds of the made elements it

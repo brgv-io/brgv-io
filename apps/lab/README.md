@@ -27,6 +27,7 @@ screens in its window, under its Home, and the lab still runs by itself as a pag
   pictures as his inspirations; the floor's size, read and never set ("10 × 6 tiles · 10 m × 6 m"); the elements, each
   with its line, how often it stands, and Have (the kit has it) or To build; and what the agent assumed. The frame
   draws it live (`src/frame/PlanView.tsx`): the floor, every tile of it, and each element where the plan stands it.
+  A made element is drawn once and copied to each of its places (loom's `drawAt`), so a lawn of grass stays quick.
   One the kit has is drawn as it is; one not built yet is a plain block of its size, see-through, with a dashed
   outline. "Approve plan" is his yes to that plan (`plans_approve`, by the plan's number, so a plan registered since
   is never approved unseen). What the lists and the frame are made from is in `src/plans/plan.ts`. Not yet: what he
